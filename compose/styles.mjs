@@ -1,3 +1,4 @@
+import {table} from '../track/table.mjs';
 // Styles are recipes, not code: a tempo range, a palette of keys, a band, and
 // banks of progressions and patterns to draw from. The generator reads them;
 // so can a person or a model looking for how a genre is put together. To add
@@ -17,7 +18,7 @@
 
 const seat = (id, inst, rest = {}) => ({id, inst: [].concat(inst), ...rest});
 
-export const styles = Object.freeze({
+export const styles = table({
   club: {
     name: 'Club', about: 'Deep house built on interlocking arpeggios, a muted bass and a slow pad. The house style.',
     tempo: [118, 125], modes: ['min', 'dor'], tonics: ['A', 'C', 'D', 'F', 'G', 'E', 'Fs'], space: 'hall', echo: '8d.fb42',

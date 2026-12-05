@@ -4,6 +4,8 @@ import {parseTrack, formatTrack, isOpenScore, perform, instruments, instrument, 
   transitionWords, sceneChanges, formChanges, trackMidi, theory} from '../track/index.mjs';
 import {patches, insertOrder, spaces, shapers} from '../audio/index.mjs';
 import {generate, surprise, evolve, styles, styleNames, moves} from '../compose/index.mjs';
+import {limits} from '../track/perform.mjs';
+import {check} from '../check.mjs';
 
 const hello = 'v19.Hello-World/tempo=120/key=Am/drums:k909/bass:sub/keys:epiano.cho30/A=chords:i9,ivm9,bVII13,i9;drums:~house;bass:~pump;keys:~stabs;into:fill/B=A;chords:bVImaj7,bVII6,vm7,i9;keys.lp:600~8000/form=A.B';
 
@@ -193,4 +195,101 @@ test('a text score exports as a MIDI file', () => {
   const bytes = trackMidi(perform(parseTrack(hello)));
   assert.equal(String.fromCharCode(...bytes.slice(0, 4)), 'MThd');
   assert.equal(new DataView(bytes.buffer).getUint16(10), 4, 'tempo track and three parts');
+});
+
+test('no link, however it is written, can ask for more than the limits', () => {
+  const started = Date.now();
+  const cases = [
+    'v19.T/keys:piano.reg1e17/A=chords:C,F;keys:x-x-,1234',
+    'v19.T/keys:piano.oct1e308/A=chords:C,F;keys:x-x-,1234',
+    'v19.T/keys:piano/A=chords:C,F;keys:x-x-,1234;keys.reg:1e17;keys.oct:-1e9',
+    'v19.T/keys:piano.n8/A=chords:C13;bars:256;keys:' + 'x'.repeat(64) + '/form=' + 'A.'.repeat(40),
+    'v19.T/lead:saw/A=chords:C;bars:256;lead:' + '1'.repeat(200) + '/form=' + 'A.'.repeat(500),
+    'v19.T/tempo=20/meter=24.2/pad:warm/A=chords:C;bars:16;pad:x,-,-,-,-,-,-,-,-,-,-,-,-,-,-,-',
+    'v19.T/tempo=20/meter=24.2/pad:warm/A=chords:C;bars:256;pad:x/form=' + 'A.'.repeat(1000),
+    'v19.T/keys:piano/S0=chords:C;keys:x---/' + Array.from({length: 1500}, (_, i) => `S${i + 1}=S${i}`).join('/')
+  ];
+  for (const text of cases) {
+    const {performance, warnings} = check(text);
+    assert.ok(performance.seconds <= limits.seconds + 1e-6, 'length ' + performance.seconds);
+    assert.ok(performance.events.length <= limits.notes, 'notes ' + performance.events.length);
+    assert.ok(performance.sections.length <= limits.scenes);
+    for (const e of performance.events) {
+      assert.ok(e.d <= limits.held + 1e-9 && e.pitch >= 0 && e.pitch <= 127 && Number.isFinite(e.t), 'a bounded note');
+      assert.ok(e.section < performance.sections.length, 'every note belongs to a scene that is played');
+    }
+    assert.ok(performance.seconds < limits.seconds || warnings.some(w => /is cut at/.test(w)), 'a cut is reported');
+  }
+  assert.ok(Date.now() - started < 8000, 'reading them took ' + (Date.now() - started) + ' ms');
+  // Scenes that inherit in a ring are read, not followed forever.
+  assert.equal(check('v19.T/keys:piano/A=B;chords:C;keys:x---/B=A;keys:x-x-').performance.events.length > 0, true);
+});
+
+test('scene words hand back to the track with a dot, and bars are whole', () => {
+  const p = perform(parseTrack('v19.T/key=D/tempo=120/keys:piano/A=chords:I;keys:x---;key:Fm;tempo:60/B=A;key:.;tempo:.'));
+  assert.deepEqual(p.warnings, []);
+  assert.deepEqual(p.sections.map(sec => [sec.keyLabel, sec.tempo]), [['F minor', 60], ['D major', 120]]);
+  const half = check('v19.T/lead:saw/A=chords:C;lead:K1234;bars:2.5/B=chords:C;lead:1');
+  assert.ok(half.warnings.some(w => /bars is a whole number/.test(w)));
+  assert.ok(half.performance.events.every(e => e.t < half.performance.sections[e.section].end + .05), 'no note spills into the next scene');
+});
+
+test('a drum lane joins an idiom written in the same scene, in either order, and a new groove starts afresh', () => {
+  const heard = text => { const p = perform(parseTrack(text)); return p.sections.map((_, s) => [...new Set(p.events.filter(e => e.section === s).map(e => e.lane))].sort().join('')); };
+  assert.deepEqual(heard('v19.T/d:k909/A=chords:C;d.h:xxxxxxxx;d:~four/B=chords:C;d:~four;d.h:xxxxxxxx/C=A;d:~four/D=A;d.h:x-x-x-x-'), ['hk', 'hk', 'k', 'hk']);
+  // What the change list says is what plays.
+  const track = parseTrack('v19.T/d:k909/A=chords:C;d:~four;d.h:xxxxxxxx/B=A;d:~four');
+  assert.deepEqual(sceneChanges(track, 'A', 'B').map(c => c.text), ['− closed hat']);
+});
+
+test('titles, forms and odd words survive being rewritten', () => {
+  assert.equal(formatTrack(parseTrack('v19.Caf%C3%A9-Noir/keys:piano/A=keys:x')), 'v19.Cafe-Noir/keys:piano/A=keys:x');
+  assert.equal(formatTrack(parseTrack('v19.%E5%A4%9C/by=%E5%A4%9C/keys:piano/A=keys:x')), 'v19/keys:piano/A=keys:x');
+  // A form that names no scene plays nothing, before and after.
+  const silent = 'v19.X/keys:piano/A=chords:C;keys:x/form=Z';
+  assert.equal(formatTrack(parseTrack(silent)), silent);
+  assert.equal(perform(parseTrack(formatTrack(parseTrack(silent)))).events.length, 0);
+  // Words that happen to be properties of every object are just unknown words.
+  for (const word of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+    const text = `v19.X/space=${word}/drums:k909/constructor:${word}.${word}4/A=chords:C;drums.${word}:x---;constructor.${word}:3;constructor:x;drums:~${word}`;
+    assert.equal(formatTrack(parseTrack(text)), text);
+    const {warnings, performance} = check(text);
+    assert.ok(warnings.some(w => w.includes('drums.' + word + ' is not a drum lane')), word);
+    assert.ok(warnings.some(w => w.includes('Unknown instrument')) && warnings.some(w => w.includes('space= does not know')), warnings.join(' | '));
+    assert.equal(instrument(word), undefined);
+    assert.ok(performance.events.length > 0 && performance.events.every(e => Number.isFinite(e.t) && Number.isFinite(e.pitch)));
+  }
+});
+
+test('gate0 rings, a stop damps what is ringing, and swing and shuffle are one setting', () => {
+  const rung = perform(parseTrack('v19.T/human=0/keys:piano.gate0/A=chords:C;keys:1...')).events[0];
+  assert.equal(rung.ring, true);
+  const stopped = perform(parseTrack('v19.T/tempo=100/human=0/lead:vibes/A=chords:C;lead:K1.3.5.1.;into:stop/B=chords:C;lead:.')).events;
+  assert.deepEqual(stopped.map(e => [+e.t.toFixed(2), +(e.t + e.d).toFixed(2), !!e.ring]), [[0, 1.8, false], [.6, 1.8, false], [1.2, 1.8, false]]);
+  assert.ok(parseTrack('v19.T/swing=62/shuffle=58').warnings.some(w => /one setting/.test(w)));
+});
+
+test('a bare maj is the plain triad and carries alterations; maj before a number names the seventh', () => {
+  const tones = symbol => Object.values(theory.parseChord(symbol).tones).sort((a, b) => a - b).join(' ');
+  assert.equal(tones('Cmaj'), '0 4 7');
+  assert.equal(tones('CM'), '0 4 7');
+  assert.equal(tones('Cmaj7'), '0 4 7 11');
+  assert.equal(tones('CΔ'), '0 4 7 11');
+  assert.equal(tones('Cmajs11'), '0 4 7 18');
+  assert.equal(tones('Cmaj9'), '0 4 7 11 14');
+  assert.equal(theory.parseChord('Cb5').root, 11, 'straight after the letter, b is the root\'s flat');
+});
+
+test('evolving never reuses a scene name, never writes a warning, and says so when there is nothing to grow', () => {
+  const step = evolve('v19.X/keys:piano/bass:sub/A=chords:C,F;keys:x---;bass:1---/Turn2=A;chords:F,G/Lift2=A/C=A', {seed: 3});
+  assert.ok(!['Turn2', 'Lift2'].includes(step.scene), step.scene);
+  assert.deepEqual(step.track.warnings, []);
+  assert.throws(() => evolve('v19.X/keys:piano'), /no scene that plays/);
+  for (const [style, seed] of [['techno', 7], ['ambient', 1], ['jazz', 3]]) {
+    let text = generate({style, seed});
+    for (let i = 0; i < 40; i++) {
+      text = evolve(text).text;
+      assert.deepEqual(check(text).warnings, [], style + ' step ' + (i + 1));
+    }
+  }
 });

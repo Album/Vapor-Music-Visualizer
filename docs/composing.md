@@ -89,7 +89,7 @@ Give every part one job and one register. A full arrangement has at most one of 
 
 ## Voices
 
-Five instruments sing. They are synthesized, so they sing vowels and not words.
+Six instruments sing. They are synthesized, so they sing vowels and not words.
 
 | instrument | use |
 |---|---|

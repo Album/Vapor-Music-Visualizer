@@ -1,3 +1,4 @@
+import {table} from './table.mjs';
 // Named patterns: the stock phrases of rhythm sections, written in the score
 // language itself. A clip that reads `~house` or `~walk` expands to one of
 // these, so a short score can lean on idiom and spend its characters on what
@@ -7,7 +8,7 @@
 // another grid (twelve for shuffles, six for 6/8 and waltz).
 //   x hit  X accent  o ghost  1-9 exact level  r t rolls  f flam  - rest
 
-export const kitIdioms = Object.freeze({
+export const kitIdioms = table({
   // Four on the floor and its relatives
   four: {k: 'x---x---x---x---'},
   house: {k: 'x---x---x---x---', c: '----x-------x---', o: '--x---x---x---x-', h: '53-453-453-453-4'},
@@ -59,7 +60,7 @@ export const kitIdioms = Object.freeze({
 //   R  degrees above the chord root (bass)      K  degrees of the key (melody)
 //   V  fingers of the voiced chord, x for the whole hand (keys, guitar, arps)
 // u d octave  b s flat/sharp  a accent  g ghost  p glide  n next chord  q short  - hold  . rest
-export const clipIdioms = Object.freeze({
+export const clipIdioms = table({
   // Holding
   hold: {V: 'x', R: '1', K: '1'},
   whole: {V: 'x', R: '1'},

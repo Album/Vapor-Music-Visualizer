@@ -38,6 +38,7 @@ const playing = (fields, id) => {
  */
 export function evolve(input, {seed = null, choose = null} = {}) {
   const track = typeof input === 'string' ? parseTrack(input) : parseTrack(formatTrack(input));
+  if (!track.form.length) throw new RangeError('A score grows from its last scene; this one has no scene that plays');
   const count = track.scenes.filter(scene => evolved.test(scene.name)).length;
   const r = randomSource((seed ?? track.seed) * 7907 + count * 104729 + 13);
   const pick = list => list[Math.floor(r() * list.length)];
@@ -153,7 +154,10 @@ export function evolve(input, {seed = null, choose = null} = {}) {
   const candidates = next.map(move => ({move, ...options[move]()}));
   const finish = index => {
     const chosen = candidates[Math.max(0, Math.min(candidates.length - 1, index | 0))];
-    const name = chosen.move + (count + 1);
+    // The number counts evolved scenes; it steps past any name the score already uses.
+    let number = count + 1;
+    while (track.scenes.some(scene => scene.name === chosen.move + number)) number++;
+    const name = chosen.move + number;
     const known = track.scenes.map(scene => ({name: scene.name, fields: sceneFields(track, scene.name)}));
     const [line] = writeScenes([{name, fields: chosen.fields}], known);
     track.scenes.push(parseTrack('v' + track.version + '/' + line).scenes[0]);

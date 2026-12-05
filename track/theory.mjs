@@ -1,3 +1,4 @@
+import {table} from './table.mjs';
 // Pitch, scale and chord arithmetic for the open score. Everything here is a
 // pure function of its arguments, so a score means the same notes everywhere.
 
@@ -25,7 +26,7 @@ export const frequency = midi => 440 * 2 ** ((midi - 69) / 12);
 
 // Seven-note scales keep the digits meaningful: 3 is always some kind of third.
 // Shorter and longer scales index their own steps and continue into the next octave.
-export const scales = Object.freeze({
+export const scales = table({
   maj: [0, 2, 4, 5, 7, 9, 11],
   dor: [0, 2, 3, 5, 7, 9, 10],
   phr: [0, 1, 3, 5, 7, 8, 10],
@@ -52,9 +53,9 @@ export const scales = Object.freeze({
   pelog: [0, 1, 3, 7, 8],
   chrom: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
 });
-const scaleAliases = {major: 'maj', ionian: 'maj', minor: 'min', aeolian: 'min', aeo: 'min', dorian: 'dor',
-  phrygian: 'phr', lydian: 'lyd', mixolydian: 'mix', locrian: 'loc', harmonic: 'hm', melodic: 'mm'};
-export const scaleLabels = Object.freeze({maj: 'major', dor: 'Dorian', phr: 'Phrygian', lyd: 'Lydian', mix: 'Mixolydian',
+const scaleAliases = table({major: 'maj', ionian: 'maj', minor: 'min', aeolian: 'min', aeo: 'min', dorian: 'dor',
+  phrygian: 'phr', lydian: 'lyd', mixolydian: 'mix', locrian: 'loc', harmonic: 'hm', melodic: 'mm'});
+export const scaleLabels = table({maj: 'major', dor: 'Dorian', phr: 'Phrygian', lyd: 'Lydian', mix: 'Mixolydian',
   min: 'minor', loc: 'Locrian', hm: 'harmonic minor', mm: 'melodic minor', hmaj: 'harmonic major',
   phd: 'Phrygian dominant', dh: 'double harmonic', lydd: 'Lydian dominant', alt: 'altered', pent: 'major pentatonic',
   mpent: 'minor pentatonic', blues: 'blues', whole: 'whole tone', oct: 'octatonic', hira: 'Hirajōshi', insen: 'Insen',
@@ -133,8 +134,10 @@ function chordTones(quality, symbol) {
     rest = rest.slice(match[0].length);
     return match;
   };
-  let majorSeventh = false;
-  if (take(/^(maj|M|ma|Δ)(?=\d|$|[bs]\d|sus|add)/)) majorSeventh = true;
+  // `maj` before a number names the seventh (Cmaj7, Cmaj9). On its own it is the plain major triad, and
+  // gives an alteration somewhere to sit: Cmajs11, since Cs11 would be a C sharp chord. Δ alone is a major seventh.
+  let majorSeventh = false, match;
+  if ((match = take(/^(maj|M|ma|Δ)(?=\d|$|[bs]\d|sus|add)/))) majorSeventh = match[1] === 'Δ' || /^\d/.test(rest);
   else if (take(/^(m7b5|h7|h)/)) { tones[3] = 3; tones[5] = 6; tones[7] = 10; }
   else if (take(/^(dim7|o7)/)) { tones[3] = 3; tones[5] = 6; tones[7] = 9; }
   else if (take(/^(dim|o)/)) { tones[3] = 3; tones[5] = 6; }
@@ -144,7 +147,6 @@ function chordTones(quality, symbol) {
     if (take(/^(maj|M)(?=\d)/)) majorSeventh = true;
   }
   else if (take(/^\+/)) tones[5] = 8;
-  let match;
   if ((match = take(/^(69|6|7|9|11|13|5)/))) {
     const n = match[1];
     if (n === '5') delete tones[3];

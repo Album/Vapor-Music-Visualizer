@@ -4,6 +4,7 @@ import {resolveScene, numberArg, sceneWords} from './parse.mjs';
 import {instrument as lookup, lane as laneId, lanes} from './catalog.mjs';
 import {readClip, readChords} from './clips.mjs';
 import {expandIdiom} from './idioms.mjs';
+import {table} from './table.mjs';
 
 // Performing turns the written score into sounding notes: it follows the form,
 // reads each clip against the key and the chord of the moment, voice-leads
@@ -35,6 +36,12 @@ const voicingDefaults = {
   bowed: ['open', 4], brass: ['close', 3], lead: ['open', 4], mallets: ['close', 3], winds: ['close', 3], bass: ['power', 2]
 };
 
+/**
+ * How much one link may ask for. A score past a limit is cut there with a warning, so that no
+ * address, however it was written, can hold a browser for minutes or exhaust its memory.
+ */
+export const limits = Object.freeze({seconds: 1800, notes: 120000, held: 96, scenes: 1000});
+
 function paramMap(params) {
   const map = new Map();
   for (const p of params) map.set(p.name, p.args);
@@ -42,7 +49,7 @@ function paramMap(params) {
 }
 
 /** Words on a part (or in a scene, as `part.word:value`) that change how it is played rather than how it sounds. */
-export const performWords = Object.freeze({
+export const performWords = table({
   vel: 'how hard it plays, percent (100)',
   oct: 'shift by octaves: oct1, oct-1',
   reg: 'the MIDI pitch its register centres on (60 is middle C)',
@@ -67,9 +74,12 @@ function layout(track, parts, warn) {
   const bq = track.meter[0] * 4 / track.meter[1];
   const sections = [];
   let seconds = 0, beats = 0, barNumber = 0;
-  track.form.forEach((name, index) => {
+  let cut = false;
+  track.form.slice(0, limits.scenes).forEach((name, index) => {
+    if (cut) return;
     const fields = resolveScene(track, name);
-    const word = w => fields.get(w)?.value;
+    // `.` on a scene word hands it back to the track: its key, its tempo, full energy, no transition.
+    const word = w => { const value = fields.get(w)?.value; return value === '.' ? undefined : value; };
     let key = track.key, tempo = track.tempo;
     try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message); }
     if (word('tempo')) {
@@ -83,14 +93,15 @@ function layout(track, parts, warn) {
       const seat = clips.get(field.target);
       if (!seat) { warn('Scene ' + name + ' writes for a part that has no seat: ' + field.target); continue; }
       const part = parts.find(p => p.id === field.target);
-      if (field.sub === null) { seat.clip = field.value; seat.lanes.clear(); }
+      if (field.sub === null) seat.clip = field.value;
       else if (part.entry.kind === 'kit' && laneId(field.sub)) seat.lanes.set(laneId(field.sub), field.value);
       else if (field.value === '.') seat.params.delete(field.sub);          // `.` hands the setting back to the part
       else seat.params.set(field.sub, field.value.split('_'));
     }
     const chordBars = word('chords') ? readChords(word('chords')) : null;
     let bars = Number(word('bars'));
-    if (!(bars >= 1 && bars <= 256)) {
+    if (word('bars') !== undefined && !(Number.isInteger(bars) && bars >= 1 && bars <= 256)) warn('Scene ' + name + ': bars is a whole number from 1 to 256');
+    if (!(Number.isInteger(bars) && bars >= 1 && bars <= 256)) {
       bars = chordBars?.length ?? 0;
       if (!bars) for (const seat of clips.values()) {
         for (const text of [seat.clip, ...seat.lanes.values()]) if (text && !text.startsWith('~'))
@@ -116,16 +127,26 @@ function layout(track, parts, warn) {
         spans.push({start, end, chord});
       }
     }
+    // The piece ends at the limit: the scene that crosses it keeps the bars that fit.
+    const barSeconds = bq * 60 / tempo;
+    if (seconds + bars * barSeconds > limits.seconds) {
+      bars = Math.floor((limits.seconds - seconds) / barSeconds + 1e-9);
+      cut = true;
+      warn('The piece is cut at ' + limits.seconds / 60 + ' minutes');
+      if (bars < 1) return;
+      for (let i = spans.length - 1; i >= 0; i--) { if (spans[i].start >= bars * bq) spans.splice(i, 1); else spans[i].end = Math.min(spans[i].end, bars * bq); }
+    }
     const length = bars * bq * 60 / tempo;
     sections.push({index, name, key, tempo, bars, bq, start: seconds, end: seconds + length, startBeat: beats,
       startBar: barNumber, spans, clips, into: word('into') ?? null, energy: numberArg(word('energy'), null)});
     seconds += length; beats += bars * bq; barNumber += bars;
   });
+  if (track.form.length > limits.scenes) warn('The form is cut at ' + limits.scenes + ' scenes');
   return sections;
 }
 
 /** The words a scene's `into:` understands, joined with dots: `into:build.drop`. */
-export const transitionWords = Object.freeze({
+export const transitionWords = table({
   crash: 'a crash cymbal on the next downbeat',
   fill: 'a drum fill across the last two beats, landing on a crash',
   build: 'a snare roll that doubles in speed under a riser; build2 or build4 for more bars',
@@ -160,7 +181,7 @@ function transitions(track, sections, parts, events) {
         const e = events[i];
         if (e.section !== s || keep(e)) continue;
         if (e.t >= from - 1e-6) events.splice(i, 1);
-        else if (e.t + e.d > from) { e.d = Math.max(.02, from - e.t); e.ring = false; }
+        else if (e.ring || e.t + e.d > from) { e.d = Math.max(.02, from - e.t); e.ring = false; }   // a ringing note rings until here, then is damped
       }
     };
     for (const word of sec.into.split('.')) {
@@ -206,8 +227,10 @@ export function perform(track) {
   const events = [];
   const state = parts.map(() => ({hand: null}));
   const swing = track.swing, straight = swing.amount === 50 || track.meter[1] === 8;
+  let full = false;
 
   sections.forEach((section, s) => {
+    if (full) return;
     const {bq, tempo, spans} = section, beat = 60 / tempo;
     const swung = at => {
       if (straight) return at;
@@ -232,7 +255,8 @@ export function perform(track) {
         event.t = Math.max(0, event.t + lag + jitter);
         event.vel = clamp(event.vel * level * (1 + (r() - .5) * .16 * loose), .02, 1);
         event.part = part.index; event.section = s;
-        events.push(event);
+        if (event.d > limits.held) { event.d = limits.held; event.ring = false; warn('A note held longer than ' + limits.held + ' seconds is cut there (' + section.name + ', ' + part.id + ')'); }
+        if (events.length >= limits.notes) full = true; else events.push(event);
       };
 
       if (part.entry.kind === 'kit') {
@@ -247,7 +271,7 @@ export function perform(track) {
           const clip = readClip(text, 'drum', message => warn(message + ' (' + section.name + ', ' + part.id + '.' + id + ')')), r = random(track.seed, s, part.id, id);
           // The kick keeps the grid; hats and ghosts carry the looseness.
           const tight = id === 'k' ? .25 : id === 's' || id === 'c' ? .6 : 1;
-          for (let bar = 0; bar < section.bars; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
+          for (let bar = 0; bar < section.bars && !full; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
             if (step.rest) continue;
             const at = (bar + step.at) * bq, t = seconds(at), span = seconds(at + step.span * bq) - t;
             const accent = step.at === 0 ? .04 : 0;
@@ -268,12 +292,13 @@ export function perform(track) {
       if (!text) continue;
       const clip = readClip(text, 'pitched', say), r = random(track.seed, s, part.id);
       const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;
-      const center = number('reg', part.entry.center ?? 60) + 12 * number('oct', 0);
+      const center = clamp(number('reg', part.entry.center ?? 60), 12, 108) + 12 * clamp(Math.round(number('oct', 0)), -4, 4);
       const [defaultStyle, defaultCount] = voicingDefaults[part.entry.family] ?? ['close', 4];
       // With a bass underneath, a keyboard leaves the root to it and plays thirds, sevenths and colours.
       const rootless = part.entry.family === 'keys' && bassPlays && part.entry.frame === 'V';
       const style = params.get('vo')?.[0] ?? (rootless ? 'rootless' : defaultStyle), count = clamp(number('n', defaultCount), 1, 8);
-      const gate = params.has('gate') ? clamp(number('gate', 100) / 100, .05, 1) : part.entry.gate;
+      // gate0 lets every note ring for as long as the instrument does.
+      const gate = !params.has('gate') ? part.entry.gate : number('gate', 100) <= 0 ? 0 : clamp(number('gate', 100) / 100, .05, 1);
       const strumTime = number('strum', part.entry.family === 'plucked' ? 22 : 0) / 1000;
       const memory = state[part.index];
       const hands = new Map();
@@ -319,7 +344,7 @@ export function perform(track) {
           push(sounding, r, part.entry.role === 'bass' ? .4 : 1);
         }
       };
-      for (let bar = 0; bar < section.bars; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
+      for (let bar = 0; bar < section.bars && !full; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
         const at = (bar + step.at) * bq, span = spanAt(at);
         if (step.rest) { close(open, at); open = []; continue; }
         if (step.hold) {
@@ -364,6 +389,12 @@ export function perform(track) {
     }
   });
 
+  if (full) {
+    // The piece ends with the scene in which the limit was reached.
+    const last = events.at(-1)?.section ?? 0;
+    sections.length = Math.min(sections.length, last + 1);
+    warn('The piece is cut at ' + limits.notes + ' notes');
+  }
   transitions(track, sections, parts, events);
   events.sort((a, b) => a.t - b.t || a.part - b.part || a.pitch - b.pitch);
   const end = sections.at(-1)?.end ?? 0;

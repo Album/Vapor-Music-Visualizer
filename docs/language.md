@@ -26,8 +26,8 @@ Nothing in a score can make it fail to play. A word the language does not know i
 | `tempo` | `tempo=96` | beats a minute, 20–300 | 100 |
 | `key` | `key=Eb`, `key=Cm`, `key=D.dor` | tonic and scale; see the scale list in the [reference](reference.md) | C major |
 | `meter` | `meter=3.4`, `meter=6.8` | beats in a bar, then the note that gets the beat | 4.4 |
-| `swing` | `swing=62` | how late the off-beat eighth falls: 50 straight, 67 triplet | 50 |
-| `shuffle` | `shuffle=58` | the same for sixteenths | 50 |
+| `swing` | `swing=62` | how late the off-beat eighth falls, 50–80: 50 straight, 67 triplet | 50 |
+| `shuffle` | `shuffle=58` | the same for sixteenths, in place of `swing`: a score has one or the other | 50 |
 | `human` | `human=20` | looseness of timing and touch, 0–100 | 12 |
 | `seed` | `seed=7` | varies the performance's small choices | 1 |
 | `space` | `space=plate`, `space=hall.decay40` | the room parts send to with `rev` | hall |
@@ -74,9 +74,9 @@ The fields of a scene:
 | a part's name | `keys:.x-.x-.x` | what that part plays (a *clip*); a part not named is silent |
 | `part.lane` | `drums.k:x---x---x---x---` | one lane of a drum kit |
 | `part.word` | `pad.lp:400~9000` | an effect or setting for this scene only; `a~b` sweeps across the scene |
-| `bars` | `bars:8` | play the scene's chords and clips round until it has lasted this long |
-| `key` | `key:Fm` | a new key from here |
-| `tempo` | `tempo:140` | a new tempo from here |
+| `bars` | `bars:8` | play the scene's chords and clips round until it has lasted this many whole bars, 1–256 |
+| `key` | `key:Fm` | this scene's key; scenes built on it keep it, and `key:.` returns to the track's |
+| `tempo` | `tempo:140` | this scene's tempo, in the same way |
 | `energy` | `energy:60` | how hard everyone plays, percent |
 | `into` | `into:fill` | how the scene ends: `crash fill build rise drop stop fall fade`; join several with dots |
 
@@ -101,7 +101,7 @@ Am9   Fmaj7   C   G13   Ebmaj9s11   Bb7b9   Dsus2   F6   Csdim7   E7alt   Fs7s9
 i9    bVImaj7 III bVII13
 ```
 
-Qualities: nothing (major), `m`, `7`, `maj7`, `m7`, `6`, `69`, `9`, `11`, `13`, `maj9`, `m9`, `m11`, `dim`, `dim7`, `m7b5`, `aug`, `sus`, `sus2`, `5`, `add9`, `alt`, and alterations `b5 s5 b9 s9 s11 b13` in any combination. Roman numerals take the same qualities; a lowercase numeral is minor (`ii7` is a minor seventh). Numerals are counted from the major scale of the tonic, so in A minor the chord on F is `bVI` and on G `bVII`.
+Qualities: nothing (major), `m`, `7`, `maj7`, `m7`, `6`, `69`, `9`, `11`, `13`, `maj9`, `m9`, `m11`, `dim`, `dim7`, `m7b5`, `aug`, `sus`, `sus2`, `5`, `add9`, `alt`, and alterations `b5 s5 b9 s9 s11 b13` in any combination after a quality. Straight after a root letter `b` and `s` are the root's own flat and sharp (`Cb5` is a C-flat power chord), so to alter a plain triad write `maj` first: `Cmajs11`. Roman numerals take the same qualities; a lowercase numeral is minor (`ii7` is a minor seventh). Numerals are counted from the major scale of the tonic, so in A minor the chord on F is `bVI` and on G `bVII`.
 
 `_` puts another note in the bass: `C_E` (C over E), `G7_3` (third in the bass), `IV_5`.
 
@@ -152,7 +152,7 @@ drums.k:x---x---x---x---;drums.c:----x-------x---;drums.h:x-x-x-x-x-x-x-x-;drums
 
 ### Idioms
 
-Writing every step is rarely needed. An idiom is a named pattern: `drums:~house` is a whole kit groove, `bass:~walk` a walking line, `arp:~phase5` a five-note figure that drifts against the bar. A lane written beside a drum idiom is added to it or replaces that lane. The [reference](reference.md) lists them written out, which is also the best way to learn the notation.
+Writing every step is rarely needed. An idiom is a named pattern: `drums:~house` is a whole kit groove, `bass:~walk` a walking line, `arp:~phase5` a five-note figure that drifts against the bar. A lane written in the same scene as a drum idiom is added to it or replaces that lane, whichever comes first on the line. A scene that inherits a groove and writes a new one (`B=A;drums:~four`) starts its kit afresh: the lanes A added do not carry over. The [reference](reference.md) lists them written out, which is also the best way to learn the notation.
 
 ## A complete example
 

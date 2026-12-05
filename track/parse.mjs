@@ -1,4 +1,6 @@
 import {parseKey} from './theory.mjs';
+import {instrument, lane as laneId} from './catalog.mjs';
+import {table} from './table.mjs';
 
 // The open score is plain text in a URL path. Lines are separated by `/`.
 //
@@ -14,20 +16,20 @@ import {parseKey} from './theory.mjs';
 
 export const version = 19;
 
-const settingAliases = {t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
+const settingAliases = table({t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
   hum: 'human', humanize: 'human', reverb: 'space', rev: 'space', delay: 'echo', dly: 'echo', mst: 'master',
-  autoplay: 'auto', ap: 'auto', grains: 'cloud'};
-const fieldAliases = {h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'};
+  autoplay: 'auto', ap: 'auto', grains: 'cloud'});
+const fieldAliases = table({h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'});
 // Scene fields that describe the scene itself; a part may not use these names.
 export const sceneWords = ['chords', 'bars', 'key', 'tempo', 'into', 'energy'];
 export const reservedPartNames = new Set([...sceneWords, ...Object.keys(fieldAliases)]);
 
 // The names a musician would reach for, read as the language's own words.
-const wordAliases = {chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dly', echo: 'dly', phaser: 'pha', flanger: 'fla', lowpass: 'lp', lpf: 'lp',
+const wordAliases = table({chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dly', echo: 'dly', phaser: 'pha', flanger: 'fla', lowpass: 'lp', lpf: 'lp',
   filter: 'lp', highpass: 'hp', hpf: 'hp', distortion: 'drive', dist: 'drive', overdrive: 'drive', bitcrush: 'crush', tremolo: 'trem', volume: 'vol',
   level: 'vol', width: 'wide', sidechain: 'duck', compress: 'comp', compressor: 'comp', cutoff: 'cut', resonance: 'res', attack: 'atk', decay: 'dec',
   sustain: 'sus', release: 'rel', detune: 'det', unison: 'uni', vibrato: 'vib', glide: 'port', portamento: 'port', velocity: 'vel', octave: 'oct',
-  voicing: 'vo', voices: 'n', grains: 'grain', stutter: 'stut', autopan: 'apan', bass: 'lo', treble: 'hi'};
+  voicing: 'vo', voices: 'n', grains: 'grain', stutter: 'stut', autopan: 'apan', bass: 'lo', treble: 'hi'});
 
 const partName = /^[a-z][a-z0-9]*$/, sceneName = /^[A-Z][A-Za-z0-9]*$/;
 
@@ -58,6 +60,10 @@ export function rampArg(arg) {
   return Number.isFinite(from) && Number.isFinite(to) ? [from, to] : null;
 }
 
+// Titles and names are kept to what a URL carries unchanged: an accent is dropped and its letter kept.
+const plain = text => text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9]+/g, ' ').trim();
+const dashed = text => plain(text).replace(/ /g, '-');
+
 function pathText(input) {
   let text = String(input).trim();
   const at = text.search(/(^|\/)v\d+(\.|\/|$)/);
@@ -81,10 +87,10 @@ export function parseTrack(input) {
   const head = /^v(\d+)(?:\.(.*))?$/.exec(lines.shift());
   if (!head || Number(head[1]) < version) throw new RangeError('This reader opens text scores from v' + version);
   const track = {
-    version: Number(head[1]), title: (head[2] ?? '').replace(/[-_]+/g, ' ').trim(),
+    version: Number(head[1]), title: plain(head[2] ?? ''),
     tempo: 100, key: parseKey('C'), meter: [4, 4], swing: {grid: 8, amount: 50}, human: 12, seed: 1,
     space: [], echo: [], cloud: [], master: [], auto: [], by: '',
-    parts: [], scenes: [], form: [], extras: [], warnings: []
+    parts: [], scenes: [], form: [], formWritten: '', extras: [], warnings: []
   };
   const warn = message => track.warnings.push(message);
   for (const line of lines) {
@@ -132,14 +138,15 @@ function readSetting(track, rawName, value, warn, line) {
     case 'swing': case 'shuffle': {
       const amount = Number(value);
       if (!(amount >= 50 && amount <= 80)) throw new RangeError('Swing runs from 50 (straight) to 80');
+      if (track.swing.amount !== 50 && track.swing.grid !== (name === 'swing' ? 8 : 16)) warn('swing and shuffle are one setting on two grids; the later line wins');
       track.swing = {grid: name === 'swing' ? 8 : 16, amount};
       break;
     }
     case 'human': track.human = Math.max(0, Math.min(100, Number(value) || 0)); break;
     case 'seed': track.seed = (Number(value) >>> 0) || 1; break;
-    case 'form': track.form = value.split('.').filter(Boolean); break;
+    case 'form': track.form = value.split('.').filter(Boolean).slice(0, 1000); track.formWritten = value; break;
     case 'space': case 'echo': case 'cloud': case 'master': case 'auto': track[name] = parseParams(value); break;
-    case 'by': track.by = value.replace(/[-_]+/g, ' '); break;
+    case 'by': track.by = plain(value); break;
     default:
       // Keep lines from a later version so a round trip does not lose them.
       track.extras.push(line);
@@ -179,26 +186,57 @@ function readScene(track, name, value, warn) {
   else track.scenes.push(scene);
 }
 
-/** A scene's effective fields after following its `Base;` chain. Later fields replace earlier ones. */
-export function resolveScene(track, name, seen = new Set()) {
-  const scene = track.scenes.find(s => s.name === name);
-  if (!scene) throw new RangeError('Unknown scene: ' + name);
-  const fields = new Map();
-  if (scene.base && !seen.has(scene.base) && track.scenes.some(s => s.name === scene.base)) {
-    for (const [key, field] of resolveScene(track, scene.base, new Set([...seen, name]))) fields.set(key, field);
+// Resolved scenes are remembered per track until a scene is added or replaced.
+const resolved = new WeakMap();
+
+/**
+ * A scene's effective fields after following its `Base;` chain. Later fields replace earlier ones.
+ * The map is shared between callers: read it, do not change it.
+ */
+export function resolveScene(track, name) {
+  let memo = resolved.get(track);
+  if (!memo || memo.scenes !== track.scenes || memo.count !== track.scenes.length || memo.parts !== track.parts.length) {
+    memo = {scenes: track.scenes, count: track.scenes.length, parts: track.parts.length, fields: new Map(),
+      byName: new Map(track.scenes.map(scene => [scene.name, scene]))};
+    resolved.set(track, memo);
+  }
+  const start = memo.byName.get(name);
+  if (!start) throw new RangeError('Unknown scene: ' + name);
+  // Walk up the `Base;` chain to a scene already resolved, to one with no base, or to where the chain closes on itself.
+  const chain = [], walked = new Set();
+  let scene = start, looped = false;
+  while (scene && !memo.fields.has(scene)) {
+    if (walked.has(scene)) { looped = true; break; }
+    walked.add(scene); chain.push(scene);
+    scene = scene.base ? memo.byName.get(scene.base) : null;
+  }
+  let fields = scene && !looped ? memo.fields.get(scene) : new Map();
+  for (let i = chain.length - 1; i >= 0; i--) {
+    fields = overlay(track, fields, chain[i]);
+    if (!looped) memo.fields.set(chain[i], fields);     // a looped chain reads differently from each of its scenes
+  }
+  return fields;
+}
+function overlay(track, inherited, scene) {
+  const fields = new Map(inherited);
+  // A whole-part clip replaces what the part inherited. For a drum kit that includes every inherited lane;
+  // lanes written in the same scene are added to the clip, whichever comes first on the line.
+  for (const field of scene.fields) {
+    if (field.sub !== null || sceneWords.includes(field.target)) continue;
+    const part = track.parts.find(p => p.id === field.target);
+    if (!part || instrument(part.inst)?.kind !== 'kit') continue;
+    for (const key of [...fields.keys()]) if (key.startsWith(field.target + '.') && laneId(key.slice(field.target.length + 1))) fields.delete(key);
   }
   for (const field of scene.fields) {
     const key = field.sub === null ? field.target : field.target + '.' + field.sub;
-    // Reinsert so the map keeps writing order: a whole-part clip written
-    // after an inherited lane resets that lane when the scene is performed.
-    fields.delete(key);
+    fields.delete(key);                                // reinsert so the map keeps writing order
     fields.set(key, field);
   }
   return fields;
 }
 
 export function formatTrack(track, {prefix = ''} = {}) {
-  const lines = ['v' + (track.version ?? version) + (track.title ? '.' + track.title.trim().replace(/[^A-Za-z0-9]+/g, '-') : '')];
+  const lines = ['v' + (track.version ?? version) + (track.title && dashed(track.title) ? '.' + dashed(track.title) : '')];
   const defaults = {tempo: 100, human: 12, seed: 1};
   if (track.tempo !== defaults.tempo) lines.push('tempo=' + track.tempo);
   const key = formatKeyText(track.key);
@@ -208,7 +246,7 @@ export function formatTrack(track, {prefix = ''} = {}) {
   if (track.human !== defaults.human) lines.push('human=' + track.human);
   if (track.seed !== defaults.seed) lines.push('seed=' + track.seed);
   for (const name of ['space', 'echo', 'cloud', 'master', 'auto']) if (track[name]?.length) lines.push(name + '=' + formatParams(track[name]));
-  if (track.by) lines.push('by=' + track.by.trim().replace(/[^A-Za-z0-9]+/g, '-'));
+  if (track.by && dashed(track.by)) lines.push('by=' + dashed(track.by));
   lines.push(...track.extras);
   for (const part of track.parts) lines.push(part.id + ':' + [part.inst, formatParams(part.params)].filter(Boolean).join('.'));
   for (const scene of track.scenes) {
@@ -218,6 +256,8 @@ export function formatTrack(track, {prefix = ''} = {}) {
   const order = track.scenes.map(s => s.name);
   if (track.form.length && (track.form.length !== order.length || track.form.some((name, i) => name !== order[i])))
     lines.push('form=' + track.form.join('.'));
+  // A form that names no written scene plays nothing; it is kept as written rather than dropped, which would make the score play.
+  else if (!track.form.length && order.length && track.formWritten) lines.push('form=' + track.formWritten);
   return prefix + lines.join('/');
 }
 function formatKeyText(key) {

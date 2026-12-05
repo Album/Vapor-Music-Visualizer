@@ -21,10 +21,20 @@ try {
     style: {type: 'string'}, with: {type: 'string'}, seed: {type: 'string'}, out: {type: 'string'}, steps: {type: 'string', default: '1'},
     bars: {type: 'string', default: '16'}, help: {type: 'boolean', short: 'h'}}});
   const score = positionals[0];
-  if (!command || command === 'help' || values.help) console.log(help);
+  // A number an option must be, or the run stops: a mistyped option is never quietly replaced by a default.
+  const whole = (name, fallback, low, high) => {
+    if (values[name] === undefined) return fallback;
+    const value = Number(values[name]);
+    if (!Number.isSafeInteger(value) || value < low || value > high) throw new RangeError(`--${name} must be a whole number from ${low} to ${high}`);
+    return value;
+  };
+  if (!command || command === 'help' || command === '--help' || command === '-h' || values.help) console.log(help);
   else if (command === 'new') {
-    const {generate, surprise} = await import('../compose/index.mjs');
-    const seed = Number(values.seed ?? Math.floor(Math.random() * 1e9));
+    const {generate, surprise, styleNames} = await import('../compose/index.mjs');
+    const seed = whole('seed', Math.floor(Math.random() * 1e9), 0, 4294967295);
+    for (const name of ['style', 'with']) if (values[name] !== undefined && !styleNames.includes(values[name]))
+      throw new RangeError(`--${name} must be one of: ${styleNames.join(' ')}`);
+    if (values.with && !values.style) throw new RangeError('--with crosses a second style into --style; give both');
     console.log(site + generate(values.style ? {style: values.style, with: values.with, seed} : surprise(seed)));
   } else if (command === 'list') {
     const what = positionals[0];
@@ -36,8 +46,7 @@ try {
     else throw new RangeError('List one of: instruments, effects, idioms, styles, spaces');
   } else if (command === 'midi' && !score) {
     const {createScore, midiFile} = await import('../score.mjs');
-    const seed = Number(values.seed ?? 21), count = Number(values.bars);
-    if (!Number.isSafeInteger(count) || count < 1 || count > 4096) throw new RangeError('--bars must be an integer between 1 and 4096');
+    const seed = whole('seed', 21, 0, 4294967295), count = whole('bars', 16, 1, 4096);
     const composer = createScore({seed}), bars = [];
     while (bars.length < count) bars.push(...composer.nextPair());
     bars.length = count;
@@ -62,7 +71,7 @@ try {
     } else if (command === 'evolve') {
       const {evolve} = await import('../compose/index.mjs');
       let text = score;
-      for (let i = 0; i < Math.max(1, Number(values.steps) || 1); i++) { const step = evolve(text); text = step.text; console.error(step.scene + ': ' + step.about); }
+      for (let i = 0, steps = whole('steps', 1, 1, 200); i < steps; i++) { const step = evolve(text); text = step.text; console.error(step.scene + ': ' + step.about); }
       console.log(site + text);
     } else if (command === 'midi') {
       const out = values.out ?? 'music.mid', bytes = trackMidi(performance);

@@ -1,3 +1,4 @@
+import {table} from './table.mjs';
 // Every instrument a score can name. The list is organised the way a starter
 // DAW library is: twelve families that do not overlap, each covering its
 // ground from acoustic to electronic. An entry here is only what a composer
@@ -182,7 +183,7 @@ export const families = Object.freeze(['keys', 'mallets', 'plucked', 'bass', 'bo
   'lead', 'pad', 'pluck', 'drums', 'field']);
 
 // Older or more familiar names a composer may reach for.
-const aliases = {rhodes: 'epiano', ep: 'epiano', grand: 'piano', felt: 'upright', wurlitzer: 'wurli', hammond: 'organ',
+const aliases = table({rhodes: 'epiano', ep: 'epiano', grand: 'piano', felt: 'upright', wurlitzer: 'wurli', hammond: 'organ',
   pipeorgan: 'church', vibraphone: 'vibes', glockenspiel: 'glock', xylophone: 'xylo', tubular: 'bells',
   acoustic: 'steel', guitar: 'steel', electric: 'clean', egtr: 'clean', dist: 'crunch', bassguitar: 'fingerbass',
   ebass: 'fingerbass', doublebass: 'ubass', upbass: 'ubass', '808': 'b808', tb303: 'acid', '303': 'acid',
@@ -192,14 +193,14 @@ const aliases = {rhodes: 'epiano', ep: 'epiano', grand: 'piano', felt: 'upright'
   strpad: 'stringpad', pwm: 'stringpad', fmbell: 'bell', arp: 'pluck', synthpluck: 'pluck', drums: 'kit',
   acoustickit: 'kit', tr808: 'k808', tr909: 'k909', linn: 'k80s', lofi: 'klofi', percussion: 'perc',
   ocean: 'surf', waves: 'surf', sea: 'surf', stream: 'brook', water: 'brook', crickets: 'insects', crackle: 'vinyl',
-  noise: 'hiss', tape: 'hiss', uprightbass: 'ubass', contourbass: 'contour', chorus: 'poly', polysynth: 'poly', juno: 'poly', harpsichord: 'harpsi', mellotron: 'stringpad'};
+  noise: 'hiss', tape: 'hiss', uprightbass: 'ubass', contourbass: 'contour', chorus: 'poly', polysynth: 'poly', juno: 'poly', harpsichord: 'harpsi', mellotron: 'stringpad'});
 
 /** Look up an instrument by id or familiar alias. Unknown names return undefined. */
 export const instrument = id => byId.get(id) ?? byId.get(aliases[id]);
 
 // Kit lanes. Each kit plays the same lane names with its own sounds, so a
 // groove moves between kits unchanged. `gm` is the General MIDI drum note.
-export const lanes = Object.freeze({
+export const lanes = table({
   k: {name: 'Kick', gm: 36}, s: {name: 'Snare', gm: 38}, c: {name: 'Clap', gm: 39}, r: {name: 'Rim', gm: 37},
   h: {name: 'Closed hat', gm: 42, choke: 'hat'}, o: {name: 'Open hat', gm: 46, choke: 'hat'},
   p: {name: 'Pedal hat', gm: 44, choke: 'hat'},
@@ -214,8 +215,8 @@ export const lanes = Object.freeze({
   imp: {name: 'Impact', gm: 35, effect: true}, rev: {name: 'Reverse cymbal', gm: 55, effect: true},
   nz: {name: 'Noise burst', gm: 55, effect: true}
 });
-const laneAliases = {kick: 'k', bd: 'k', snare: 's', sd: 's', clap: 'c', cp: 'c', rim: 'r', rs: 'r', hat: 'h',
+const laneAliases = table({kick: 'k', bd: 'k', snare: 's', sd: 's', clap: 'c', cp: 'c', rim: 'r', rs: 'r', hat: 'h',
   hh: 'h', ch: 'h', open: 'o', oh: 'o', pedal: 'p', tom: 'mt', t1: 'ht', t2: 'mt', t3: 'lt', ride: 'rd',
   bell: 'rb', crash: 'cr', shaker: 'sh', tamb: 'tb', cowbell: 'cb', clave: 'cl', conga: 'cgh', bongo: 'bgh',
-  snap: 'sn', taiko: 'tk', riser: 'rise', impact: 'imp', boom: 'imp', reverse: 'rev', noise: 'nz'};
+  snap: 'sn', taiko: 'tk', riser: 'rise', impact: 'imp', boom: 'imp', reverse: 'rev', noise: 'nz'});
 export const lane = name => lanes[name] ? name : laneAliases[name];
