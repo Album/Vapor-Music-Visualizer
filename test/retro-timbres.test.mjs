@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Score, createBar, createPerformance, instrument, midiFile} from '../score.mjs';
+import {Score, createBar, createPerformance, definePatch, instrument, midiFile} from '../score.mjs';
 import {resonator, sampleRate} from '../runtime/musicbox/resonators.mjs';
 import {studioZone} from '../runtime/musicbox/studio-patches.mjs';
 import {timbres} from '../runtime/musicbox/forms.mjs';
@@ -94,6 +94,8 @@ test('stable edition-18 instruments export the electronic GM drum program and re
   const sampler = (edition, id, number) => createBar({edition,number,notes: [36,38,42].map((pitch,i) =>
     ({voice:6, instrument:id, pitch, at:i, length:.17, velocity:70+i}))});
   const normal = sampler(18,'drum-kit',0), machine = sampler(18,'circuit-kit',1), again = sampler(18,'drum-kit',2);
+  assert.throws(() => definePatch({id:'custom-kit',name:'Custom kit',range:[36,72],midi:{instrument:'circuit-kit'},
+    render:()=>new Float32Array([0])}),/pitched/);
   assert.throws(() => sampler(17,'circuit-kit',0), /edition/);
   assert.throws(() => createPerformance([{...machine,edition:17}]), /palette/);
   const output = events(midiFile([normal,machine,again]));
@@ -122,4 +124,14 @@ test('city-pop bass anticipations stay down through the next measure and enter a
   assert.ok(cold.some(e => e.tick === 0 && e.status === 147 && e.a === held.pitch && e.b === held.velocity));
   const changed = {...next,notes:next.notes.map(n => n === held ? {...n,tone:instrument('muted-synth-bass').tone} : n)};
   assert.ok(events(midiFile([previous,changed])).some(e => e.tick === boundary && e.status === 147 && e.a === held.pitch));
+});
+
+test('a custom PCM program that borrows Contour bass attacks separately from the stock bass', () => {
+  const custom=definePatch({id:'custom-contour',name:'Custom contour',range:[32,60],
+    midi:{instrument:'contour-bass',program:39},render:()=>new Float32Array([.1])});
+  const bar=(instrument,bassTie)=>createBar({edition:18,qpm:100,meter:[1,4],notes:[
+    {instrument,voice:3,pitch:40,at:0,length:1,velocity:64,bassTie}]});
+  const bytes=events(midiFile([bar('contour-bass',false),bar(custom,true),bar('contour-bass',true)]));
+  assert.deepEqual(bytes.filter(e=>e.status===195).map(e=>[e.tick,e.a]),[[0,38],[480,39],[960,38]]);
+  assert.deepEqual(bytes.filter(e=>e.status===147).map(e=>e.tick),[0,480,960]);
 });

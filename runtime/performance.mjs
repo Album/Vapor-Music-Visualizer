@@ -40,7 +40,7 @@ export function definePatch({id, name, range, controls = {}, midi, render}) {
   integer(range[0], 0, 127, 'lowest pitch');
   integer(range[1], range[0], 127, 'highest pitch');
   const fallback = instrument(midi?.instrument);
-  if (fallback.program === undefined || fallback.family === 'analogDrone')
+  if (fallback.program === undefined || fallback.family === 'kit' || fallback.family === 'analogDrone')
     throw new RangeError('Use a pitched, sampled MIDI fallback for a custom patch');
   const program = midi.program ?? fallback.program;
   integer(program, 0, 127, 'MIDI program');
