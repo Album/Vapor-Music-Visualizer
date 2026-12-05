@@ -36,6 +36,26 @@ const heardEnding = {
   resolved: 'The last tune came home.'
 };
 
+// Conditional language probabilities tell us which verbs the model finds
+// plausible. A modest musical prior distinguishes situations a tiny story
+// model barely distinguishes in prose. No choice is ruled out.
+function phrasePreference(action, cue) {
+  const heard = cue.motif;
+  if (!heard) return 0;
+  if (['linger', 'interrupt', 'resolve'].includes(action)) {
+    if (heard.closure === 'interrupted') return action === 'resolve' ? .9 : -.15;
+    if (heard.closure === 'resolved') return action === 'linger' ? .7 : action === 'resolve' ? -.45 : 0;
+    return (cue.bridge || cue.phrase % 4 === 3) && action === 'resolve' ? .63 : 0;
+  }
+  let weight = 0;
+  if (heard.relation === 'recalled')
+    weight += action === 'recall' ? -.8 : action === 'sequence' || action === 'displace' ? .55 : .15;
+  else if (heard.relation === 'silent' || heard.relation === 'varied' && cue.phrase % 4 === 0)
+    weight += action === 'recall' ? 1.05 : -.12;
+  if (heard.occupancy === 'crowded') weight += action === 'stretch' || action === 'fragment' ? .7 : -.16;
+  return weight;
+}
+
 // A decision is an acoustic instruction in a closed grammar. The small story
 // model sees familiar English. Candidate scores are length-normalized conditional
 // log probabilities, lightly calibrated against each word's standalone frequency.
@@ -116,7 +136,7 @@ export function createConductor(model, tokens) {
     function choose(actions, question, key) {
       const options = Object.keys(actions), suffix = ids(question);
       const values = scores(options, feed(suffix, prefix.length), prefix.length + suffix.length)
-        .map((logP, i) => logP - .75 * priors.get(options[i]));
+        .map((logP, i) => logP - .75 * priors.get(options[i]) + phrasePreference(actions[options[i]], cue));
       const peak = Math.max(...values);
       const weight = word => Math.exp((values[options.indexOf(word)] - peak) / .92);
       const word = weighted(options, weight, randomFor(cue.seed, 'phrase intent', key));

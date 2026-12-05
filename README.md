@@ -26,7 +26,7 @@ const path = await addressOf(composer.take());
 const sameBars = replay(await readAddress(path));
 ```
 
-Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 16. Set `edition` to 1–15 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
+Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 17. Set `edition` to 1–16 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
 
 `take()` captures the current movement's origin, guides and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-checked path. `readAddress` verifies it, and `replay` reconstructs its performed bars. Previously saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an existing performance.
 
@@ -70,7 +70,8 @@ continuous texture. The two decisions take one additional byte in a signed plan.
 
 The optional local conductor hears whether the last phrase returned or varied
 the subject, reached a cadence, or crowded the foreground. It proposes a
-continuation with familiar words. At eligible phrase boundaries the composer
+continuation with familiar words. The arranger weights those choices using
+the measured foreground, repetition and previous landing. At eligible phrase boundaries the composer
 performs alternatives and checks the actual notes for masking, abrupt leaps,
 repetition, sustained clashes and rhythmic dialogue. A public rule can inspect
 `cue.motif` or override the plan. `inspectPhrase(bars)` counts the performed
