@@ -1,5 +1,7 @@
 import {peakFor} from './production.mjs';
 import {createShoreWash} from './shore-wash.mjs';
+import {hasShore} from './environment-timeline.mjs';
+export {hasShore};
 
 const release = 0.62,
   roomTime = 5.1,
@@ -20,8 +22,6 @@ const motionRate = {pedal: .19, fifth: .36, colour: .26};
 const clip = Float32Array.from({length: 1025}, (_, i) => Math.tanh(1.35 * (i / 512 - 1)) / 1.35);
 const frequency = pitch => 440 * 2 ** ((pitch - 69) / 12);
 export const droneModeGain = (mode, edition) => mode === 2 && edition >= 13 ? .91 : scale[mode] ?? 0;
-export const hasShore = bar => bar.edition >= 13 && bar.edition <= 15 && bar.atmosphere === 3 &&
-  Number.isInteger(bar.shoreSeed) && bar.shoreSeed >= 0 && bar.shoreSeed <= 0xffffffff;
 
 export function droneFilterRange(note) {
   const pedal = note.droneRole === 'pedal';
@@ -365,6 +365,7 @@ export function createAnalogDrone(ctx, destination) {
       return {full, edge};
     },
     retire,
+    environmentAt: time => shore?.readings(time) ?? [],
     diagnostics() {
       let oscillators = 0;
       for (const v of voices) oscillators += v.oscillators.length + Number(!!v.sub);

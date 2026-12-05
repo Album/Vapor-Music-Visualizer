@@ -110,6 +110,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     return guitars.get(key);
   }
   function output(n, bar, family) {
+    if (bar.edition >= 17 && n.voice === 6 && n.pitch === 36) return mix;
     // Electronic plucks and guitar zones with a rendered pickup or body
     // use the seat's pan and sends without a second acoustic soundboard.
     if (bar.edition >= 11 && (family === 'studioSynth' || strummed(family)) && (n.voice === 2 || n.voice === 4)) {
@@ -465,12 +466,30 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     }
     const post = balance?.hold?.gain ?? balance?.gain ?? damper ?? env, sends = [];
     let input = source;
+    if (bar.edition >= 17 && n.bedEnvelope?.length) {
+      const ride = gain(1);
+      ride.gain.setValueAtTime(1, when);
+      for (const [at, gain] of n.bedEnvelope)
+        ride.gain.linearRampToValueAtTime(gain, when + at * 60 / bar.qpm);
+      input.connect(ride);
+      input = ride;
+      sends.push(ride);
+    }
+    if (bar.edition >= 17 && Number.isFinite(n.bassBodyDb)) {
+      const shelf = ctx.createBiquadFilter();
+      shelf.type = 'highshelf';
+      shelf.frequency.value = Math.max(185, 2.6 * 440 * 2 ** ((n.pitch - 69) / 12));
+      shelf.gain.value = Math.max(-6, Math.min(0, n.bassBodyDb));
+      input.connect(shelf);
+      input = shelf;
+      sends.push(shelf);
+    }
     if (n.bassToneHz) {
       const tone = ctx.createBiquadFilter();
       tone.type = 'lowpass';
       tone.frequency.value = n.bassToneHz;
       tone.Q.value = -3;
-      source.connect(tone);
+      input.connect(tone);
       input = tone;
       sends.push(tone);
     }
@@ -566,6 +585,9 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     }
   }
   return {
+    environmentAt(time = ctx.currentTime) {
+      return [...(environment?.readings(time) ?? []), ...(drone?.environmentAt(time) ?? [])];
+    },
     diagnostics() {
       return {
         ...(drone?.diagnostics() ?? {droneVoices:0,droneOscillators:0,droneRoom:0}),
