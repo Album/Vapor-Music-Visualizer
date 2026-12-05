@@ -16,7 +16,7 @@ export const version = 19;
 
 const settingAliases = {t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
   hum: 'human', humanize: 'human', reverb: 'space', rev: 'space', delay: 'echo', dly: 'echo', mst: 'master',
-  autoplay: 'auto', ap: 'auto'};
+  autoplay: 'auto', ap: 'auto', grains: 'cloud'};
 const fieldAliases = {h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'};
 // Scene fields that describe the scene itself; a part may not use these names.
 export const sceneWords = ['chords', 'bars', 'key', 'tempo', 'into', 'energy'];
@@ -74,7 +74,7 @@ export function parseTrack(input) {
   const track = {
     version: Number(head[1]), title: (head[2] ?? '').replace(/[-_]+/g, ' ').trim(),
     tempo: 100, key: parseKey('C'), meter: [4, 4], swing: {grid: 8, amount: 50}, human: 12, seed: 1,
-    space: [], echo: [], master: [], auto: [], by: '',
+    space: [], echo: [], cloud: [], master: [], auto: [], by: '',
     parts: [], scenes: [], form: [], extras: [], warnings: []
   };
   const warn = message => track.warnings.push(message);
@@ -127,7 +127,7 @@ function readSetting(track, rawName, value, warn, line) {
     case 'human': track.human = Math.max(0, Math.min(100, Number(value) || 0)); break;
     case 'seed': track.seed = (Number(value) >>> 0) || 1; break;
     case 'form': track.form = value.split('.').filter(Boolean); break;
-    case 'space': case 'echo': case 'master': case 'auto': track[name] = parseParams(value); break;
+    case 'space': case 'echo': case 'cloud': case 'master': case 'auto': track[name] = parseParams(value); break;
     case 'by': track.by = value.replace(/[-_]+/g, ' '); break;
     default:
       // Keep lines from a later version so a round trip does not lose them.
@@ -195,7 +195,7 @@ export function formatTrack(track, {prefix = ''} = {}) {
   if (track.swing.amount !== 50) lines.push((track.swing.grid === 16 ? 'shuffle=' : 'swing=') + track.swing.amount);
   if (track.human !== defaults.human) lines.push('human=' + track.human);
   if (track.seed !== defaults.seed) lines.push('seed=' + track.seed);
-  for (const name of ['space', 'echo', 'master', 'auto']) if (track[name]?.length) lines.push(name + '=' + formatParams(track[name]));
+  for (const name of ['space', 'echo', 'cloud', 'master', 'auto']) if (track[name]?.length) lines.push(name + '=' + formatParams(track[name]));
   if (track.by) lines.push('by=' + track.by.trim().replace(/[^A-Za-z0-9]+/g, '-'));
   lines.push(...track.extras);
   for (const part of track.parts) lines.push(part.id + ':' + [part.inst, formatParams(part.params)].filter(Boolean).join('.'));

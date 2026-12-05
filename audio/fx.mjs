@@ -1,0 +1,497 @@
+import {biquad, clamp, dbToGain, delayLine, noiseSource, section, svf, tau} from './dsp.mjs';
+
+// Effects. Every processor works on a pair of buffers in place, a block at a
+// time, and takes its amounts fresh on each block so a score can sweep them.
+//
+// Three kinds live here:
+//   inserts  sit on one part, in a fixed order (see `insertOrder`)
+//   buses    are shared rooms a part sends to: space (reverb), echo (delay), cloud (grains)
+//   master   is the last stage on the whole mix
+
+/**
+ * The effect words a part can carry, in the order they are applied. `args`
+ * documents what the numbers mean; the docs page and the skill are generated
+ * from this table, so a new effect is one entry here and one processor below.
+ */
+export const insertOrder = Object.freeze([
+  {name: 'hp', args: 'Hz', about: 'high-pass filter; removes everything below'},
+  {name: 'lp', args: 'Hz_resonance', about: 'low-pass filter; closes the top. Sweep it with lp300~8000'},
+  {name: 'lo', args: 'dB', about: 'low shelf at 200 Hz'},
+  {name: 'mid', args: 'dB', about: 'bell at 1 kHz'},
+  {name: 'hi', args: 'dB', about: 'high shelf at 5 kHz'},
+  {name: 'tone', args: '-100..100', about: 'tilt: negative is darker and warmer, positive brighter and thinner'},
+  {name: 'drive', args: '0..100', about: 'saturation, from tape warmth to fuzz'},
+  {name: 'crush', args: '0..100', about: 'bit and sample-rate reduction'},
+  {name: 'comp', args: '0..100', about: 'compression; evens out a dynamic part'},
+  {name: 'cho', args: '0..100', about: 'chorus; thickens and widens'},
+  {name: 'pha', args: '0..100', about: 'phaser; slow swirling notches'},
+  {name: 'fla', args: '0..100', about: 'flanger; metallic jet sweep'},
+  {name: 'rotary', args: '0..100', about: 'rotating speaker'},
+  {name: 'wow', args: '0..100', about: 'tape pitch drift and flutter'},
+  {name: 'trem', args: 'depth_division', about: 'tremolo locked to the beat; trem40_8 pulses in eighths'},
+  {name: 'stut', args: 'division_depth', about: 'rhythmic gate; stut16 chops a held sound into sixteenths'},
+  {name: 'apan', args: 'depth_bars', about: 'auto-pan; apan60_2 crosses the stereo field every two bars'},
+  {name: 'duck', args: 'depth_division', about: 'ducks under the kick (sidechain pump); duck50_4 pumps on every beat even with no kick'},
+  {name: 'wide', args: '0..200', about: 'stereo width; 0 is mono, 100 unchanged'},
+  {name: 'pan', args: '-100..100', about: 'position, left to right'},
+  {name: 'vol', args: 'dB', about: 'level offset after automatic balancing'},
+  {name: 'rev', args: '0..100', about: 'send to the space (reverb)'},
+  {name: 'dly', args: '0..100', about: 'send to the echo (tempo delay)'},
+  {name: 'grain', args: '0..100', about: 'send to the cloud (granular smear)'}
+]);
+export const insertNames = new Set(insertOrder.map(entry => entry.name));
+
+const lfo = (phase) => Math.sin(tau * phase);
+
+function makeFilter(rate, mode) {
+  const filters = [svf(rate), svf(rate)];
+  return (L, R, n, hz, resonance = 0) => {
+    filters[0].set(hz, resonance); filters[1].set(hz, resonance);
+    for (let i = 0; i < n; i++) {
+      filters[0].run(L[i]); filters[1].run(R[i]);
+      L[i] = filters[0][mode]; R[i] = filters[1][mode];
+    }
+  };
+}
+function makeShelf(rate, type, hz, q = .7) {
+  const sections = [section(biquad(type, hz, rate, q, 0)), section(biquad(type, hz, rate, q, 0))];
+  let last = null;
+  return (L, R, n, gainDb) => {
+    if (gainDb !== last) { const c = biquad(type, hz, rate, q, gainDb); sections[0].set(c); sections[1].set(c); last = gainDb; }
+    for (let i = 0; i < n; i++) { L[i] = sections[0].run(L[i]); R[i] = sections[1].run(R[i]); }
+  };
+}
+function makeDrive() {
+  let dcL = 0, dcR = 0, pL = 0, pR = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), gain = 1 + a * a * 24 + a * 2, bias = .12 * a, norm = 1 / Math.tanh(Math.min(gain, 3) * .7) * .7;
+    const out = 1 / (1 + a * 3.4);                         // keep the level roughly where it was; drive changes tone, not volume
+    for (let i = 0; i < n; i++) {
+      const l = Math.tanh(L[i] * gain + bias) * norm, r = Math.tanh(R[i] * gain + bias) * norm;
+      // Remove the offset the bias introduces.
+      dcL = l - pL + .995 * dcL; pL = l; dcR = r - pR + .995 * dcR; pR = r;
+      L[i] = dcL * out; R[i] = dcR * out;
+    }
+  };
+}
+function makeCrush() {
+  let holdL = 0, holdR = 0, count = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), levels = 2 ** (14 - 10.5 * a), every = 1 + Math.round(a * a * 22);
+    for (let i = 0; i < n; i++) {
+      if (count++ % every === 0) { holdL = Math.round(L[i] * levels) / levels; holdR = Math.round(R[i] * levels) / levels; }
+      L[i] = holdL; R[i] = holdR;
+    }
+  };
+}
+function makeComp(rate, {attack = .008, release = .14} = {}) {
+  let envelope = 0;
+  const up = Math.exp(-1 / (attack * rate)), down = Math.exp(-1 / (release * rate));
+  return (L, R, n, amount, thresholdDb = null, ratio = null) => {
+    const a = clamp(amount / 100, 0, 1), threshold = dbToGain(thresholdDb ?? -10 - 20 * a), slope = 1 - 1 / (ratio ?? 1.5 + 4.5 * a);
+    const makeup = dbToGain((thresholdDb ?? -10 - 20 * a) * -slope * .45);
+    for (let i = 0; i < n; i++) {
+      const level = Math.max(Math.abs(L[i]), Math.abs(R[i]));
+      envelope = level > envelope ? level + (envelope - level) * up : level + (envelope - level) * down;
+      const gain = envelope > threshold ? (threshold / envelope) ** slope * makeup : makeup;
+      L[i] *= gain; R[i] *= gain;
+    }
+  };
+}
+function makeChorus(rate) {
+  const lines = [delayLine(rate * .05), delayLine(rate * .05)];
+  let phase = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), wet = .62 * a, depth = (1.2 + 2.6 * a) * rate / 1000, step = .55 / rate;
+    for (let i = 0; i < n; i++) {
+      lines[0].write(L[i]); lines[1].write(R[i]);
+      phase += step;
+      if (phase >= 1) phase -= 1;
+      const a1 = lines[0].read(rate * .0125 + depth * lfo(phase)) + .6 * lines[1].read(rate * .0195 + depth * lfo(phase * 1.37 + .25));
+      const b1 = lines[1].read(rate * .0145 + depth * lfo(phase + .33)) + .6 * lines[0].read(rate * .0215 + depth * lfo(phase * 1.37 + .66));
+      L[i] = L[i] * (1 - wet * .35) + a1 * wet * .7; R[i] = R[i] * (1 - wet * .35) + b1 * wet * .7;
+    }
+  };
+}
+function makePhaser(rate) {
+  const state = [new Float32Array(6), new Float32Array(6)], feedback = [0, 0];
+  let phase = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), wet = .5 * Math.min(1, a * 1.6), fb = .25 + .5 * a, step = (.12 + .5 * a) / rate;
+    for (let i = 0; i < n; i++) {
+      phase += step;
+      if (phase >= 1) phase -= 1;
+      for (let ch = 0; ch < 2; ch++) {
+        const hz = 380 * 2 ** (2.3 * (.5 + .5 * lfo(phase + ch * .21))), g = Math.tan(Math.PI * hz / rate), c = (g - 1) / (g + 1);
+        const input = ch ? R[i] : L[i];
+        let x = input + feedback[ch] * fb;
+        const z = state[ch];
+        for (let s = 0; s < 6; s++) { const y = c * x + z[s]; z[s] = x - c * y; x = y; }
+        feedback[ch] = x;
+        const out = input * (1 - wet * .3) + x * wet;
+        if (ch) R[i] = out; else L[i] = out;
+      }
+    }
+  };
+}
+function makeFlanger(rate) {
+  const lines = [delayLine(rate * .02), delayLine(rate * .02)], feedback = [0, 0];
+  let phase = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), wet = .5 * Math.min(1, a * 1.5), fb = .35 + .5 * a, step = .18 / rate;
+    for (let i = 0; i < n; i++) {
+      phase += step;
+      if (phase >= 1) phase -= 1;
+      for (let ch = 0; ch < 2; ch++) {
+        const input = ch ? R[i] : L[i];
+        lines[ch].write(input + feedback[ch] * fb);
+        const y = lines[ch].read(rate * (.0006 + .0042 * (.5 + .5 * lfo(phase + ch * .25))));
+        feedback[ch] = y;
+        if (ch) R[i] = input + y * wet; else L[i] = input + y * wet;
+      }
+    }
+  };
+}
+function makeRotary(rate) {
+  const lines = [delayLine(rate * .01), delayLine(rate * .01)];
+  let phase = 0, drum = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), fast = a > .6, hornStep = (fast ? 6.6 : .85) / rate, drumStep = (fast ? 5.7 : .7) / rate;
+    const depth = (.15 + .35 * a) * rate / 1000;
+    for (let i = 0; i < n; i++) {
+      phase += hornStep; drum += drumStep;
+      if (phase >= 1) phase -= 1;
+      if (drum >= 1) drum -= 1;
+      const mono = (L[i] + R[i]) * .5;
+      lines[0].write(mono); lines[1].write(mono);
+      const s = lfo(phase), low = 1 + .12 * a * lfo(drum);
+      const l = lines[0].read(rate * .0012 + depth * s) * (1 + .3 * a * lfo(phase + .25)) * low;
+      const r = lines[1].read(rate * .0012 - depth * s) * (1 - .3 * a * lfo(phase + .25)) * low;
+      L[i] = l; R[i] = r;
+    }
+  };
+}
+function makeWow(rate, seed = 5) {
+  const lines = [delayLine(rate * .03), delayLine(rate * .03)], noise = noiseSource(seed);
+  let slow = 0, fast = 0, wander = 0;
+  return (L, R, n, amount) => {
+    const a = clamp(amount / 100, 0, 1), depth = a * a * 2.4 * rate / 1000 + a * .25 * rate / 1000;
+    for (let i = 0; i < n; i++) {
+      slow += .43 / rate; fast += 6.3 / rate;
+      if (slow >= 1) slow -= 1;
+      if (fast >= 1) fast -= 1;
+      wander += .00008 * (noise() - wander);
+      const delay = rate * .008 + depth * (lfo(slow) + .12 * lfo(fast) + wander * 14);
+      lines[0].write(L[i]); lines[1].write(R[i]);
+      L[i] = lines[0].read(delay); R[i] = lines[1].read(delay);
+    }
+  };
+}
+/** Processors that follow the beat take `beat` (position at block start, in quarter notes) and `beatStep` (per sample). */
+function makeTremolo() {
+  return (L, R, n, depth, division, ctx) => {
+    const d = clamp(depth / 100, 0, 1), per = (division || 8) / 4;
+    for (let i = 0; i < n; i++) {
+      const gain = 1 - d * (.5 - .5 * Math.cos(tau * (ctx.beat + i * ctx.beatStep) * per));
+      L[i] *= gain; R[i] *= gain;
+    }
+  };
+}
+function makeStutter(rate) {
+  let level = 1;
+  const smooth = Math.exp(-1 / (.003 * rate));
+  return (L, R, n, division, depth, ctx) => {
+    const d = clamp((depth ?? 100) / 100, 0, 1), per = (division || 16) / 4;
+    for (let i = 0; i < n; i++) {
+      const position = (ctx.beat + i * ctx.beatStep) * per, open = position - Math.floor(position) < .5 ? 1 : 1 - d;
+      level = open + (level - open) * smooth;
+      L[i] *= level; R[i] *= level;
+    }
+  };
+}
+function makeAutoPan() {
+  return (L, R, n, depth, bars, ctx) => {
+    const d = clamp(depth / 100, 0, 1), per = 1 / ((bars || 2) * ctx.beatsPerBar);
+    for (let i = 0; i < n; i++) {
+      const x = d * Math.sin(tau * (ctx.beat + i * ctx.beatStep) * per), mono = (L[i] + R[i]) * .5;
+      // Move the centre image and leave the width alone.
+      L[i] = L[i] - mono * x; R[i] = R[i] + mono * x;
+    }
+  };
+}
+/** Sidechain: each kick (or grid beat) pushes the part down, and it swells back before the next. */
+function makeDuck(rate) {
+  let level = 1;
+  return (L, R, n, depth, division, ctx) => {
+    const d = clamp(depth / 100, 0, 1) * .88, recover = Math.max(.08, ctx.secondsPerBeat * .42);
+    for (let i = 0; i < n; i++) {
+      const since = division ? (() => { const p = (ctx.beat + i * ctx.beatStep) * division / 4; return (p - Math.floor(p)) / (division / 4) * ctx.secondsPerBeat; })()
+        : ctx.sinceKick(i);
+      const target = since < 0 || since > 2 ? 1 : 1 - d * Math.exp(-since / recover) * Math.min(1, since / .004 + .25);
+      level += (target - level) * .02;
+      L[i] *= level; R[i] *= level;
+    }
+  };
+}
+
+/** The insert chain for one part. `values(name)` returns the current argument list for an effect word, or null. */
+export function createInserts(rate, seed = 1) {
+  const made = {};
+  const get = (name, factory) => made[name] ??= factory();
+  return {
+    /** Process a block in place. Returns the three send amounts. */
+    process(L, R, n, value, ctx) {
+      let v;
+      if ((v = value('hp')) && v[0] > 20) get('hp', () => makeFilter(rate, 'high'))(L, R, n, v[0]);
+      if ((v = value('lp')) && v[0] < 19000) get('lp', () => makeFilter(rate, 'low'))(L, R, n, v[0], (v[1] ?? 0) / 100);
+      if ((v = value('lo')) && v[0]) get('lo', () => makeShelf(rate, 'lowshelf', 200))(L, R, n, clamp(v[0], -24, 18));
+      if ((v = value('mid')) && v[0]) get('mid', () => makeShelf(rate, 'peak', 1000, .9))(L, R, n, clamp(v[0], -24, 18));
+      if ((v = value('hi')) && v[0]) get('hi', () => makeShelf(rate, 'highshelf', 5000))(L, R, n, clamp(v[0], -24, 18));
+      if ((v = value('tone')) && v[0]) {
+        const tilt = clamp(v[0], -100, 100) * .08;
+        get('toneLow', () => makeShelf(rate, 'lowshelf', 300))(L, R, n, -tilt);
+        get('toneHigh', () => makeShelf(rate, 'highshelf', 2400))(L, R, n, tilt);
+      }
+      if ((v = value('drive')) && v[0] > 0) get('drive', makeDrive)(L, R, n, v[0]);
+      if ((v = value('crush')) && v[0] > 0) get('crush', makeCrush)(L, R, n, v[0]);
+      if ((v = value('comp')) && v[0] > 0) get('comp', () => makeComp(rate))(L, R, n, v[0]);
+      if ((v = value('cho')) && v[0] > 0) get('cho', () => makeChorus(rate))(L, R, n, v[0]);
+      if ((v = value('pha')) && v[0] > 0) get('pha', () => makePhaser(rate))(L, R, n, v[0]);
+      if ((v = value('fla')) && v[0] > 0) get('fla', () => makeFlanger(rate))(L, R, n, v[0]);
+      if ((v = value('rotary')) && v[0] > 0) get('rotary', () => makeRotary(rate))(L, R, n, v[0]);
+      if ((v = value('wow')) && v[0] > 0) get('wow', () => makeWow(rate, seed))(L, R, n, v[0]);
+      if ((v = value('trem')) && v[0] > 0) get('trem', makeTremolo)(L, R, n, v[0], v[1], ctx);
+      if ((v = value('stut')) && v[0] > 0) get('stut', () => makeStutter(rate))(L, R, n, v[0], v[1], ctx);
+      if ((v = value('apan')) && v[0] > 0) get('apan', makeAutoPan)(L, R, n, v[0], v[1], ctx);
+      if ((v = value('duck')) && v[0] > 0) get('duck', () => makeDuck(rate))(L, R, n, v[0], v[1], ctx);
+      const wide = value('wide')?.[0], pan = clamp((value('pan')?.[0] ?? 0) / 100, -1, 1);
+      if ((wide !== undefined && wide !== 100) || pan) {
+        const w = clamp((wide ?? 100) / 100, 0, 2), gl = pan > 0 ? 1 - pan : 1, gr = pan < 0 ? 1 + pan : 1;
+        for (let i = 0; i < n; i++) {
+          const mid = (L[i] + R[i]) * .5, side = (L[i] - R[i]) * .5 * w;
+          L[i] = (mid + side) * gl + (pan < 0 ? (mid - side) * -pan * .5 : 0);
+          R[i] = (mid - side) * gr + (pan > 0 ? (mid + side) * pan * .5 : 0);
+        }
+      }
+    }
+  };
+}
+
+// ------------------------------------------------------------------ space
+
+export const spaces = Object.freeze({
+  room: {size: 22, decay: 6, damp: 55, pre: 4, mod: 10, about: 'a small dry room; glue without a tail'},
+  studio: {size: 35, decay: 10, damp: 45, pre: 8, mod: 15, about: 'a tight live room'},
+  plate: {size: 48, decay: 17, damp: 28, pre: 10, mod: 25, about: 'bright, dense and smooth; vocals, snares, synth pop'},
+  hall: {size: 80, decay: 28, damp: 45, pre: 24, mod: 30, about: 'a concert hall; the default'},
+  cathedral: {size: 100, decay: 60, damp: 50, pre: 40, mod: 35, about: 'very long stone tail; ambient and choral'},
+  dark: {size: 85, decay: 34, damp: 82, pre: 20, mod: 30, about: 'a long tail with no top; dub, lo-fi, deep house'},
+  shimmer: {size: 90, decay: 48, damp: 35, pre: 20, mod: 45, shim: 45, about: 'a hall whose tail climbs an octave; ambient, post-rock'},
+  bloom: {size: 95, decay: 80, damp: 60, pre: 60, mod: 60, about: 'a slow swelling wash that all but freezes; drones'}
+});
+
+function pitchShifter(rate, ratio) {
+  const window = Math.round(rate * .085), line = delayLine(window * 2 + 8);
+  let position = 0;
+  return x => {
+    line.write(x);
+    position += 1 - ratio;                               // delay shrinks when shifting up
+    if (position < 0) position += window;
+    if (position >= window) position -= window;
+    const second = (position + window / 2) % window;
+    const fade = .5 - .5 * Math.cos(tau * position / window);
+    return line.read(position + 2) * fade + line.read(second + 2) * (1 - fade);
+  };
+}
+
+export function createSpace(rate, settings = {}) {
+  const type = spaces[settings.type] ?? spaces.hall;
+  const s = {...type, ...settings};
+  const size = clamp(s.size / 100, .05, 1.2), t60 = clamp(s.decay / 10, .15, 30), damp = clamp(s.damp / 100, 0, .98);
+  const base = [29.7, 37.1, 41.1, 43.7, 47.9, 53.3, 59.9, 67.3].map(ms => Math.round(ms * (.35 + 1.25 * size) * rate / 1000));
+  const lines = base.map(length => delayLine(length + 64));
+  const gains = base.map(length => 10 ** (-3 * length / (t60 * rate)));
+  // High frequencies die roughly three times faster at full damping.
+  const lowpass = new Float32Array(8), coefficient = .08 + .9 * (1 - damp) ** 1.5;
+  const pre = [delayLine(rate * .25), delayLine(rate * .25)], preDelay = Math.round(clamp(s.pre, 0, 240) * rate / 1000);
+  const diffuse = [[142, 379], [107, 277]].map(pair => pair.map(len => ({line: delayLine(len * rate / 29761 + 4), length: Math.round(len * rate / 29761)})));
+  const modDepth = clamp(s.mod / 100, 0, 1) * 9;
+  const shimmer = s.shim ? [pitchShifter(rate, 2), pitchShifter(rate, 2)] : null, shimGain = clamp((s.shim ?? 0) / 100, 0, .8) * .55;
+  const cut = [section(biquad('highpass', s.lo ?? 160, rate, .7)), section(biquad('highpass', s.lo ?? 160, rate, .7))];
+  // A longer tail piles up more energy; trim it so every space returns about the same loudness.
+  const level = .36 * (2.8 / t60) ** .35 * (s.shim ? .62 : 1);
+  const read = new Float32Array(8);
+  let phase = 0, upL = 0, upR = 0;
+  return {
+    settings: s,
+    /** Adds the room's answer to `inL`/`inR` into `outL`/`outR`. */
+    process(inL, inR, outL, outR, n) {
+      for (let i = 0; i < n; i++) {
+        pre[0].write(inL[i] + upL * shimGain); pre[1].write(inR[i] + upR * shimGain);
+        let l = pre[0].tap(preDelay), r = pre[1].tap(preDelay);
+        for (const stage of diffuse[0]) { const d = stage.line.tap(stage.length - 1), y = d - .6 * l; stage.line.write(l + .6 * y); l = y; }
+        for (const stage of diffuse[1]) { const d = stage.line.tap(stage.length - 1), y = d - .6 * r; stage.line.write(r + .6 * y); r = y; }
+        phase += .31 / rate;
+        if (phase >= 1) phase -= 1;
+        let sum = 0;
+        for (let k = 0; k < 8; k++) {
+          const wobble = modDepth && (k === 1 || k === 6) ? modDepth * (1 + Math.sin(tau * (phase + k * .17))) : 0;
+          const x = wobble ? lines[k].read(base[k] - 1 - wobble) : lines[k].tap(base[k] - 1);
+          lowpass[k] += coefficient * (x - lowpass[k]);
+          read[k] = lowpass[k] * gains[k];
+          sum += read[k];
+        }
+        sum *= .25;                                        // Householder reflection: mixes every line into every other
+        for (let k = 0; k < 8; k++) lines[k].write(read[k] - sum + (k & 1 ? r : l));
+        const wetL = read[0] - read[2] + read[4] - read[6], wetR = read[1] - read[3] + read[5] - read[7];
+        if (shimmer) { upL = shimmer[0](wetL); upR = shimmer[1](wetR); }
+        outL[i] += cut[0].run(wetL) * level; outR[i] += cut[1].run(wetR) * level;
+      }
+    }
+  };
+}
+
+// ------------------------------------------------------------------- echo
+
+/** Note-length words for delay times: 4 is a quarter, 8d a dotted eighth, 8t a triplet eighth. */
+export function divisionBeats(word) {
+  const match = /^(\d+)([dt]?)$/.exec(String(word));
+  if (!match) return null;
+  const beats = 4 / Number(match[1]);
+  return match[2] === 'd' ? beats * 1.5 : match[2] === 't' ? beats * 2 / 3 : beats;
+}
+
+export function createEcho(rate, settings = {}) {
+  const s = {time: '8d', fb: 42, tone: 55, ping: true, wow: 12, lo: 180, ...settings};
+  const lines = [delayLine(rate * 3), delayLine(rate * 3)];
+  const feedback = clamp(s.fb / 100, 0, .95);
+  const lows = [section(biquad('lowpass', 700 * 2 ** (clamp(s.tone, 0, 100) / 100 * 4.2), rate, .6)),
+    section(biquad('lowpass', 700 * 2 ** (clamp(s.tone, 0, 100) / 100 * 4.2), rate, .6))];
+  const highs = [section(biquad('highpass', s.lo, rate, .7)), section(biquad('highpass', s.lo, rate, .7))];
+  const beats = divisionBeats(s.time) ?? .75, wobble = clamp(s.wow / 100, 0, 1) * rate * .0012;
+  let delay = 0, phase = 0, lastL = 0, lastR = 0;
+  return {
+    settings: s,
+    process(inL, inR, outL, outR, n, ctx) {
+      const target = clamp(beats * ctx.secondsPerBeat * rate, 32, rate * 2.9);
+      if (!delay) delay = target;
+      for (let i = 0; i < n; i++) {
+        delay += (target - delay) * .0004;               // a tempo change bends the repeats like tape
+        phase += .37 / rate;
+        if (phase >= 1) phase -= 1;
+        const d = delay + wobble * (1 + Math.sin(tau * phase));
+        const l = lines[0].read(d), r = lines[1].read(d);
+        const mono = (inL[i] + inR[i]) * .5;
+        // Ping-pong: the dry signal enters on the left and each repeat crosses over.
+        const feedL = s.ping ? mono + lastR * feedback : inL[i] + lastL * feedback;
+        const feedR = s.ping ? lastL * feedback : inR[i] + lastR * feedback;
+        lines[0].write(feedL); lines[1].write(feedR);
+        lastL = Math.tanh(highs[0].run(lows[0].run(l)) * 1.1) / 1.1; lastR = Math.tanh(highs[1].run(lows[1].run(r)) * 1.1) / 1.1;
+        outL[i] += lastL * .8; outR[i] += lastR * .8;
+      }
+    }
+  };
+}
+
+// ------------------------------------------------------------------ cloud
+
+/** Granular smear: what is sent here comes back as a scatter of overlapping fragments, optionally transposed. */
+export function createCloud(rate, settings = {}, seed = 9) {
+  const s = {size: 140, dens: 55, scatter: 120, pitch: 0, mix: 0, fb: 0, spread: 80, ...settings};
+  const length = 1 << Math.ceil(Math.log2(rate * 5)), mask = length - 1;
+  const bufL = new Float32Array(length), bufR = new Float32Array(length);
+  const random = noiseSource(seed), u = () => (random() + 1) / 2;
+  const grains = [];
+  // `pitch` chooses the transposition of some grains: 12 an octave up, -12 down, 7 a fifth; `mix` is the share of grains transposed.
+  const ratio = 2 ** (s.pitch / 12), share = s.pitch ? clamp((s.mix || 50) / 100, 0, 1) : 0;
+  const grainLength = Math.round(clamp(s.size, 15, 900) * rate / 1000);
+  const interval = Math.max(24, Math.round(grainLength / (.5 + clamp(s.dens, 1, 100) / 100 * 7)));
+  let write = 0, until = 0;
+  return {
+    settings: s,
+    process(inL, inR, outL, outR, n) {
+      for (let i = 0; i < n; i++) {
+        bufL[write] = inL[i]; bufR[write] = inR[i];
+        if (--until <= 0) {
+          until = interval * (.6 + .8 * u());
+          if (grains.length < 28) {
+            const speed = u() < share ? ratio : 1, back = grainLength * Math.max(1, speed) + u() * clamp(s.scatter, 0, 400) / 100 * rate;
+            const pan = .5 + (u() - .5) * clamp(s.spread, 0, 100) / 100;
+            grains.push({position: write - back, speed, age: 0, gl: Math.cos(pan * Math.PI / 2), gr: Math.sin(pan * Math.PI / 2), reverse: u() < .12});
+          }
+        }
+        let l = 0, r = 0;
+        for (let g = grains.length - 1; g >= 0; g--) {
+          const grain = grains[g], x = grain.age / grainLength;
+          if (x >= 1) { grains[g] = grains.at(-1); grains.pop(); continue; }
+          const window = .5 - .5 * Math.cos(tau * x);
+          const at = grain.reverse ? grain.position + (grainLength - grain.age) * grain.speed : grain.position + grain.age * grain.speed;
+          const index = Math.floor(at), f = at - index;
+          const sl = bufL[index & mask] * (1 - f) + bufL[(index + 1) & mask] * f, sr = bufR[index & mask] * (1 - f) + bufR[(index + 1) & mask] * f;
+          l += sl * window * grain.gl; r += sr * window * grain.gr;
+          grain.age++;
+        }
+        if (s.fb) { bufL[write] += l * s.fb / 250; bufR[write] += r * s.fb / 250; }
+        write = (write + 1) & mask;
+        outL[i] += l * .5; outR[i] += r * .5;
+      }
+    }
+  };
+}
+
+// ----------------------------------------------------------------- master
+
+/**
+ * The last stage: narrow the lows to the centre, glue the mix with a slow
+ * compressor, add a little harmonic density, then hold the peaks under the
+ * ceiling with a look-ahead limiter.
+ */
+export function createMaster(rate, settings = {}) {
+  const s = {glue: 35, sat: 12, air: 0, low: 0, wide: 100, tape: 0, ceil: -1, gain: 0, ...settings};
+  const sideCut = section(biquad('highpass', 130, rate, .7));
+  const rumble = [section(biquad('highpass', 26, rate, .7)), section(biquad('highpass', 26, rate, .7))];
+  const glue = makeComp(rate, {attack: .03, release: .28});
+  const air = s.air ? makeShelf(rate, 'highshelf', 9000) : null, low = s.low ? makeShelf(rate, 'lowshelf', 90) : null;
+  const tapeWow = s.tape ? makeWow(rate, 77) : null, tapeTop = s.tape ? makeFilter(rate, 'low') : null, hiss = noiseSource(31);
+  const look = Math.round(rate * .0025), aheadL = delayLine(look + 4), aheadR = delayLine(look + 4);
+  const ceiling = dbToGain(clamp(s.ceil, -12, 0)), release = Math.exp(-1 / (.09 * rate)), gain = dbToGain(s.gain);
+  const attack = 1 - Math.exp(-6 / look);
+  const sat = clamp(s.sat / 100, 0, 1), tape = clamp(s.tape / 100, 0, 1);
+  let limit = 1, reduction = 0;
+  return {
+    settings: s,
+    get reduction() { return reduction; },
+    process(L, R, n) {
+      for (let i = 0; i < n; i++) {
+        const l = rumble[0].run(L[i]) * gain, r = rumble[1].run(R[i]) * gain;
+        const mid = (l + r) * .5, side = sideCut.run((l - r) * .5) * s.wide / 100;
+        L[i] = mid + side; R[i] = mid - side;
+      }
+      if (low) low(L, R, n, s.low);
+      if (air) air(L, R, n, s.air);
+      if (tape) {
+        tapeWow(L, R, n, tape * 45);
+        tapeTop(L, R, n, 16000 - 9500 * tape);
+        for (let i = 0; i < n; i++) { const h = hiss() * .0016 * tape; L[i] += h; R[i] += hiss() * .0016 * tape; }
+      }
+      if (s.glue > 0) glue(L, R, n, 0, -16 - s.glue * .08, 1.3 + s.glue * .012);
+      const drive = 1 + (sat + tape * .6) * 1.6, norm = 1 / drive;
+      reduction = 0;
+      for (let i = 0; i < n; i++) {
+        let l = L[i], r = R[i];
+        if (sat || tape) {
+          // Gentle odd-harmonic curve, level-matched at small signals.
+          l = Math.tanh(l * drive) * norm * (1 + (drive - 1) * .12); r = Math.tanh(r * drive) * norm * (1 + (drive - 1) * .12);
+        }
+        const peak = Math.max(Math.abs(l), Math.abs(r));
+        const want = peak > ceiling ? ceiling / peak : 1;
+        limit = want < limit ? limit + (want - limit) * attack : want + (limit - want) * release;
+        aheadL.write(l); aheadR.write(r);
+        // The gain computed now is applied to audio from a moment ago, so it is already down when the peak arrives.
+        const outL = aheadL.tap(look) * limit, outR = aheadR.tap(look) * limit;
+        L[i] = clamp(outL, -ceiling, ceiling); R[i] = clamp(outR, -ceiling, ceiling);
+        if (1 - limit > reduction) reduction = 1 - limit;
+      }
+    }
+  };
+}

@@ -11,7 +11,7 @@ export const defaults = Object.freeze({
   filter: 'lp', cutoff: 2400, track: .5, res: .15, env: 0, velCut: 1,
   fenv: {a: .005, d: .25, s: .3, r: .2}, aenv: {a: .005, d: .2, s: .8, r: .12},
   vib: 0, vibRate: 5.2, vibDelay: .25, lfoCut: 0, lfoRate: .3, pwm: 0, pwmRate: .6,
-  drive: 0, glide: .06, velAmp: .6, drift: 0
+  drive: 0, glide: .06, velAmp: .6, drift: 0, penv: 0, pdecay: .05
 });
 
 export function render(patch, note, rate) {
@@ -54,7 +54,8 @@ export function render(patch, note, rate) {
     const end = Math.min(count, start + block);
     for (let i = start; i < end; i++) {
       if (hz !== target) hz = glideRate ? target + (hz - target) * glideRate : target;
-      const bend = vibDepth ? 2 ** (vibDepth * sine(vibPhase) / 1200) : 1;
+      let bend = vibDepth ? 2 ** (vibDepth * sine(vibPhase) / 1200) : 1;
+      if (p.penv) bend *= 2 ** (p.penv * Math.exp(-i / rate / p.pdecay) / 12);
       vibPhase += p.vibRate / rate;
       let l = 0, r = 0;
       for (const voice of voices) {

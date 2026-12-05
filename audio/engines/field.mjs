@@ -132,7 +132,7 @@ const textures = {
       for (let i = 0; i < length; i++) { const s = source() * Math.exp(-i / 5) * level; l[at + i] += s * (1 - pan); r[at + i] += s * pan; }
     }
     // The slow thump of an off-centre record.
-    for (let i = 0; i < n; i++) { const s = Math.sin(tau * 28 * i / rate) * Math.max(0, Math.sin(tau * .555 * i / rate)) ** 12 * .12; l[i] += s; r[i] += s; }
+    for (let i = 0; i < n; i++) { const s = Math.sin(tau * 28 * i / rate) * Math.max(0, Math.sin(tau * .555 * i / rate)) ** 12 * .025; l[i] += s; r[i] += s; }
     return [l, r];
   },
   hiss(rate, seed) {

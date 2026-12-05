@@ -22,12 +22,20 @@ function pluck(p, hz, note, rate, seed) {
   const allpass = (1 - fraction) / (1 + fraction);
   const line = new Float32Array(whole + 1);
   const noise = noiseSource(seed);
-  // Excitation: noise softened by the fingertip, with a notch where the string is plucked.
+  // Excitation: noise softened by the fingertip, with a notch where the string is plucked. A soft
+  // finger excites only the first few harmonics; a plectrum or a quill reaches thirty and more.
   const hard = clamp(p.hard + p.velHard * (note.vel - .7), .05, 1);
-  const soften = 1 - hard * .92;
-  let low = 0;
+  const corner = clamp(hz * (2.5 + 30 * hard * hard), 350, Math.min(11000, rate * .4));
+  const shape = [section(biquad('lowpass', corner, rate, .6)), section(biquad('lowpass', corner * 1.6, rate, .6))];
   const burst = new Float32Array(whole);
-  for (let i = 0; i < whole; i++) { low += (1 - soften) * (noise() - low); burst[i] = low; }
+  // A plucked string's harmonics fall away from the fundamental; a hard plectrum flattens that slope.
+  const tilt = 1 - Math.exp(-6.2832 * hz * 1.4 / rate), flat = hard * .55;
+  let body = 0;
+  for (let i = 0; i < whole * 3; i++) {
+    const x = shape[1].run(shape[0].run(noise()));
+    body += tilt * (x - body);
+    if (i >= whole * 2) burst[i - whole * 2] = x * flat + body * (1 - flat) * 3;
+  }
   const notch = Math.max(1, Math.round(whole * clamp(p.pick, .03, .5)));
   for (let i = 0; i < whole; i++) line[i] = burst[i] - burst[(i + notch) % whole] * .9;
   let mean = 0;
@@ -49,7 +57,7 @@ function pluck(p, hz, note, rate, seed) {
     apIn = y; apOut = tuned;
     y = tuned * (i < off ? loopGain : dampGain);
     // A flat bridge clips the string softly on every pass, feeding the upper partials.
-    if (buzz) y = y - buzz * y * y * y * .6 + buzz * .04 * Math.abs(y);
+    if (buzz) y = y - buzz * y * y * y * .6;
     line[index] = y;
     out[i] = current;
     if (++index >= whole) index = 0;
@@ -75,8 +83,8 @@ export function render(patch, note, rate) {
   }
   if (p.thump) {
     const noise = noiseSource(note.seed + 3), length = Math.min(out.length, Math.round(.02 * rate));
-    let low = 0;
-    for (let i = 0; i < length; i++) { low += .08 * (noise() - low); out[i] += low * p.thump * 2.5 * note.vel * (1 - i / length) ** 2; }
+    let low = 0, lower = 0;
+    for (let i = 0; i < length; i++) { low += .08 * (noise() - low); lower += .08 * (low - lower); out[i] += lower * p.thump * 5 * note.vel * (1 - i / length) ** 2; }
   }
   if (p.body) for (const [hz, gainDb, q] of p.body) section(biquad('peak', hz, rate, q, gainDb)).block(out);
   if (p.drive) {

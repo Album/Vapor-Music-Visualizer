@@ -28,7 +28,7 @@ const pad = pitched('pad', 'chords', 'V', 60, 1);
 const pluck = pitched('pluck', 'arp', 'V', 67, 0);
 
 const kit = (id, name, gm, style) => ({id, name, family: 'drums', kind: 'kit', role: 'drums', gm, style});
-const field = (id, name) => ({id, name, family: 'field', kind: 'field', role: 'texture'});
+const field = (id, name) => ({id, name, family: 'field', kind: 'field', role: 'texture', gate: 1});
 
 export const instruments = Object.freeze([
   // Keys: hammers, tines, reeds and pipes under a keyboard.
@@ -84,6 +84,7 @@ export const instruments = Object.freeze([
   bass('moog', 'Ladder bass', 39, {gate: .85}),
   bass('fmbass', 'FM bass', 39, {gate: .8}),
   bass('pluckbass', 'Muted synth bass', 38, {gate: .7}),
+  bass('contour', 'Contour bass', 38, {gate: .85}),
 
   // Bowed: sustained strings, solo and section.
   bowed('violin', 'Violin', 40, {center: 74}),
@@ -142,6 +143,7 @@ export const instruments = Object.freeze([
   pad('sweep', 'Sweep pad', 95),
   pad('airpad', 'Air pad', 99, {center: 67}),
   pad('shimmer', 'Shimmer pad', 98, {center: 72}),
+  pad('poly', 'Chorus poly synth', 90, {gate: .92}),
   pad('drone', 'Analog drone', 89, {center: 43, frame: 'R', role: 'bass'}),
 
   // Pluck: short synthesizer notes made for arpeggios and patterns.
@@ -190,7 +192,7 @@ const aliases = {rhodes: 'epiano', ep: 'epiano', grand: 'piano', felt: 'upright'
   strpad: 'stringpad', pwm: 'stringpad', fmbell: 'bell', arp: 'pluck', synthpluck: 'pluck', drums: 'kit',
   acoustickit: 'kit', tr808: 'k808', tr909: 'k909', linn: 'k80s', lofi: 'klofi', percussion: 'perc',
   ocean: 'surf', waves: 'surf', sea: 'surf', stream: 'brook', water: 'brook', crickets: 'insects', crackle: 'vinyl',
-  noise: 'hiss', tape: 'hiss', uprightbass: 'ubass', contourbass: 'moog', harpsichord: 'harpsi', mellotron: 'stringpad'};
+  noise: 'hiss', tape: 'hiss', uprightbass: 'ubass', contourbass: 'contour', chorus: 'poly', polysynth: 'poly', juno: 'poly', harpsichord: 'harpsi', mellotron: 'stringpad'};
 
 /** Look up an instrument by id or familiar alias. Unknown names return undefined. */
 export const instrument = id => byId.get(id) ?? byId.get(aliases[id]);

@@ -9,7 +9,7 @@ export const defaults = Object.freeze({
   env: {a: .06, d: .2, s: .85, r: .18}, swell: 0,
   vib: 0, vibRate: 5.4, vibDelay: .22, drift: 3,
   voices: 1, detune: 8, spread: .7,
-  breath: 0, breathHz: 2500, chiff: 0, velAmp: .65, vowels: null, vowelGlide: .35, consonant: 0
+  breath: 0, breathHz: 2500, chiff: 0, velAmp: .65, vowels: null, vowelGlide: .35, consonant: 0, trem: 0, tremRate: 11
 });
 
 export const vowelFormants = Object.freeze({
@@ -93,7 +93,7 @@ export function render(patch, note, rate) {
       if (vf > 0) sample = sample * (1 - vf) + vf * ((1 - bright) * read(dark[v1]) + bright * read(light[v1]));
       l += sample * player.gl; r += sample * player.gr;
     }
-    const gain = level * velGain * scale;
+    const gain = level * velGain * scale * (p.trem ? 1 - p.trem * (.5 + .5 * Math.sin(tau * p.tremRate * t)) : 1);
     if (stereo) { left[i] = l * gain; right[i] = r * gain; } else left[i] = (l + r) * .707 * gain;
   }
   // Air: breath or bow noise through the instrument's own resonance, strongest at the attack.

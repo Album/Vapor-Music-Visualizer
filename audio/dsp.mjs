@@ -37,7 +37,7 @@ export const sawWave = (phase, step) => 2 * phase - 1 - blep(phase, step);
 export function pulseWave(phase, step, width) {
   let second = phase + 1 - width;
   if (second >= 1) second -= 1;
-  return (phase < width ? 1 : -1) + blep(phase, step) - blep(second, step);
+  return (phase < width ? 1 : -1) + blep(phase, step) - blep(second, step) + 1 - 2 * width;   // the last term removes the offset of an uneven pulse
 }
 /** A triangle is the integral of a square; this closed form is clean enough below 5 kHz. */
 export const triWave = phase => 4 * Math.abs(phase - .5) - 1;

@@ -110,6 +110,80 @@ function layout(track, parts, warn) {
   return sections;
 }
 
+/** The words a scene's `into:` understands, joined with dots: `into:build.drop`. */
+export const transitionWords = Object.freeze({
+  crash: 'a crash cymbal on the next downbeat',
+  fill: 'a drum fill across the last two beats, landing on a crash',
+  build: 'a snare roll that doubles in speed under a riser; build2 or build4 for more bars',
+  rise: 'a noise riser and reverse cymbal across the last bar',
+  drop: 'everything stops for the last beat, then an impact on the downbeat',
+  stop: 'everything stops for the last beat',
+  fall: 'a downward sweep out of the next downbeat',
+  fade: 'the scene fades to silence; an ending'
+});
+
+// Transitions are added after the notes are written. Cymbals, risers and impacts play on a
+// hidden kit so they exist even in a score with no drums; fills use the scene's own kit.
+function transitions(track, sections, parts, events) {
+  if (!sections.some(sec => sec.into)) return;
+  let fx = null;
+  const effects = () => {
+    if (!fx) {
+      const entry = lookup('k909');
+      fx = {index: parts.length, id: 'fx', inst: entry.id, entry: {...entry, name: 'Transitions'}, params: new Map([['rev', ['35']], ['vol', ['-3']]]), hidden: true};
+      parts.push(fx);
+    }
+    return fx.index;
+  };
+  sections.forEach((sec, s) => {
+    if (!sec.into) return;
+    const beat = 60 / sec.tempo, bar = sec.bq * beat, r = random(track.seed, s, 'into');
+    const kit = parts.find(p => p.entry.kind === 'kit' && !p.hidden && (sec.clips.get(p.id)?.clip || sec.clips.get(p.id)?.lanes.size));
+    const hit = (part, lane, t, vel, d = .2) => events.push({t: Math.max(0, t), d, beat: sec.startBeat + (t - sec.start) / beat, lane, pitch: lanes[lane].gm, vel, part, section: s});
+    // Silence a window: drop the notes that start inside it and cut the ones still sounding.
+    const clear = (from, keep = () => false) => {
+      for (let i = events.length - 1; i >= 0; i--) {
+        const e = events[i];
+        if (e.section !== s || keep(e)) continue;
+        if (e.t >= from - 1e-6) events.splice(i, 1);
+        else if (e.t + e.d > from) { e.d = Math.max(.02, from - e.t); e.ring = false; }
+      }
+    };
+    for (const word of sec.into.split('.')) {
+      const name = word.replace(/\d+$/, ''), count = Number(/\d+$/.exec(word)?.[0] ?? 1);
+      if (name === 'crash') hit(kit?.index ?? effects(), 'cr', sec.end, .8, 2);
+      else if (name === 'fill') {
+        if (!kit) { hit(effects(), 'rev', sec.end - 2 * beat, .7, 2 * beat); continue; }
+        const from = sec.end - 2 * beat;
+        clear(from, e => e.part !== kit.index || e.lane === 'k');
+        const shapes = [['s', 's', 's', 's', 'ht', 'ht', 'mt', 'lt'], ['s', '', 's', 's', '', 's', 'ht', 'lt'], ['ht', 'ht', 'mt', 'mt', 'lt', 'lt', 's', 's'],
+          ['s', '', '', 's', '', 's', 's', 's']];
+        const shape = shapes[Math.floor(r() * shapes.length)];
+        shape.forEach((lane, i) => { if (lane) hit(kit.index, lane, from + i * beat / 4 + (r() - .5) * .006, .5 + .45 * i / 7 + (i % 2 ? -.06 : 0), beat / 4); });
+        hit(kit.index, 'cr', sec.end, .82, 2);
+      } else if (name === 'build') {
+        const bars = clamp(count, 1, Math.min(8, sec.bars)), from = sec.end - bars * bar, part = kit?.index ?? effects();
+        if (kit) clear(from, e => e.part !== kit.index || e.lane === 'k' || e.lane === 'h');
+        // Eighths, then sixteenths, then thirty-seconds in the last beat, getting louder throughout.
+        for (let t = from; t < sec.end - 1e-6;) {
+          const x = (t - from) / (sec.end - from), step = x < .5 ? beat / 2 : sec.end - t > beat + 1e-6 ? beat / 4 : beat / 8;
+          hit(part, 's', t, .3 + .65 * x * x, step);
+          t += step;
+        }
+        hit(effects(), 'rise', from, .7, sec.end - from);
+        hit(part, 'cr', sec.end, .85, 2);
+      } else if (name === 'rise') {
+        const length = Math.min(sec.end - sec.start, clamp(count, 1, 8) * bar);
+        hit(effects(), 'rise', sec.end - length, .7, length);
+        hit(effects(), 'rev', sec.end - Math.min(length, 2 * beat), .7, Math.min(length, 2 * beat));
+      } else if (name === 'drop' || name === 'stop') {
+        clear(sec.end - beat);
+        if (name === 'drop') { hit(effects(), 'imp', sec.end, .9, 2); hit(kit?.index ?? effects(), 'cr', sec.end, .8, 2); }
+      } else if (name === 'fall') hit(effects(), 'fall', sec.end, .7, Math.min(bar, 2.5));
+    }
+  });
+}
+
 export function perform(track) {
   const warnings = [...track.warnings];
   const warn = message => { if (!warnings.includes(message)) warnings.push(message); };
@@ -174,7 +248,7 @@ export function perform(track) {
 
       let text = seat.clip;
       if (!text) continue;
-      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.role, warn);
+      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, warn);
       if (!text) continue;
       const clip = readClip(text, 'pitched', warn), r = random(track.seed, s, part.id);
       const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;
@@ -274,19 +348,20 @@ export function perform(track) {
     }
   });
 
+  transitions(track, sections, parts, events);
   events.sort((a, b) => a.t - b.t || a.part - b.part || a.pitch - b.pitch);
   const end = sections.at(-1)?.end ?? 0;
   return {
     track, warnings, seconds: end, beats: sections.reduce((n, sec) => n + sec.bars * sec.bq, 0),
-    parts: parts.map(({index, id, inst, entry, params}) => ({index, id, inst, name: entry.name, family: entry.family,
-      kind: entry.kind, role: entry.role, params})),
+    parts: parts.map(({index, id, inst, entry, params, hidden}) => ({index, id, inst, name: entry.name, family: entry.family,
+      kind: entry.kind, role: entry.role, center: entry.center, params, hidden: !!hidden})),
     sections: sections.map(sec => ({index: sec.index, name: sec.name, start: sec.start, end: sec.end, bars: sec.bars,
       startBar: sec.startBar, startBeat: sec.startBeat, beatsPerBar: sec.bq, tempo: sec.tempo, key: sec.key,
       keyLabel: keyLabel(sec.key), into: sec.into,
       chords: sec.spans.map(span => ({start: sec.start + span.start * 60 / sec.tempo, end: sec.start + span.end * 60 / sec.tempo,
         symbol: span.chord.symbol, name: displayChord(span.chord), root: span.chord.root})),
-      params: Object.fromEntries(parts.map(p => [p.id, Object.fromEntries(sec.clips.get(p.id).params)])),
-      playing: parts.filter(p => { const seat = sec.clips.get(p.id); return seat.clip || seat.lanes.size; }).map(p => p.id)})),
+      params: Object.fromEntries(parts.filter(p => !p.hidden).map(p => [p.id, Object.fromEntries(sec.clips.get(p.id).params)])),
+      playing: parts.filter(p => { const seat = sec.clips.get(p.id); return seat && (seat.clip || seat.lanes.size); }).map(p => p.id)})),
     events
   };
 }

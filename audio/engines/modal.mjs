@@ -35,7 +35,8 @@ export function render(patch, note, rate) {
   p.modes.forEach(([ratio, gain, decay], index) => {
     const tilt = index === 0 ? 1 : hard ** (Math.log2(Math.max(1, ratio)) * .9);
     add(note.hz * ratio, gain * tilt * norm, decay * shorten);
-    if (p.beat && index < 3) add(note.hz * ratio * (1 + p.beat / 1200 * 12 / 1000 * 8), gain * tilt * norm * .5, decay * shorten * .9);
+    // A second bar tuned a few hertz away gives the slow shimmer of paired bronze or a bowl.
+    if (p.beat && index < 3) add(note.hz * ratio + p.beat * (1 + index * .6), gain * tilt * norm * .6, decay * shorten * .9);
   });
   if (p.thump) {
     const noise = noiseSource(note.seed), length = Math.min(count, Math.round(.012 * rate));
