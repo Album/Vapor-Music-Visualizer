@@ -19,6 +19,8 @@ export const voices = Object.freeze(parts.map(({name, pan, channel}, voice) =>
   Object.freeze({voice, name, pan, channel})));
 const byId = new Map(instruments.map(p => [p.id, p]));
 
+export const toneAvailable = (tone, edition) => (timbres[tone]?.since ?? 1) <= edition;
+
 export function instrument(id) {
   const found = Number.isInteger(id) ? instruments[id] : byId.get(id);
   if (!found) throw new RangeError('Unknown instrument: ' + id);
@@ -38,7 +40,7 @@ export function definePatch({id, name, range, controls = {}, midi, render}) {
   integer(range[0], 0, 127, 'lowest pitch');
   integer(range[1], range[0], 127, 'highest pitch');
   const fallback = instrument(midi?.instrument);
-  if (fallback.program === undefined || fallback.family === 'analogDrone')
+  if (fallback.program === undefined || fallback.family === 'kit' || fallback.family === 'analogDrone')
     throw new RangeError('Use a pitched, sampled MIDI fallback for a custom patch');
   const program = midi.program ?? fallback.program;
   integer(program, 0, 127, 'MIDI program');
@@ -81,6 +83,7 @@ export function createBar({qpm = 96, meter = [4, 4], key = {pc: 0, minor: false}
   const beats = barQuarters(meter);
   checkEnvironment(fields.environment, edition, beats);
   const chair = Array.from(palette, id => id == null ? null : instrument(id).tone);
+  if (chair.some(tone => tone != null && !toneAvailable(tone, edition))) throw new RangeError('Instrument requires a later musical edition');
   const performed = notes.map(({instrument: id, tone, ...n}) => {
     if (!validBend(n.bend, edition)) throw new RangeError('Invalid pitch bend curve');
     checkGrain(n.grain, edition);
@@ -92,6 +95,7 @@ export function createBar({qpm = 96, meter = [4, 4], key = {pc: 0, minor: false}
         n.length <= 0 || n.at + n.length > beats + 1e-8) throw new RangeError('Note exceeds its measure');
     const descriptor = id && typeof id === 'object' ? id : undefined;
     const selected = instrument(descriptor ? descriptor.midi.instrument : (id ?? tone ?? chair[n.voice]));
+    if (!toneAvailable(selected.tone, edition)) throw new RangeError('Instrument requires a later musical edition');
     if (descriptor) {
       n.patch = descriptor.id;
       n.midiProgram = descriptor.midi.program;

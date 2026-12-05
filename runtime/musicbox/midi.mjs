@@ -94,6 +94,7 @@ export function midiFile(bars) {
     lastPerformance,
     lastHarmony,
     lastAtmosphere,
+    circuitSelected = false,
     bassBrightness = 64,
     pedal = 0;
   const event = (track, tick, order, bytes) => tracks[track].push({tick, order, bytes});
@@ -235,10 +236,14 @@ export function midiFile(bars) {
       // The electric player's performed mode chooses a clean or driven GM
       // program at its first actual attack, including changes within a bar.
       if (bar.edition >= 8 && timbres[id].id === 'shoegaze-guitar' && !overrides?.has(i)) continue;
-      const program = overrides?.get(i) ?? timbres[id].program;
+      // The electronic GM2 drum program is channel-wide. Restore the
+      // standard kit when a later passage switches back to its acoustic kit.
+      const standardKit = i === 6 && circuitSelected ? 0 : undefined;
+      const program = overrides?.get(i) ?? timbres[id].program ?? standardKit;
       if (program !== undefined && program !== programs[i])
         event(i + 1, begin, 1, [192 + voices[i].channel, program]);
       programs[i] = program;
+      if (i === 6) circuitSelected = bar.edition >= 18 && timbres[id].id === 'circuit-kit' && !overrides?.has(i);
     }
     if (bar.edition >= 8) {
       const swells = bar.notes.filter(n => !n.patch && (bar.edition >= 10 || n.guitarMode === 'swell') &&
@@ -305,6 +310,8 @@ export function midiFile(bars) {
       if (n.droneRole) heldNote(n.droneRole, n, on, off, true);
       else if (bar.edition >= 15 && voice === 3 && patch.id === 'muted-synth-bass')
         heldNote('bass', n, on, off, n.bassTie);
+      else if (bar.edition >= 18 && voice === 3 && patch.id === 'contour-bass' && !n.patch)
+        heldNote('contour-bass', n, on, off, n.bassTie);
       else if (bar.edition >= 7 && timbres[n.tone ?? bar.palette[voice]]?.id === 'vocal-chop') {
         const secondsPerBeat = 60 / bar.qpm;
         const plan = chopSlices(n.chop, vocalGate(length * secondsPerBeat));

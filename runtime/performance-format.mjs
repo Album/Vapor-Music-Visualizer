@@ -1,5 +1,5 @@
 import {currentEdition} from './edition.mjs';
-import {instruments, voices} from './performance.mjs';
+import {instruments, toneAvailable, voices} from './performance.mjs';
 import {validBend, checkEnvironment, checkGrain, checkPhraseAutomation} from './texture-gestures.mjs';
 
 function whole(n, low, high) { return Number.isInteger(n) && n >= low && n <= high; }
@@ -19,7 +19,7 @@ function checkBar(bar, index) {
       !whole(bar.meter[0], 1, 32) || ![1, 2, 4, 8, 16, 32].includes(bar.meter[1]) ||
       bar.beats !== bar.meter[0] * 4 / bar.meter[1] || !finite(bar.qpm, 4, 1000)) bad('meter or tempo');
   if (!Array.isArray(bar.palette) || bar.palette.length > voices.length ||
-      bar.palette.some(id => id !== null && !whole(id, 0, instruments.length - 1))) bad('palette');
+      bar.palette.some(id => id !== null && (!whole(id, 0, instruments.length - 1) || !toneAvailable(id, bar.edition ?? 1)))) bad('palette');
   if (bar.pedals !== undefined && (!pairs(bar.pedals, (at, depth) => finite(at, 0, bar.beats) && whole(depth, 0, 127)) ||
       (bar.pedals.length && bar.palette.length <= 7))) bad('piano pedal events');
   if (!Array.isArray(bar.notes)) bad('notes');

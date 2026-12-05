@@ -1,1 +1,1 @@
-export const currentEdition = 17;
+export const currentEdition = 18;

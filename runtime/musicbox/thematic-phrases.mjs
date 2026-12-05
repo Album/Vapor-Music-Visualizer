@@ -88,6 +88,7 @@ export function beginThematicBar(m, form, plan, atmosphere, family) {
       'cadence'
     ][place];
   if (family === 'drone') stage = 'space';
+  if (family === 'city-pop' && place === 1) stage = 'answer';
   return {form: d.form, stage, technique, cadential: decision.cadential, half, cadencePlace, place};
 }
 
@@ -245,6 +246,13 @@ function fitTheme(d, bar, sonority, events, centre) {
 
 const ids = Object.fromEntries(timbres.map((t, i) => [t.id, i]));
 function thematicSeat(bar, m) {
+  if (bar.writing === 'city-pop') {
+    const lead = (Math.floor(bar.position / 8) + m.writing.pop.lead) % 2;
+    const keys = (bar.motif.stage === 'answer') === Boolean(lead);
+    return keys ? [7, 58] : [1, m.writing.pop.reverse ? ids['pulse-lead'] : ids['sine-pluck']];
+  }
+  if (bar.writing === 'electro-pop')
+    return bar.motif.stage === 'answer' ? [8, ids['fm-keys']] : [1, ids['pulse-lead']];
   if (bar.atmosphere === 3) {
     const old = bar.notes.find((n) => n.ambientRole === 'melody' || n.ambientRole === 'answer');
     if (old && [0, 1, 4, 8, 10, 12].includes(old.voice)) return [old.voice, old.tone];

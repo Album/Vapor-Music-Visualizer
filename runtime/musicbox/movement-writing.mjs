@@ -4,6 +4,7 @@ import {composeCounterpoint, counterpointSubject, inspectCounterpoint} from './c
 import {writeInterlockingArps} from './interlocking-arps.mjs';
 import {orchestrateBallad} from './ballad-orchestration.mjs';
 import {exchangeClock, writeTheme, closeThematicPhrase, inventionSubject} from './thematic-phrases.mjs';
+import {isPopWriting, popDesign, popSelection, preparePopBar, writePopEnsemble} from './pop-writing.mjs';
 
 import {writingWords} from './writing-words.mjs';
 const families = writingWords.slice(1);
@@ -14,6 +15,8 @@ const names = {
   dialogue: 'Antiphonal song',
   chorale: 'Slow-moving chorale',
   counterpoint: 'Two-part invention',
+  'city-pop': 'City-pop ensemble',
+  'electro-pop': 'Electronic pop sequence',
   drone: 'Sustained drone'
 };
 const tempo = {
@@ -22,7 +25,9 @@ const tempo = {
   breakbeat: [104, 166],
   dialogue: [75, 115],
   chorale: [54, 85],
-  counterpoint: [72, 121]
+  counterpoint: [72, 121],
+  'city-pop': [88, 114],
+  'electro-pop': [104, 137]
 };
 const homeWeights = {
   phase: 1.15,
@@ -44,13 +49,14 @@ const club = {phase: 1.3, nocturne: 0.83, breakbeat: 1.85, dialogue: 0.83, chora
 const grid = (n) => Math.round(n * 960) / 960;
 const nearest = (pc, target) => target + mod(pc - target + 6, 12) - 6;
 
-export function writingDesign(seed, index) {
+export function writingDesign(seed, index, edition = 16) {
   const r = randomFor(seed, index, 'ensemble music');
   const ranks = {};
   for (const letter of ['A', 'B', 'C', 'D'])
     ranks[letter] = families.map(() => -Math.log(Math.max(0.00001, r())));
   return {
     ranks,
+    ...(edition >= 18 ? {pop: popDesign(seed, index)} : {}),
     speed: r(),
     colour: r(),
     subject: counterpointSubject(Math.floor(r() * 0x100000000)),
@@ -96,8 +102,13 @@ function weight(family, blend, density, mood, atmosphere, language) {
 export function writingAt(design, letter, {blend, density, mood, atmosphere, edition}, plan, language) {
   if (atmosphere === 4) return 'drone';
   const chosen = plan?.writing;
+  if (edition >= 18 && atmosphere < 3 && isPopWriting(chosen)) return chosen;
   if (families.includes(chosen) && (atmosphere !== 3 || ['dialogue', 'nocturne', 'chorale'].includes(chosen)))
     return chosen;
+  if (edition >= 18) {
+    const additional = popSelection(design.pop, letter, {blend, density, mood, atmosphere});
+    if (additional) return additional;
+  }
   const ranks = design.ranks[letter] ?? design.ranks.A,
     b = Number.isInteger(blend) ? blend : 2;
   let best = Infinity,
@@ -397,10 +408,18 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan, thematic) {
     m.inventionPrevious = [];
     m.choraleHand = undefined;
     m.balladPad = m.balladBass = null;
+    if (m.writing.pop) {
+      m.popHand = undefined;
+      m.popPickup = undefined;
+    }
     m.lastWriting = family;
   }
   const dev = plan.development ?? 'return';
-  if (family === 'phase' || family === 'nocturne') {
+  if (isPopWriting(family)) {
+    preparePopBar(bar, m);
+    writeTheme(bar, m, harmony, thematic);
+    writePopEnsemble(bar, m, harmony, plan);
+  } else if (family === 'phase' || family === 'nocturne') {
     writeInterlockingArps(bar, m, seed, harmony);
     if (thematic && !ambient) {
       exchangeClock(bar,m,thematic);
@@ -444,7 +463,7 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan, thematic) {
     m.inventionPrevious = pair;
   }
   if (ambient) ambientArpeggio(bar, m, harmony);
-  if (thematic) {
+  if (thematic && !isPopWriting(family)) {
     if (ambient || family!=='phase' && family!=='nocturne') writeTheme(bar,m,harmony,thematic);
     closeThematicPhrase(bar,m,harmony,thematic);
   }

@@ -1,4 +1,5 @@
 import {writingDesign, writingAt, writingTempo, writeMovementEnsemble} from './movement-writing.mjs';
+import {easePopEntrance, isPopWriting} from './pop-writing.mjs';
 import {thematicDesign, beginThematicBar, rememberThematicBar, hearThematicPair} from './thematic-phrases.mjs';
 import {producePhrase} from './phrase-production.mjs';
 import {cadenceDirections, developmentWords, motifTechniques} from './writing-words.mjs';
@@ -305,7 +306,7 @@ function makeMovement(seed, index, history, old, mood, plan, edition) {
     movement.machine = club ?? clubPalette(seed, index);
   }
   if (edition >= 15) movement.phrasing = phrasingDesign(seed, index, movement.pulseStyle);
-  if (edition >= 16) movement.writing = writingDesign(seed, index);
+  if (edition >= 16) movement.writing = writingDesign(seed, index, edition);
   if (edition >= 17) movement.thematic = thematicDesign(seed,movement);
   movement.design = designGround(seed, movement);
   if (edition >= 7) movement.harmony = harmonicDesign(seed, index, edition);
@@ -516,7 +517,7 @@ export class Score {
     const section = m ? formAt(m, bar).letter : 'A';
     const direction = this.edition >= 15 &&
       (m?.phrasing ?? phrasingDesign(this.seed, 1, movementStyle(this.seed, 1)));
-    const writing = this.edition >= 16 && writingAt(m?.writing ?? writingDesign(this.seed, 1),
+    const writing = this.edition >= 16 && writingAt(m?.writing ?? writingDesign(this.seed, 1, this.edition),
       section, this, this.lastPlan, m?.harmony?.language);
     return {
       ...(this.edition >= 3 ? {edition: this.edition} : {}),
@@ -1028,13 +1029,15 @@ export class Score {
           bar.arrangement = bar.ballad ? 'Harp ballad' : 'Phasing arpeggios';
       }
       const cadentialBreath = thematic?.cadencePlace === 7 && harmony?.cadenceFinger !== undefined;
-      if (this.edition >= 14 && writing !== 'counterpoint' && !cadentialBreath) phraseTreble(bar, m, this.seed, harmony);
+      const pop = isPopWriting(writing);
+      if (this.edition >= 14 && writing !== 'counterpoint' && !cadentialBreath && !pop) phraseTreble(bar, m, this.seed, harmony);
       if (writing) {
-        if (!cadentialBreath) writeExpressiveGestures(bar, m, this.seed, harmony, plan);
+        if (!cadentialBreath && !pop) writeExpressiveGestures(bar, m, this.seed, harmony, plan);
         arrangeSonicScenes(bar, m, this.seed);
       }
       if (thematic) {
         producePhrase(bar,m);
+        if (this.edition >= 18) easePopEntrance(bar, m);
         rememberThematicBar(m,bar);
       }
       if (this.edition >= 15) m.heardHands = bar.atmosphere < 3 ? heardHands(bar) : undefined;

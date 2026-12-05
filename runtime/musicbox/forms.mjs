@@ -1,5 +1,5 @@
 import {expressivePatches} from './strummed-strings.mjs';
-import {electronicPlucks, studioPatches, balladPatches} from './studio-patches.mjs';
+import {electronicPlucks, studioPatches, balladPatches, retroPatches} from './studio-patches.mjs';
 import {shoegazeGuitar} from './guitar-pickup.mjs';
 // Durations in the rhythm table are fractions of a bar, in twelfths.
 // A negative span is a rest. Positive spans determine attacks and breathing room.
@@ -138,7 +138,8 @@ export const timbres = [
   ...electronicPlucks,
   {id: 'analog-drone', name: 'Analog drone', family: 'analogDrone', role: 'pad', group: 7, program: 89, release: .62},
   ...balladPatches,
-  ...expressivePatches
+  ...expressivePatches,
+  ...retroPatches
 ];
 // Melody, reply, anchor, bass, offset player, mallet and acoustic kit.
 export const palettes = [

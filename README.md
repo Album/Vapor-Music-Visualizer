@@ -3,7 +3,7 @@
 Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
 
 ```sh
-npm install vapor-music@1.2.0
+npm install vapor-music@1.3.0
 npx vapor-music midi --seed 14 --bars 16 --out ballad.mid
 ```
 
@@ -26,7 +26,7 @@ const path = await addressOf(composer.take());
 const sameBars = replay(await readAddress(path));
 ```
 
-Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 17. Set `edition` to 1–16 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
+Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 18. Set `edition` to 1–17 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
 
 `take()` captures the current movement's origin, guides and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-checked path. `readAddress` verifies it, and `replay` reconstructs its performed bars. Previously saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an existing performance.
 
@@ -44,7 +44,7 @@ const score = createScore({
 });
 ```
 
-Rules can request a writing family using `writing` (`auto`, `phase`, `nocturne`, `breakbeat`, `dialogue`, `chorale` or `counterpoint`). The `development` choices are `return`, `mirror`, `climb` and `pause`. The composer also exports the invention writer for use in other instruments or composition tools. Its subject stores scale steps and onsets as fractions of a measure. Its answer, countersubject, episodes and cadences follow an eight-measure cycle.
+Rules can request a writing family using `writing` (`auto`, `phase`, `nocturne`, `breakbeat`, `dialogue`, `chorale`, `counterpoint`, `city-pop` or `electro-pop`). The `development` choices are `return`, `mirror`, `climb` and `pause`. The composer also exports the invention writer for use in other instruments or composition tools. Its subject stores scale steps and onsets as fractions of a measure. Its answer, countersubject, episodes and cadences follow an eight-measure cycle.
 
 ```js
 import {counterpointSubject, composeCounterpoint, inspectCounterpoint} from 'vapor-music/score';
@@ -86,6 +86,43 @@ recovers around it, and a short stereo echo answers in a long rest. The
 fundamental of an electronic bass stays steady as its upper harmonics change.
 Tunebuild's interlocking study informs the two clocks and their common return.
 The melodies, performances and environmental sounds are generated.
+
+### Play a city-pop or electronic arrangement
+
+Edition 18 adds two arrangements to automatic writing. You can also ask for one
+through a rule. Both use the usual harmony and density guides and share the
+movement's melodic material. Their choices travel in a signed link.
+
+```js
+import {createScore} from 'vapor-music/score';
+
+const song = createScore({seed: 42, harmony: 3, density: 2,
+  rule: () => ({writing: 'city-pop'})});
+const [first, second] = song.nextPair();
+// Use writing: 'electro-pop' for the sequenced arrangement.
+```
+
+`popHarmony('city-pop', {minor: false}, 4, {level: 3})` gives the chord for
+the fifth bar of the local phrase. Its root and keyboard pitches are offsets in
+semitones from the tonic. The generator transposes and voice-leads them for its
+current players. The electronic family can set a separate bass pedal under an upper chord.
+
+The city-pop ensemble leaves the bass room to anticipate a chord. The keys
+lead the inner harmony and can pass a melodic figure to a second instrument.
+Taeko Onuki's *Sunshower* credits document how the keyboard, guitar, bass and
+percussion colours change with the arrangement. Hiromi describes trading
+foreground and accompaniment within a band. These are arranging principles
+you can hear in original, newly generated phrases.
+[Sunshower session credits](https://onukitaeko.jp/en/project/sunshower/)
+· [Hiromi on listening and switching roles](https://cso.org/experience/article/22963/for-jazz-pianist-composer-hiromi-curiosity-is)
+
+The electronic arrangement builds a repeating pulse from short synth notes.
+The two timbres leave gaps for each other, while the drums can answer and
+return to time. Hideki Matsutake describes programming the individual bounce
+of parts in Yellow Magic Orchestra and working with Yukihiro Takahashi's
+drumming. The keyboard, bass and drum patches here synthesize their sound
+from oscillators, noise and envelopes.
+[Matsutake on the YMO sessions](https://news.j-wave.co.jp/2019/08/89ymo.html)
 
 ## Write an original performed phrase
 

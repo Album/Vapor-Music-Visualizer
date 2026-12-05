@@ -1,9 +1,10 @@
-import {addressOf, createScore, loadConductor, readAddress, replay, midiFile,
+import {addressOf, createScore, loadConductor, readAddress, replay, midiFile, popHarmony,
   type Bar, type Plan, type Rule} from 'vapor-music/score';
 import {createInstrument, createBar, definePatch, instrument, type PcmPatch, type SoundEngine} from 'vapor-music/sound';
 
 const rule: Rule = (_cue, plan, random): Partial<Plan> => ({answer: random() < .5 ? 'weave' : plan.answer});
 const score = createScore({seed:21, harmony:3, rule});
+const upperChord = popHarmony('electro-pop', {minor: true}, 4, {level: 3}).hand;
 const generated: Bar[] = score.nextPair({atmosphere:1});
 const bytes: Uint8Array = midiFile(generated);
 const saved: Bar[] = replay(await readAddress(await addressOf(score.take())));
@@ -31,4 +32,4 @@ const sound: SoundEngine = createInstrument(new OfflineAudioContext(2,44100,4410
 await sound.prepare([hand]);
 sound.bar(hand,.1);
 sound.close();
-void [instrument('drum-kit'), bytes, saved, next];
+void [instrument('drum-kit'), upperChord, bytes, saved, next];

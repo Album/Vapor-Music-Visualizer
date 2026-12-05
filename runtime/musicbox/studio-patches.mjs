@@ -32,6 +32,13 @@ export const balladPatches = [
   ['muted-synth-bass', 'Muted synth bass', 'bass', 5, 38, .095]
 ].map(studioPatch);
 
+export const retroPatches = [
+  ['contour-bass', 'Contour bass', 'bass', 5, 38, .082],
+  ['chorus-poly', 'Chorus poly', 'chords', 1, 90, .205],
+  ['fm-bell-keys', 'Bell electric piano', 'keys', 2, 5, .185]
+].map(values => ({...studioPatch(values), since: 18})).concat({id: 'circuit-kit', name: 'Circuit kit',
+  family: 'kit', role: 'drums', group: 4, program: 24, variant: 'circuit-kit', since: 18});
+
 export const syllableVowels = Object.freeze({
   ah: 'ah', oh: 'oh', ma: 'ah', na: 'ah', la: 'ah', da: 'ah', ta: 'ah',
   ka: 'ah', sa: 'ah', sha: 'ah', ya: 'ah', wa: 'ah', hey: 'eh', doo: 'oo'
@@ -88,10 +95,17 @@ export function studioZone(patch, note, seconds) {
     const bend = ribbon && note.bend ? note.bend.reduce((highest, point) =>
       Math.max(highest, ribbonCents(point[1]) / 100), 0) : 0;
     const needed = (seconds + patch.release + 0.025) * 2 ** ((note.pitch + bend - root) / 12) + carry;
-    if (ribbon && needed > 2.5) {
-      variant = 'glide-synth-loop';
+    // An anticipated bass note can be tied by a later measure. Its source
+    // always has a seamless body so the next segment can resume this exact
+    // attack's waveform, even across tempo or velocity-layer changes.
+    if (patch.id === 'contour-bass' || (ribbon || patch.id === 'chorus-poly') && needed > 2.5) {
+      variant = patch.id + '-loop';
       gate = 1.75;
       loop = ribbonLoopFrames(440 * 2 ** ((root - 69) / 12)).map(frame => frame / rate);
+    } else if (patch.id === 'fm-bell-keys') {
+      // The struck digital tine has no sustained DC source. After nine
+      // seconds it is below its decay floor even if the key stays down.
+      gate = classicDurations.find(duration => duration >= needed) ?? 9;
     } else gate = classicDurations.find(duration => duration >= needed) ?? Math.ceil(needed);
   }
   return {family: patch.family, root, firm, gate, variant, ...(loop && {loop}), key: [patch.family, root, firm, gate, variant].join('/')};

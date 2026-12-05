@@ -1,7 +1,7 @@
 import type {Bar, Key, PerformanceNote} from './performance.mjs';
 export * from './performance.mjs';
 
-export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17;
+export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17|18;
 export type Guide = 0|1|2|3|4;
 export type Mood = 'Still' | 'Wandering' | 'Bright';
 export type Tuning = 'auto' | 'open-b' | 'dadgad' | 'open-g';
@@ -24,7 +24,7 @@ export interface Plan {
   timing?: 'straight'|'gentle'|'loose';
   rhythm?: 'step'|'skip'|'circle'|'float';
   interplay?: 'hold'|'follow'|'turn'|'meet';
-  writing?: 'auto'|'phase'|'nocturne'|'breakbeat'|'dialogue'|'chorale'|'counterpoint';
+  writing?: 'auto'|'phase'|'nocturne'|'breakbeat'|'dialogue'|'chorale'|'counterpoint'|'city-pop'|'electro-pop';
   development?: 'return'|'mirror'|'climb'|'pause';
   technique?: 'recall'|'displace'|'fragment'|'sequence'|'stretch';
   cadential?: 'linger'|'interrupt'|'resolve';
@@ -80,7 +80,7 @@ export class Score {
   setAtmosphere(guide: Guide): void;
   opening(): unknown[] | null;
 }
-export const currentEdition: 17;
+export const currentEdition: 18;
 export function createScore(options: ScoreOptions): Composer;
 export function fallbackPlan(seed: number, edition?: Edition): Plan;
 export function addressOf(take: Take): Promise<string>;
@@ -88,6 +88,12 @@ export function readAddress(path: string): Promise<Take>;
 export function replay(take: Take): Bar[];
 export function midiFile(bars: Bar[]): Uint8Array;
 export function inspectPhrase(bars: readonly Bar[]): {subjects: number; answers: number; masked: number; leaps: number};
+export interface PopChord {
+  degree: number; root: number; quality: string; hand: number[]; role: string; language: string;
+  bass?: number; bassDegree?: number;
+}
+export function popHarmony(family: 'city-pop'|'electro-pop', key: Pick<Key, 'minor'>, position: number,
+  options?: {level?: Guide; variation?: 0|1|2; section?: string; cadence?: Plan['cadential']}): PopChord;
 export type ModelBytes = ArrayBuffer | ArrayBufferView;
 export type ModelSource = {model: ModelBytes; tokenizer: ModelBytes} | {
   baseURL: string | {readonly href: string};

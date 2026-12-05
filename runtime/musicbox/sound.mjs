@@ -23,6 +23,7 @@ import {createEnsembleLeveler} from './ensemble-mix.mjs';
 import {createAnalogDrone, hasShore} from './analog-drone.mjs';
 import {createEnvironment} from './environment.mjs';
 import {createGrainDelay} from './granular-delay.mjs';
+import {polyChorus} from './poly-chorus.mjs';
 
 const droneNote = (bar, n) => bar.edition >= 12 && n.voice === 14 && timbres[n.tone]?.family === 'analogDrone';
 
@@ -98,6 +99,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
   const padRoutes = new Map();
   const electronicBuses = new Map();
   const guitars = new Map();
+  const polyBuses = new Map(), choruses = new Set();
   let guitarRoom;
   function guitarFor(voice, edition) {
     const atmospheric = edition >= 10;
@@ -221,6 +223,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     closed = false,
     localQueue;
   function zone(n, bar) {
+    if (timbres[n.tone]?.since > (bar.edition ?? 1)) throw new RangeError('Instrument requires a later musical edition');
     if (n.patch !== undefined) {
       if (!renderers.has(n.patch)) throw new RangeError('Unknown PCM patch: ' + n.patch);
       const frames = Math.max(1, Math.round(n.length * 60 / bar.qpm * sampleRate));
@@ -250,7 +253,8 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
             : 'pluck';
     const pickup = n.pickup ?? 'body',
       strike = n.strike ?? 'center',
-      variant = n.pedalDepth !== undefined ? 'action/' + n.hammer
+      variant = family === 'kit' && timbres[n.tone].id === 'circuit-kit' ? 'circuit-kit'
+        : n.pedalDepth !== undefined ? 'action/' + n.hammer
         : n.vowels?.join('/') ?? n.kitShell ?? n.hammer ?? timbres[n.tone].variant ?? '';
     return {
       family,
@@ -371,7 +375,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
   // A prepared pair retains its own buffers until both bars are submitted.
   // LRU eviction between them therefore cannot move DSP onto the audio clock.
   let preparedBars = new WeakMap();
-  function sampleSource(z, pitch, prepared) {
+  function sampleSource(z, pitch, prepared, heldBuffer) {
     let buffer = prepared?.get(z.key) ?? samples.get(z.key);
     if (!buffer) {
       synthesize(z);
@@ -379,7 +383,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     }
     if (samples.delete(z.key)) samples.set(z.key, buffer);
     const source = ctx.createBufferSource();
-    source.buffer = buffer;
+    source.buffer = heldBuffer ?? buffer;
     if (z.loop) {
       source.loop = true;
       [source.loopStart, source.loopEnd] = z.loop;
@@ -389,8 +393,13 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
   }
   const ringing = new Map(), activeSources = new Set();
   function play(n, when, seconds, prepared, bar) {
-    const z = zone(n, bar),
-      source = sampleSource(z, n.pitch, prepared);
+    const z = zone(n, bar);
+    const group = chokeGroup(n), old = group === null ? null : ringing.get(group);
+    const mutedBass = bar.edition >= 15 && n.voice === 3 && z.variant === 'muted-synth-bass';
+    const contour = bar.edition >= 18 && n.voice === 3 && z.variant === 'contour-bass-loop';
+    const joined = (mutedBass || contour) && n.bassTie && old?.bass?.pitch === n.pitch && old.bass.tone === n.tone &&
+      Math.abs(when - old.bass.keyOff) < .003;
+    const source = sampleSource(z, n.pitch, prepared, contour && joined ? old.source.buffer : undefined);
     const atmospheric = bar.edition >= 10 && z.family === 'shoegazeGuitar';
     const release = releaseFor(n);
     const length = Math.max(.018, strummed(z.family) ? Math.min(seconds, z.gate - release) : seconds);
@@ -405,20 +414,23 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
       lift = keyOff + (n.ringBeats ?? 0) * 60 / bar.qpm,
       end = lift + release,
       env = gain(0);
-    const group = chokeGroup(n), old = group === null ? null : ringing.get(group);
-    const mutedBass = bar.edition >= 15 && n.voice === 3 && z.variant === 'muted-synth-bass';
-    const joined = mutedBass && n.bassTie && old?.bass?.pitch === n.pitch &&
-      Math.abs(when - old.bass.keyOff) < .003;
     // Reenter the already ringing waveform in the same phase. Each bar can
     // keep its bounded PCM zone even when the pedal lasts through many bars.
     let offset = 0;
     if (joined) {
-      const period = 1 / (440 * 2 ** ((z.root - 69) / 12));
       const elapsed = (when - old.bass.since) * source.playbackRate.value;
-      offset = .88 + ((elapsed - .88) % period + period) % period;
+      if (contour) {
+        // The struck velocity sets the filter envelope. Continue this same
+        // recorded cycle; the incoming written dynamic controls gain only.
+        offset = elapsed < source.loopEnd ? elapsed :
+          source.loopStart + (elapsed - source.loopStart) % (source.loopEnd - source.loopStart);
+      } else {
+        const period = 1 / (440 * 2 ** ((z.root - 69) / 12));
+        offset = .88 + ((elapsed - .88) % period + period) % period;
+      }
     }
     const writtenPeak = peakFor(n);
-    const balance = levelerFor(bar.edition)?.note(n, source, writtenPeak, when, lift, end, keyOff, bar.edition);
+    const balance = levelerFor(bar.edition)?.note(n, source, writtenPeak, when, lift, end, keyOff, bar.edition, contour ? offset : 0);
     const peak = writtenPeak * (balance?.trim ?? 1);
     if (joined) {
       // Complement the previous exponential key-off. A cue opened halfway
@@ -460,8 +472,8 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
         old.source.stop(when + chokeTime);
       }
       damper = gain(1);
-      ringing.set(group, {source, damper, end, ...(mutedBass ? {
-        bass: {pitch: n.pitch, keyOff, peak, release, since: joined ? old.bass.since : when}
+      ringing.set(group, {source, damper, end, ...(mutedBass || contour ? {
+        bass: {tone: n.tone, pitch: n.pitch, keyOff, peak, release, since: joined ? old.bass.since : when}
       } : {})});
     }
     const post = balance?.hold?.gain ?? balance?.gain ?? damper ?? env, sends = [];
@@ -533,6 +545,18 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
       if (atmospheric) sendSource = rig.amp.pickup(post, sends);
       else post.connect(n.guitarMode === 'swell' ? rig.amp.swell : rig.amp.fuzz);
     } else post.connect(output(n, bar, z.family));
+    if (bar.edition >= 18 && timbres[n.tone]?.id === 'chorus-poly' && !n.patch) {
+      let chorus = polyBuses.get(n.voice);
+      if (!chorus || when >= chorus.until) {
+        chorus = polyChorus(ctx, mix, parts[n.voice].pan, when, rig => {
+          choruses.delete(rig);
+          if (polyBuses.get(n.voice) === rig) polyBuses.delete(n.voice);
+        });
+        polyBuses.set(n.voice, chorus); choruses.add(chorus);
+      }
+      chorus.extend(end);
+      post.connect(chorus.input);
+    }
     if (pianoBank && n.pedalDepth !== undefined) post.connect(pianoBank.input);
     const send = (level, target) => {
       if (level > 0) {
@@ -599,6 +623,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
         cacheMiB: sampleBytes / 1048576,
         tapeHeads: heads.size,
         guitarAmps: guitars.size,
+        polyChoruses: choruses.size,
         activeSources: activeSources.size,
         chokeGroups: ringing.size
       };
@@ -697,6 +722,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
       pianoBank?.disconnect();
       for (const rig of guitars.values()) rig.amp.close();
       guitars.clear();
+      for (const chorus of choruses) chorus.close();
       for (const bus of electronicBuses.values()) bus.disconnect();
       electronicBuses.clear();
       guitarRoom = null;

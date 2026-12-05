@@ -7,7 +7,7 @@ export interface SoundOptions {
 }
 export interface InstrumentDiagnostics {
   workerZones: number; fallbackZones: number; cacheMiB: number; activeSources: number;
-  tapeHeads: number; guitarAmps: number; chokeGroups: number; droneVoices: number; droneOscillators: number;
+  tapeHeads: number; guitarAmps: number; polyChoruses: number; chokeGroups: number; droneVoices: number; droneOscillators: number;
   droneRoom: number; environmentBuffers: number; environmentVoices: number; grainHeads: number;
 }
 export type EnvironmentKind = 'wind' | 'brook' | 'insects' | 'surf' | 'shore';

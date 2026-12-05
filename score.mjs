@@ -8,6 +8,7 @@ import {loadTinyStoriesAssets, verifyTinyStoriesAssets} from './runtime/painter/
 
 export {Score, fallbackPlan, currentEdition};
 export {inspectPhrase} from './runtime/musicbox/phrase-dialogue.mjs';
+export {popHarmony} from './runtime/musicbox/pop-writing.mjs';
 export {composeCounterpoint, counterpointSubject, inspectCounterpoint} from './runtime/musicbox/counterpoint.mjs';
 export {addressOf, readAddress} from './runtime/musicbox/address.mjs';
 export {midiFile} from './runtime/musicbox/midi.mjs';

@@ -8,7 +8,8 @@ export type InstrumentId =
   | 'sine-sub' | 'rubber-bass' | 'pulse-lead' | 'sync-lead' | 'fm-keys' | 'drawbar-keys'
   | 'glass-pluck' | 'pwm-strings' | 'air-pad' | 'grain-cloud' | 'solo-voice' | 'vocal-chop'
   | 'poly-brass' | 'shoegaze-guitar' | 'pulse-pluck' | 'sine-pluck' | 'analog-drone'
-  | 'celestial-harp' | 'muted-synth-bass' | 'acoustic-strum' | 'electric-strum' | 'glide-synth';
+  | 'celestial-harp' | 'muted-synth-bass' | 'acoustic-strum' | 'electric-strum' | 'glide-synth'
+  | 'contour-bass' | 'chorus-poly' | 'fm-bell-keys' | 'circuit-kit';
 export interface Instrument {
   readonly tone: number;
   readonly id: InstrumentId;
@@ -66,13 +67,15 @@ export interface PerformanceNote extends PerformanceGestures {
   taps?: [number, number, number, number?][];
   droneRole?: 'pedal' | 'fifth' | 'colour';
   motifRole?: 'subject' | 'answer' | 'cadence' | 'bass';
+  popRole?: 'melody' | 'answer' | 'comp' | 'pad' | 'bass' | 'bass anticipation' | 'clock' | 'hocket' | 'kit' | 'kit answer';
+  bassTie?: boolean;
   motifIndex?: number;
   bedEnvelope?: [number, number][];
   bassBodyDb?: number;
   [gesture: string]: unknown;
 }
 export type Meter = [number, number];
-export type WritingFamily = 'phase' | 'nocturne' | 'breakbeat' | 'dialogue' | 'chorale' | 'counterpoint' | 'drone';
+export type WritingFamily = 'phase' | 'nocturne' | 'breakbeat' | 'dialogue' | 'chorale' | 'counterpoint' | 'drone' | 'city-pop' | 'electro-pop';
 export interface Key {pc: number; minor: boolean}
 export interface Bar {
   edition?: number;

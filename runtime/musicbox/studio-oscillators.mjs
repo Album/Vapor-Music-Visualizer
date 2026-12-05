@@ -113,6 +113,36 @@ export function studioOscillator(f, id, seconds, firm) {
   const grain = id === 'grain-cloud' ? cloud(f, firm) : null;
   let controls, oscillator;
   switch (id) {
+    case 'contour-bass-loop':
+    case 'contour-bass':
+      // The unmodulated fundamental shares the filter's key tracking but
+      // remains outside its resonant sweep. No detuning in the bass octave.
+      damping = 1.22;
+      controls = t => [(1 - Math.exp(-t / .008)) * (.72 + .28 * Math.exp(-t / .19)), 0, .36,
+        Math.min(2800, 130 + 1.58 * f + (firm ? 1230 : 685) * (1 - Math.exp(-t / .008)) * Math.exp(-t / .117))];
+      oscillator = () => .66 * sine(phase) + lowpass(-.43 * saw(phase, step) + .21 * pulse(phase, step, width));
+      break;
+    case 'chorus-poly-loop':
+    case 'chorus-poly':
+      secondaryStep = detune(3.4);
+      damping = 1.47;
+      controls = t => [(1 - Math.exp(-t / .027)) * (.65 + .35 * Math.exp(-t / .25)), 0,
+        .417 + .050 * sine(t * .23), Math.min(3500, 660 + 1.65 * f +
+          (firm ? 1170 : 720) * (1 - Math.exp(-t / .034)) * Math.exp(-t / .25))];
+      oscillator = () => .22 * sine(phase) + lowpass(-.43 * saw(phase, step) + .37 * pulse(second, secondaryStep, width));
+      break;
+    case 'fm-bell-keys': {
+      // Coupled carriers give a tine and a fork with separate attacks. The
+      // bell's inharmonic sideband disappears quickly and tracks Nyquist.
+      secondaryStep = step * 2.006;
+      highStep = step * 3.515;
+      const fork = secondaryStep < .44 ? .21 : 0, bell = highStep < .43 ? .57 : 0;
+      controls = t => [(1 - Math.exp(-t / .0048)) * (.83 * Math.exp(-t / .77) + .17 * Math.exp(-t / 1.61)),
+        Math.min(1, .052 / step) * (.037 + (firm ? .44 : .22) * Math.exp(-t / .185))];
+      oscillator = () => .78 * sine(phase + color * sine(2 * phase + .088 * sine(3 * phase))) +
+        fork * sine(second + .41 * color * sine(octave)) + bell * color * sine(octave);
+      break;
+    }
     case 'sine-sub':
       controls = (t) => [1 - Math.exp(-t / 0.009), 0.017 + (firm ? 0.13 : 0.066) * Math.exp(-t / 0.058)];
       oscillator = () => sine(phase) + color * sine(2 * phase);
@@ -267,7 +297,7 @@ export function studioOscillator(f, id, seconds, firm) {
       if (octave >= 1) octave -= 1;
     }
   }
-  if (id === 'glide-synth-loop') {
+  if (id === 'glide-synth-loop' || id === 'contour-bass-loop' || id === 'chorus-poly-loop') {
     const [start, end] = ribbonLoopFrames(f);
     const cross = Math.round(.12 * rate);
     for (let i = 0; i < cross; i++) {
