@@ -6,3 +6,4 @@ export {kitIdioms, clipIdioms, expandIdiom} from './idioms.mjs';
 export {readClip, readChords} from './clips.mjs';
 export {sceneFields, sceneChanges, formChanges} from './changes.mjs';
 export * as theory from './theory.mjs';
+export {trackMidi} from './midi.mjs';
