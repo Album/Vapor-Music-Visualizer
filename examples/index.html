@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vapor Music examples</title>
+<style>
+  :root {font: 17px/1.5 system-ui, sans-serif; color-scheme: light dark}
+  body {max-width: 37rem; margin: 12vh auto; padding: 1rem}
+  h1 {font: 500 clamp(2.2rem,8vw,4rem)/1.15 Georgia,serif; margin: 0 0 .5em}
+  button {font: inherit; padding: .5em .8em; margin: .2em .1em; cursor: pointer}
+  label,input {font: inherit} input {width: 6em} output {display:block; margin-top: 1rem}
+</style>
+<script type="importmap">
+{"imports":{"vapor-music/score":"../score.mjs","vapor-music/sound":"../sound.mjs"}}
+</script>
+<main>
+  <h1>Vapor Music</h1>
+  <p>Hear four generated bars, or play a handwritten duet for harp and bass.</p>
+  <label>Seed <input id="seed" type="number" min="0" max="4294967295" step="1" value="21"></label>
+  <p><button id="generated">Play generated score</button> <button id="written">Play duet</button>
+    <button id="stop" disabled>Stop</button></p>
+  <output id="status" aria-live="polite">Ready</output>
+</main>
+<script type="module" src="./browser.mjs"></script>
+</html>

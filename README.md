@@ -1,0 +1,144 @@
+# Vapor Music
+
+Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
+
+```sh
+npm install vapor-music
+npx vapor-music midi --seed 21 --bars 16 --out music.mid
+```
+
+The CLI writes a 16-bar Standard MIDI File by default. To hear the included browser example, serve the package from an HTTP server and open `/examples/`.
+
+```sh
+python3 -m http.server 8080 --directory node_modules/vapor-music
+```
+
+## Generate and replay a score
+
+```js
+import {createScore, midiFile, addressOf, readAddress, replay} from 'vapor-music/score';
+
+const composer = createScore({seed: 21, blend: 3, harmony: 3, density: 3, atmosphere: 1});
+const first = composer.nextPair();
+const second = composer.nextPair({density: 1});
+const midi = midiFile([...first, ...second]); // Uint8Array
+const path = await addressOf(composer.take());
+const sameBars = replay(await readAddress(path));
+```
+
+Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 15. Set `edition` to 1–15 to work with an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
+
+`take()` captures the current movement's origin, guides and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-checked path. `readAddress` verifies it, and `replay` reconstructs its performed bars. Previously saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an existing performance.
+
+A phrase rule can change part of the closed musical grammar. Its random stream is derived from the cue, independently of the composer's other random choices. Return a partial plan using the exported `Plan` type. Keep custom rules deterministic by using the supplied random function.
+
+```js
+const score = createScore({
+  seed: 21,
+  rule(cue, plan, random) {
+    return {answer: cue.bridge ? 'hold' : plan.answer,
+      interplay: random() < .3 ? 'turn' : 'follow'};
+  }
+});
+```
+
+## Write an original performed phrase
+
+Use `createPhraseWriter` to write actual notes. It receives the source bars, the previous phrase as performed, the phrase index, the seed and a repeatable random function. This example offsets a quiet harp against the previous phrase. The input score stays available for another arrangement.
+
+```js
+import {createBar, createPhraseWriter, createPerformance} from 'vapor-music/score';
+import {readPerformance} from 'vapor-music/sound';
+
+const write = createPhraseWriter({id: 'example/harp-phase-v1', seed: 14,
+  write({bars, previous, index}) {
+    const pitch = previous.at(-1)?.notes[0]?.pitch ?? 72;
+    return bars.map((bar, i) => createBar({number: bar.number, meter: bar.meter, qpm: bar.qpm, notes: [
+      {voice: 4, instrument: 'celestial-harp', pitch, velocity: 48,
+        at: ((index + i) % 3) / 4, length: .5}
+    ]}));
+  }});
+const performance = createPerformance(write(composer.nextPair()));
+const restored = readPerformance(JSON.stringify(performance)); // restored.bars plays or writes MIDI
+```
+
+The JSON envelope `{format: 'vapor-music', version: 1, bars: […]}` includes the performed events, stock instrument indices, custom patch IDs, ties and automation. Pass its bars to either engine. An application can replay this file without installing its author's writing rules. The compact signed score URLs above store stock grammar decisions instead.
+
+## Optional TinyStories conductor
+
+The composer uses deterministic rules when you omit `conductor`. To use model decisions, supply the matching model and tokenizer as `ArrayBuffer` or typed-array views, or host both files in a directory. The loader checks their exact lengths and pinned SHA-256 hashes before creating a conductor. File or verification errors reject the load. Both files and their license are identified in the [third-party notices](./THIRD_PARTY.md).
+
+```js
+import {createScore, loadConductor} from 'vapor-music/score';
+
+// const conductor = await loadConductor({model: modelBytes, tokenizer: tokenBytes});
+const conductor = await loadConductor({baseURL: new URL('/models/', location.href)});
+const score = createScore({seed: 21, conductor});
+score.nextPair(); // reproducible seeded opening
+score.nextPair(); // infer the next phrase from its musical cue
+```
+
+The expected filenames are `stories260K.bin` and `tok512.bin`. Inference runs in the caller's thread. A host with a real-time audio loop can load the conductor in a module worker and submit the result to `nextPair({plan})`. The distribution also includes the original conductor and resonator workers in `runtime/musicbox/`. Preserve the relative runtime layout when self-hosting.
+
+## Perform handwritten music
+
+```js
+import {createBar, createTransport} from 'vapor-music/sound';
+
+const bar = createBar({qpm: 84, meter: [3, 4], notes: [
+  {voice: 3, instrument: 'muted-synth-bass', pitch: 48, at: 0, length: 2.9, velocity: 62},
+  {voice: 4, instrument: 'celestial-harp', pitch: 67, at: 1, length: .75, velocity: 55}
+]});
+const context = new AudioContext(); // from a user gesture
+const transport = createTransport(context, [bar]);
+await transport.play();
+// transport.pause(); await transport.play(); transport.close();
+```
+
+The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `instruments` catalog has 53 stable named and numeric timbres covering percussion, keyboards, strings, winds, guitar, bass, synthesizers and historical voices. `instrument('sine-pluck')` looks up its stock tone and General MIDI program. `voices` lists the fifteen seats and zero-based MIDI channels. Fresh stock compositions are instrumental. The drum kit uses seat 6 and General MIDI percussion pitches. The analog drone uses seat 14 and one of the roles `pedal`, `fifth` or `colour`.
+
+| Field | Unit or meaning |
+| --- | --- |
+| `qpm`, `meter`, `beats` | Quarter notes per minute, written time signature, quarter notes in the measure |
+| `voice`, `tone` | Seat and stock instrument indices. `createBar` also accepts a named `instrument` |
+| `at`, `length` | Onset from the start of the bar and key-down duration, in quarter notes |
+| `pitch`, `velocity` | MIDI note 0–127 and strike velocity 1–127 |
+| `mix`, `room`, `taps` | Relative level, room send, optional quarter-note tape heads |
+| `palette` | One stock tone per seat in each measure. Vacant seats contain `null` |
+
+`createTransport` takes an iterable or async iterable of bars. `play()` resolves when it schedules the first bar. `pause()` silences its graph and the next play resumes from the start of the interrupted measure. A finite source reaches `ended` and its tails can ring until `close()`. Closing releases the timer, voices and source iterator. The caller owns the audio context.
+
+To use your own clock or an `OfflineAudioContext`, call `createInstrument(context)`, await `prepare(bars)`, then call `bar(bar, startInContextSeconds)` for each prepared measure. Advance the clock by `bar.beats * 60 / bar.qpm`. `volume(level)` sets the output level from 0 to 1. `diagnostics()` reports synthesis, cache and active voices. Call `close()` after the release tails.
+
+## Add an instrument
+
+A patch descriptor gives an instrument a stable ID, a playable MIDI pitch range and bounded expressive controls. Register it with `createInstrument`, and pass the same descriptor to `createBar`. Each performed note carries its patch ID, control settings and fallback MIDI program in plain data. MIDI export writes that program for the seat and restores the stock program when the seat changes instrument.
+
+```js
+import {createBar, createInstrument, definePatch} from 'vapor-music/sound';
+
+const bell = definePatch({
+  id: 'soft-bell', name: 'Soft bell', range: [48, 96],
+  controls: {brightness: {min: 0, max: .3, default: .16}},
+  midi: {instrument: 'celesta', program: 14},
+  render({pitch, seconds, sampleRate, controls}) {
+    const hz = 440 * 2 ** ((pitch - 69) / 12);
+    return Float32Array.from({length: Math.ceil((seconds + .25) * sampleRate)}, (_, i) => {
+      const phase = 2 * Math.PI * hz * i / sampleRate;
+      return (.5 * Math.sin(phase) + controls.brightness * Math.sin(2 * phase)) *
+        Math.exp(-5 * i / sampleRate);
+    });
+  }
+});
+const sound = createInstrument(context, {patches: [bell]});
+const custom = createBar({notes: [
+  {voice: 0, instrument: bell, controls: {brightness: .25},
+    pitch: 72, velocity: 64, at: 0, length: .75}
+]});
+await sound.prepare([custom]);
+sound.bar(custom, context.currentTime + .08);
+```
+
+A renderer returns nonempty mono `Float32Array` samples between −1 and 1. It receives a seeded `random()` for reproducible variation. The engine caches each distinct pitch, velocity, gate and set of control values, then applies the performed timing, expression, routing and release. Omit `midi.program` to use the stock fallback instrument's General MIDI program. Use separate seats for independent MIDI programs in one bar.
+
+For a deployable browser example, copy the two entry modules, `runtime/` and `examples/` to the same public directory and serve them over HTTPS or localhost. The included import map resolves both package names without a bundler. TypeScript declarations ship with both entry points. The repository runs `npm test` and `npm run typecheck`. Set `VAPOR_MODEL_DIR` to a local directory containing the two model files to include their actual inference in the tests.
