@@ -71,7 +71,7 @@ export function noteCache(megabytes = 192) {
       return pcm;
     },
     set(key, pcm) {
-      if (notes.has(key)) bytes -= size(notes.get(key));
+      if (notes.has(key)) { bytes -= size(notes.get(key)); notes.delete(key); }
       notes.set(key, pcm); bytes += size(pcm);
       for (const [oldest, old] of notes) {
         if (bytes <= limit || oldest === key) break;
@@ -174,7 +174,13 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   function deposit(timeline, at, shape, energy, held) {
     // The held part of the note follows the reference's first second (repeating its last hop for longer notes); then its release.
     const hold = held === null ? shape.length : Math.max(1, Math.round(held / hop)), release = held === null ? 0 : Math.max(0, shape.length - 10), count = hold + release;
-    if (held === null) { const first = Math.floor(at / hop), scale = energy / total_(shape); for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += shape[j] * scale; return; }
+    if (held === null) {
+      const sum = total_(shape);
+      if (!(sum > 0)) return;
+      const first = Math.floor(at / hop), scale = energy / sum;
+      for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += shape[j] * scale;
+      return;
+    }
     // `energy` is that of the note's first eight seconds at most; a longer note carries on at the level it had reached.
     const measured = Math.min(hold, 80);
     let sum = 0;

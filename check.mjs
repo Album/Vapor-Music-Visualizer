@@ -37,8 +37,10 @@ export function lint(track) {
   const transitions = Object.keys(transitionWords);
   for (const [bus, words] of Object.entries(busWords)) for (const {name, args} of track[bus] ?? []) {
     if (words.includes(name)) {
-      if (args.length && !Number.isFinite(Number(String(args[0]).split('~')[0]))) warn(`${bus}= ${name} takes a number, not “${args[0]}”; it stays at its default`);
-      else if (args.length && String(args[0]).includes('~')) warn(`${bus}= ${name} cannot ramp; it stays at ${String(args[0]).split('~')[0]}`);
+      const head = args.length ? String(args[0]).split('~')[0] : '';
+      if (!args.length && name !== 'ping') warn(`${bus}= ${name} needs a number; it stays at its default`);
+      else if (args.length && (head === '' || !Number.isFinite(Number(head)))) warn(`${bus}= ${name} takes a number, not “${args[0]}”; it stays at its default`);
+      else if (args.length && String(args[0]).includes('~')) warn(`${bus}= ${name} cannot ramp; it stays at ${head}`);
       continue;
     }
     if ((bus === 'space' && spaces[name]) || (bus === 'echo' && divisionBeats(name))) continue;

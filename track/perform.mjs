@@ -159,7 +159,7 @@ export const transitionWords = table({
 
 // Transitions are added after the notes are written. Cymbals, risers and impacts play on a
 // hidden kit so they exist even in a score with no drums; fills use the scene's own kit.
-function transitions(track, sections, parts, events) {
+function transitions(track, sections, parts, events, warn) {
   if (!sections.some(sec => sec.into)) return;
   let fx = null;
   const effects = () => {
@@ -174,7 +174,10 @@ function transitions(track, sections, parts, events) {
     if (!sec.into) return;
     const beat = 60 / sec.tempo, bar = sec.bq * beat, r = random(track.seed, s, 'into');
     const kit = parts.find(p => p.entry.kind === 'kit' && !p.hidden && (sec.clips.get(p.id)?.clip || sec.clips.get(p.id)?.lanes.size));
-    const hit = (part, lane, t, vel, d = .2) => events.push({t: Math.max(0, t), d, beat: sec.startBeat + (t - sec.start) / beat, lane, pitch: lanes[lane].gm, vel, part, section: s});
+    const hit = (part, lane, t, vel, d = .2) => {
+      if (events.length >= limits.notes) { warn('The piece is cut at ' + limits.notes + ' notes'); return; }
+      events.push({t: Math.max(0, t), d: Math.min(limits.held, d), beat: sec.startBeat + (t - sec.start) / beat, lane, pitch: lanes[lane].gm, vel, part, section: s});
+    };
     // Silence a window: drop the notes that start inside it and cut the ones still sounding.
     const clear = (from, keep = () => false) => {
       for (let i = events.length - 1; i >= 0; i--) {
@@ -395,7 +398,7 @@ export function perform(track) {
     sections.length = Math.min(sections.length, last + 1);
     warn('The piece is cut at ' + limits.notes + ' notes');
   }
-  transitions(track, sections, parts, events);
+  transitions(track, sections, parts, events, warn);
   events.sort((a, b) => a.t - b.t || a.part - b.part || a.pitch - b.pitch);
   const end = sections.at(-1)?.end ?? 0;
   return {

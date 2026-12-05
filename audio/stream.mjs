@@ -88,16 +88,17 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
           // A longer score is balanced as a whole, so its levels may differ a little from the shorter one's.
           // The change is made where the music itself changes: at the end of what was already written.
           // The stream keeps its id, so slices already on their way are still played.
+          const wasEnded = ended;
           epoch = message.epoch ?? epoch + 1; ended = false;
           const next = perform(parseTrack(message.text)), old = renderer.performance, seam = divergence(old, next);
           if (at < seam - .05) pending = {performance: next, seam};
           else {
             // Too late for the seam: sound past it has already been rendered, and some of it sent.
-            // If the old score ended at the seam and the listener is in the silence after it, the music
-            // picks up from the seam. Otherwise it changes over a moment ahead of the listener.
-            const jump = seam >= old.seconds - 1e-6 && heard > seam;
+            // If the old score had ended (including after a trailing fade) and the listener is past the seam,
+            // the music picks up from the seam. Otherwise it changes over a moment ahead of the listener.
+            const jump = (wasEnded || heard >= old.seconds - 1e-6) && heard > seam;
             const back = jump ? seam : Math.max(seam, heard + lead);
-            if (back < at - .02) {
+            if (jump || back < at - .02) {
               renderer = warmUp(next, back); pending = null;
               at = renderer.position / rate;
               if (jump) heard = at;

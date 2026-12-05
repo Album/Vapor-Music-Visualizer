@@ -46,10 +46,10 @@ export function describeSound(performance) {
 export function settings(params, types = {}) {
   const out = {};
   for (const {name, args} of params ?? []) {
-    if (!args.length) { if (types[name]) out.type = name; else if (/^\d+[dt]?$/.test(name)) out.time = name; else out[name] = true; }
+    if (!args.length) { if (types[name]) out.type = name; else if (/^\d+[dt]?$/.test(name)) out.time = name; else if (name === 'ping') out.ping = true; }
     else {
       // A bus setting is a number; a ramp gives its first. Anything else is left at its default (and the check says so).
-      const n = Number(String(args[0]).split('~')[0]);
+      const head = String(args[0]).split('~')[0], n = head === '' ? NaN : Number(head);
       if (Number.isFinite(n)) out[name] = n;
       else if (name === 'type' && types[args[0]]) out.type = args[0];
       else if (name === 'time' && /^\d+[dt]?$/.test(args[0])) out.time = args[0];

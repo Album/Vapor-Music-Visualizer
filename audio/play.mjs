@@ -41,7 +41,7 @@ export function createPlayback({worker, context = null, destination = null, onEn
   };
   // The worker took back what it had sent from `at` on: the score grew too late for a seamless join.
   function rewind({at, jump}) {
-    pending = pending.filter(chunk => chunk.at < at - 1e-6);
+    pending = pending.filter(chunk => Math.round((at - chunk.at) * rate) >= 1);
     for (const chunk of pending) {
       // A waiting slice that crosses the join keeps only what comes before it.
       const keep = Math.round((at - chunk.at) * rate);
@@ -79,7 +79,7 @@ export function createPlayback({worker, context = null, destination = null, onEn
   };
   const tick = () => {
     const time = now();
-    worker.postMessage({type: 'clock', time});
+    if (started) worker.postMessage({type: 'clock', time});
     if (playing && (started || Number.isFinite(endAt)) && time >= endAt - .02 && !ended) {
       ended = true; playing = false; from = frozen = endAt; started = false; sources = [];
       clearInterval(timer); timer = null; onEnd?.();

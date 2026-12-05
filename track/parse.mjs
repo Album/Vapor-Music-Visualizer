@@ -204,13 +204,14 @@ export function resolveScene(track, name) {
   const kitsKey = track.parts.filter(p => instrument(p.inst)?.kind === 'kit').map(p => p.id).join('\0');
   const valid = memo && memo.scenes === track.scenes && memo.count === track.scenes.length && memo.kitsKey === kitsKey
     && track.scenes.every((s, i) => memo.refs[i] === s && memo.names[i] === s.name && memo.bases[i] === s.base
-      && memo.lengths[i] === s.fields.length && memo.first[i] === s.fields[0] && memo.last[i] === s.fields.at(-1));
+      && memo.fieldsList[i].length === s.fields.length
+      && s.fields.every((f, j) => { const m = memo.fieldsList[i][j]; return m && m.ref === f && m.target === f.target && m.sub === f.sub && m.value === f.value; }));
   if (!valid) {
     memo = {
       scenes: track.scenes, count: track.scenes.length, kitsKey,
       kits: new Set(kitsKey ? kitsKey.split('\0') : []),
       refs: track.scenes.slice(), names: track.scenes.map(s => s.name), bases: track.scenes.map(s => s.base),
-      lengths: track.scenes.map(s => s.fields.length), first: track.scenes.map(s => s.fields[0]), last: track.scenes.map(s => s.fields.at(-1)),
+      fieldsList: track.scenes.map(s => s.fields.map(f => ({ref: f, target: f.target, sub: f.sub, value: f.value}))),
       fields: new Map(), byName: new Map(track.scenes.map(scene => [scene.name, scene]))
     };
     resolved.set(track, memo);

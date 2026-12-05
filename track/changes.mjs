@@ -23,6 +23,7 @@ export function sceneChanges(track, fromName, toName) {
   if (fromName === toName) return [];
   const from = fromName ? sceneFields(track, fromName) : new Map(), to = sceneFields(track, toName);
   const kits = new Set(track.parts.filter(p => instrument(p.inst)?.kind === 'kit').map(p => p.id));
+  const kitPlays = (map, id) => !silent(map.get(id)) || [...map].some(([k, v]) => k.startsWith(id + '.') && laneId(k.slice(id.length + 1)) && !silent(v));
   const changes = [], whole = new Set(), wholeEntries = new Set(), keys = new Set([...from.keys(), ...to.keys()]);
   for (const key of keys) {
     const before = from.get(key), after = to.get(key);
@@ -32,14 +33,19 @@ export function sceneChanges(track, fromName, toName) {
       if (target === 'chords') changes.push({part: null, kind: 'harmony', text: 'chords ' + (silent(after) ? '' : after).replace(/,/g, ' · ').replace(/\./g, ' ').trim()});
       else if (target === 'key') { let label = after; try { label = keyLabel(!silent(after) ? parseKey(after) : track.key); } catch { /* keep the text */ } changes.push({part: null, kind: 'key', text: 'key ' + label}); }
       else if (target === 'tempo') changes.push({part: null, kind: 'tempo', text: 'tempo ' + (silent(after) ? track.tempo : after)});
-      else if (target === 'energy') changes.push({part: null, kind: 'energy', text: Number(silent(after) ? 100 : after) > Number(silent(before) ? 100 : before) ? 'louder' : 'softer'});
+      else if (target === 'energy') {
+        const a = silent(before) ? 100 : Number(before), b = silent(after) ? 100 : Number(after);
+        if (a !== b && Number.isFinite(a) && Number.isFinite(b)) changes.push({part: null, kind: 'energy', text: b > a ? 'louder' : 'softer'});
+      }
       else if (target === 'into' && !silent(after) && after !== 'none') changes.push({part: null, kind: 'into', text: 'ends with ' + after.replace(/\./g, ' + ')});
       continue;
     }
     if (sub === undefined) {
-      if (silent(before)) { const entry = {part: target, kind: 'enter', text: '+ ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
-      else if (silent(after)) { const entry = {part: target, kind: 'leave', text: '− ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
-      else changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? after : 'new pattern')});
+      const wasPlaying = kits.has(target) ? kitPlays(from, target) : !silent(before);
+      const nowPlaying = kits.has(target) ? kitPlays(to, target) : !silent(after);
+      if (!wasPlaying && nowPlaying) { const entry = {part: target, kind: 'enter', text: '+ ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
+      else if (wasPlaying && !nowPlaying) { const entry = {part: target, kind: 'leave', text: '− ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
+      else if (!silent(after)) changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? after : 'new pattern')});
     } else if (kits.has(target) && laneId(sub)) {
       const name = lanes[laneId(sub)].name.toLowerCase();
       if (silent(before)) changes.push({part: target, kind: 'enter', text: '+ ' + name});
