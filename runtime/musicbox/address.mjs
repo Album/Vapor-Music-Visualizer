@@ -1,3 +1,5 @@
+import {currentEdition} from '../edition.mjs';
+import {developmentWords, writingWords} from './writing-words.mjs';
 import {pickWindow} from './tuning.mjs';
 import {contentDigest} from '../content-bytes.mjs';
 import {openingGuides, openingHarmony} from './guide-preferences.mjs';
@@ -36,7 +38,7 @@ const choices = {
   bassColor: bassColors,
   vowel: vowelDirections
 };
-export const currentEdition = 15;
+export {currentEdition};
 const digits = Object.entries(choices);
 const instrumentalDigits = digits.filter(([key]) => key !== 'vowel');
 const radix = digits.reduce((p, [, list]) => p * list.length, 1),
@@ -212,6 +214,12 @@ function scoreBytes({
       const interplay = edition >= 15 ? interplayWords.indexOf(plan.interplay ?? 'hold') : 0;
       if (interplay < 0) fail();
       word((interplay * timingWords.length + timing) * rhythmWords.length + rhythm, 1);
+      if (edition >= 16) {
+        const writing = writingWords.indexOf(plan.writing ?? 'auto');
+        const development = developmentWords.indexOf(plan.development ?? 'return');
+        if (writing < 0 || development < 0) fail();
+        word(writing * developmentWords.length + development, 1);
+      }
     }
   }
   if (origin) writePlan(birthPlan);
@@ -328,6 +336,12 @@ function readScore(data, expectedEdition) {
       if (edition >= 15) plan.interplay = interplayWords[Math.floor(value / stride)];
       plan.timing = timingWords[Math.floor(value % stride / rhythmWords.length)];
       plan.rhythm = rhythmWords[value % rhythmWords.length];
+      if (edition >= 16) {
+        const detail = word(1);
+        if (detail >= writingWords.length * developmentWords.length) fail();
+        plan.writing = writingWords[Math.floor(detail / developmentWords.length)];
+        plan.development = developmentWords[detail % developmentWords.length];
+      }
     }
     return plan;
   }

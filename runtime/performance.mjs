@@ -1,3 +1,5 @@
+import {currentEdition} from './edition.mjs';
+import {validBend, checkEnvironment, checkGrain} from './texture-gestures.mjs';
 import {barQuarters, keyName, timbres} from './musicbox/forms.mjs';
 import {parts} from './musicbox/seats.mjs';
 
@@ -68,8 +70,8 @@ export function patchControls(descriptor, pitch, supplied = {}) {
 }
 
 export function createBar({qpm = 96, meter = [4, 4], key = {pc: 0, minor: false}, notes,
-  palette = [], edition = 15, number = 0, movement = 1, title = 'Handwritten', ...fields}) {
-  integer(edition, 1, 15, 'edition');
+  palette = [], edition = currentEdition, number = 0, movement = 1, title = 'Handwritten', ...fields}) {
+  integer(edition, 1, currentEdition, 'edition');
   integer(meter[0], 1, 32, 'meter numerator');
   if (![1, 2, 4, 8, 16, 32].includes(meter[1])) throw new RangeError('Invalid meter denominator');
   if (!Number.isFinite(qpm) || qpm < 4 || qpm > 1000) throw new RangeError('qpm must be 4–1000');
@@ -77,8 +79,11 @@ export function createBar({qpm = 96, meter = [4, 4], key = {pc: 0, minor: false}
   if (!Array.isArray(notes) || !Array.isArray(palette) || palette.length > voices.length)
     throw new TypeError('Provide notes and a palette of at most ' + voices.length + ' voices');
   const beats = barQuarters(meter);
+  checkEnvironment(fields.environment, edition, beats);
   const chair = Array.from(palette, id => id == null ? null : instrument(id).tone);
   const performed = notes.map(({instrument: id, tone, ...n}) => {
+    if (!validBend(n.bend, edition)) throw new RangeError('Invalid pitch bend curve');
+    checkGrain(n.grain, edition);
     integer(n.voice, 0, voices.length - 1, 'voice');
     integer(n.pitch, 0, 127, 'pitch');
     integer(n.velocity, 1, 127, 'velocity');

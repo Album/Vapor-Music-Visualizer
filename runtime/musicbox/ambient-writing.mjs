@@ -26,14 +26,14 @@ function design(m, seed) {
 function bedField(bar, m) {
   const start = bar.position - bar.position % 4, level = bar.harmonyLevel;
   let field = m.droneField;
-  if (!field || field.start !== start || field.level !== level) {
+  if (!field || field.start !== start || field.level !== level || field.writing !== bar.writing) {
     const weights = Array(12).fill(0), reading = {...m, keyboardLast: []};
     for (let i = start; i < Math.min(start + 4, m.design.total); i++) {
-      const chord = harmonicAt(reading, formAt(m, i), level);
+      const chord = harmonicAt(reading, formAt(m, i), level, bar.writing);
       for (const pc of chord.tones) weights[pc] += 1;
       for (const p of chord.chord.slice(0, 3)) weights[pitchClass(p)] += .3;
     }
-    field = m.droneField = {start, level, weights};
+    field = m.droneField = {start, level, ...(bar.writing ? {writing: bar.writing} : {}), weights};
   }
   return field.weights;
 }

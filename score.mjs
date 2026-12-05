@@ -6,6 +6,7 @@ import {createConductor} from './runtime/musicbox/conductor.mjs';
 import {loadTinyStoriesAssets, verifyTinyStoriesAssets} from './runtime/painter/tiny-assets.mjs';
 
 export {Score, fallbackPlan, currentEdition};
+export {composeCounterpoint, counterpointSubject, inspectCounterpoint} from './runtime/musicbox/counterpoint.mjs';
 export {addressOf, readAddress} from './runtime/musicbox/address.mjs';
 export {midiFile} from './runtime/musicbox/midi.mjs';
 export {createBar, definePatch, instrument, instruments, voices} from './runtime/performance.mjs';
