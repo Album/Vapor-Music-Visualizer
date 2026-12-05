@@ -282,6 +282,14 @@ export function createInserts(rate, seed = 1) {
   };
 }
 
+/** The words each bus setting understands. */
+export const busWords = Object.freeze({
+  space: ['size', 'decay', 'damp', 'pre', 'mod', 'shim', 'lo'],
+  echo: ['fb', 'tone', 'ping', 'wow', 'lo', 'rev'],
+  cloud: ['size', 'dens', 'scatter', 'pitch', 'mix', 'fb', 'spread', 'rev'],
+  master: ['glue', 'sat', 'air', 'low', 'wide', 'tape', 'ceil', 'gain']
+});
+
 // ------------------------------------------------------------------ space
 
 export const spaces = Object.freeze({

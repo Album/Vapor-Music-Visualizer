@@ -1,7 +1,7 @@
 import {biquad, clamp, dbToGain, gainToDb, section} from './dsp.mjs';
 import {patches, renderNote, shapePatch, shapers} from './patches.mjs';
 import {createCloud, createEcho, createInserts, createMaster, createSpace, insertNames, spaces} from './fx.mjs';
-import {parseParams} from '../track/parse.mjs';
+import {effectTables, settings} from './describe.mjs';
 import {lanes} from '../track/catalog.mjs';
 
 // The mixer turns a performance (track/perform.mjs) into stereo audio. It
@@ -52,16 +52,6 @@ function noteLoudness(out, rate, seconds = .4) {
   return 10 * Math.log10(best);
 }
 
-function settings(params, types = {}) {
-  const out = {};
-  for (const {name, args} of params ?? []) {
-    if (!args.length) { if (types[name]) out.type = name; else if (/^\d+[dt]?$/.test(name)) out.time = name; else out[name] = true; }
-    else { const n = Number(args[0]); out[name] = Number.isFinite(n) ? n : args[0]; }
-  }
-  return out;
-}
-const numbers = args => args.map(a => { const parts = String(a).split('~').map(Number); return parts.every(Number.isFinite) ? parts : null; });
-
 /**
  * A renderer for one performance.
  *   rate    sample rate (44100)
@@ -75,18 +65,9 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   const trims = new Map(), laneShapes = new Map(), hop = .1;
 
   // ---- parts: patch, effect words, level
-  const parts = performance.parts.map(part => {
-    const base = patches[part.inst];
-    const words = new Map(parseParams(base.fx ?? '').map(p => [p.name, p.args]));
-    for (const [name, args] of part.params) words.set(name, args);
-    // Effect words per section: the part's own, replaced by anything the scene writes.
-    const perSection = sections.map(sec => {
-      const table = new Map();
-      const scene = sec.params[part.id] ?? {};
-      for (const [name, args] of words) if (insertNames.has(name)) table.set(name, {ramp: numbers(args), scope: 'track'});
-      for (const [name, args] of Object.entries(scene)) if (insertNames.has(name)) table.set(name, {ramp: numbers(args), scope: 'scene'});
-      return table;
-    });
+  const tables = effectTables(performance);
+  const parts = performance.parts.map((part, index) => {
+    const base = patches[part.inst], perSection = tables[index];
     const patchFor = sections.map(sec => {
       const scene = Object.entries(sec.params[part.id] ?? {}).filter(([name]) => shapers[name]);
       return shapePatch(part.inst, [...[...part.params].filter(([name]) => shapers[name]), ...scene]);

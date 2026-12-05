@@ -22,6 +22,13 @@ const fieldAliases = {h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 
 export const sceneWords = ['chords', 'bars', 'key', 'tempo', 'into', 'energy'];
 export const reservedPartNames = new Set([...sceneWords, ...Object.keys(fieldAliases)]);
 
+// The names a musician would reach for, read as the language's own words.
+const wordAliases = {chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dly', echo: 'dly', phaser: 'pha', flanger: 'fla', lowpass: 'lp', lpf: 'lp',
+  filter: 'lp', highpass: 'hp', hpf: 'hp', distortion: 'drive', dist: 'drive', overdrive: 'drive', bitcrush: 'crush', tremolo: 'trem', volume: 'vol',
+  level: 'vol', width: 'wide', sidechain: 'duck', compress: 'comp', compressor: 'comp', cutoff: 'cut', resonance: 'res', attack: 'atk', decay: 'dec',
+  sustain: 'sus', release: 'rel', detune: 'det', unison: 'uni', vibrato: 'vib', glide: 'port', portamento: 'port', velocity: 'vel', octave: 'oct',
+  voicing: 'vo', voices: 'n', grains: 'grain', stutter: 'stut', autopan: 'apan', bass: 'lo', treble: 'hi'};
+
 const partName = /^[a-z][a-z0-9]*$/, sceneName = /^[A-Z][A-Za-z0-9]*$/;
 
 /** Split `rhodes.cho30.rev=hall.dly8d_35` into the instrument and its parameter list. */
@@ -89,7 +96,9 @@ export function parseTrack(input) {
         readScene(track, line.slice(0, equals), line.slice(equals + 1), warn);
       } else if (equals > 0) {
         readSetting(track, line.slice(0, equals), line.slice(equals + 1), warn, line);
-      } else warn('Skipped a line with no name: ' + line);
+      } else if (colon > 0 && (equals < 0 || colon < equals)) {
+        warn('Skipped “' + line + '”: a part is written name:instrument with a lowercase name, such as keys:piano');
+      } else warn('Skipped “' + line + '”: write a setting as name=value, a part as name:instrument, a scene as Name=…');
     } catch (error) {
       warn(error.message + ' (in “' + line + '”)');
     }
@@ -134,7 +143,7 @@ function readSetting(track, rawName, value, warn, line) {
     default:
       // Keep lines from a later version so a round trip does not lose them.
       track.extras.push(line);
-      warn('Kept an unknown setting: ' + rawName);
+      warn(value.includes(':') ? '“' + rawName + '=…” looks like a scene; scene names start with a capital letter' : 'Kept an unknown setting: ' + rawName);
   }
 }
 
@@ -142,7 +151,7 @@ function readPart(track, id, value, warn) {
   if (reservedPartNames.has(id)) throw new RangeError('“' + id + '” is a scene word; name the part something else');
   const [inst, ...rest] = value.split('.');
   if (!inst) throw new RangeError('A part needs an instrument');
-  const part = {id, inst, params: parseParams(rest.join('.'))};
+  const part = {id, inst, params: parseParams(rest.join('.')).map(p => wordAliases[p.name] ? {...p, name: wordAliases[p.name]} : p)};
   const existing = track.parts.findIndex(p => p.id === id);
   if (existing >= 0) { track.parts[existing] = part; warn('Part “' + id + '” was written twice; the later line wins'); }
   else track.parts.push(part);
@@ -162,6 +171,7 @@ function readScene(track, name, value, warn) {
     const dot = target.indexOf('.');
     if (dot > 0) { sub = target.slice(dot + 1); target = target.slice(0, dot); }
     target = sub === null ? (fieldAliases[target] ?? target) : target;
+    if (sub !== null) sub = wordAliases[sub] ?? sub;
     scene.fields.push({target, sub, value: field.slice(colon + 1)});
   });
   const existing = track.scenes.findIndex(s => s.name === name);

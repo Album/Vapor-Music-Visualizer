@@ -1,0 +1,58 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+import {check, instruments, kitIdioms, clipIdioms, render, loudness} from '../index.mjs';
+import {tracks} from '../examples/tracks.mjs';
+
+const read = name => readFileSync(new URL('../' + name, import.meta.url), 'utf8');
+const documents = ['README.md', 'docs/language.md', 'docs/composing.md', 'skill/SKILL.md'];
+const scores = text => (text.match(/v19\.[A-Za-z0-9\-._~,;:=+/]+/g) ?? []).filter(s => s.includes('/'));
+
+test('every score in the documentation reads without a warning', () => {
+  let count = 0;
+  for (const name of documents) for (const score of scores(read(name))) {
+    assert.deepEqual(check(score).warnings, [], name + ': ' + score.slice(0, 60));
+    count++;
+  }
+  assert.ok(count >= 5, 'the documents show complete scores');
+});
+
+test('every idiom the documentation names exists', () => {
+  for (const name of documents) for (const word of new Set(read(name).match(/`~[a-z0-9]+`/g) ?? [])) {
+    const idiom = word.slice(2, -1);
+    if (['idiom', 'name', 'phase'].includes(idiom)) continue;
+    assert.ok(kitIdioms[idiom] || clipIdioms[idiom], name + ' names ' + word);
+  }
+});
+
+test('the hand-written examples are clean, finished and balanced', () => {
+  for (const track of tracks) {
+    const {warnings, performance} = check(track.text);
+    assert.deepEqual(warnings, [], track.name);
+    assert.ok(performance.seconds > 40 && performance.seconds < 240, track.name + ' lasts ' + performance.seconds);
+    assert.ok(track.text.length < 1200, track.name + ' is ' + track.text.length + ' characters');
+    assert.match(track.text, /into:fade/, track.name + ' ends');
+  }
+  const mix = render(tracks[0].text, {tail: 2}), lufs = loudness(mix.left, mix.right, mix.rate).integrated;
+  assert.ok(lufs > -18 && lufs < -13, 'loudness ' + lufs);
+});
+
+test('the skill carries the whole palette and the reference is current', () => {
+  const skill = read('skill/SKILL.md');
+  for (const entry of instruments) assert.ok(skill.includes('`' + entry.id + '`'), 'the skill lists ' + entry.id);
+  for (const name of [...Object.keys(kitIdioms), ...Object.keys(clipIdioms)]) assert.ok(skill.includes('`~' + name + '`'), 'the skill lists ~' + name);
+  assert.match(skill, /^---\nname: vapor-music\ndescription: /);
+  assert.ok(skill.length < 16000, 'the skill stays small enough for a small model: ' + skill.length);
+  execFileSync(process.execPath, [new URL('../tools/reference.mjs', import.meta.url).pathname, '--check']);
+});
+
+test('the command line writes, checks and extends a score', () => {
+  const bin = new URL('../bin/vapor-music.mjs', import.meta.url).pathname, run = (...args) => execFileSync(process.execPath, [bin, ...args], {encoding: 'utf8'});
+  const link = run('new', '--style', 'bossa', '--seed', '5').trim();
+  assert.match(link, /^https:\/\/vapor\.town\/music\/v19\./);
+  assert.match(run('check', link), /LUFS/);
+  const longer = run('evolve', link, '--steps', '2').trim();
+  assert.ok(longer.length > link.length);
+  assert.match(run('list', 'instruments'), /celestial/);
+});

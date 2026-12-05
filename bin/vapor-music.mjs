@@ -46,18 +46,19 @@ try {
     console.log('Wrote ' + count + ' bars (' + bytes.length + ' bytes) to ' + out);
   } else {
     if (!score) throw new RangeError('Give a score URL');
-    const {parseTrack, perform, trackMidi} = await import('../track/index.mjs');
-    const track = parseTrack(score), performance = perform(track);
+    const {trackMidi} = await import('../track/index.mjs');
+    const {check} = await import('../check.mjs');
+    const {track, performance, warnings} = check(score);
     if (command === 'check' || command === 'render') {
       const {renderAll, report, encodeWav} = await import('../audio/index.mjs');
       const mix = renderAll(performance), r = report(mix.left, mix.right, mix.rate);
-      for (const warning of performance.warnings) console.log('warning: ' + warning);
+      for (const warning of warnings) console.log('warning: ' + warning);
       console.log(`${track.title || 'Untitled'}: ${performance.seconds.toFixed(1)} s, ${performance.events.length} notes, ${track.tempo} bpm`);
       console.log('form:  ' + performance.sections.map(s => `${s.name}(${s.bars})`).join(' '));
       console.log('parts: ' + performance.parts.filter(p => !p.hidden).map(p => `${p.id}=${p.inst}`).join(' '));
       console.log(`mix:   ${r.lufs} LUFS, peak ${r.peakDb} dB, width ${r.width} dB; ` + Object.entries(r.bands).map(([k, v]) => `${k} ${v}`).join(', '));
       if (command === 'render') { const out = values.out ?? 'music.wav'; await writeFile(out, encodeWav(mix.left, mix.right, mix.rate)); console.log('Wrote ' + out); }
-      if (performance.warnings.length) process.exitCode = 2;
+      if (warnings.length) process.exitCode = 2;
     } else if (command === 'evolve') {
       const {evolve} = await import('../compose/index.mjs');
       let text = score;

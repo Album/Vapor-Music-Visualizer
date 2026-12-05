@@ -41,6 +41,19 @@ function paramMap(params) {
   return map;
 }
 
+/** Words on a part (or in a scene, as `part.word:value`) that change how it is played rather than how it sounds. */
+export const performWords = Object.freeze({
+  vel: 'how hard it plays, percent (100)',
+  oct: 'shift by octaves: oct1, oct-1',
+  reg: 'the MIDI pitch its register centres on (60 is middle C)',
+  gate: 'how much of each written note is held, percent; gate0 lets notes ring',
+  vo: 'chord voicing: close open shell rootless quartal power triad full cluster',
+  n: 'how many notes a chord voicing has, 1–8',
+  strum: 'milliseconds between the notes of a strummed chord',
+  lag: 'play this many milliseconds late (negative: early)',
+  frame: 'what digits mean: k = degrees of the key, r = degrees above the chord root, v = notes of the voiced chord'
+});
+
 /** The parts of a track with their catalog entries. Unknown instruments fall back to a piano and warn. */
 export function seatParts(track, warn = () => {}) {
   return track.parts.map((part, index) => {
@@ -225,12 +238,13 @@ export function perform(track) {
       if (part.entry.kind === 'kit') {
         let laneClips = seat.lanes;
         if (seat.clip) {
-          const base = seat.clip.startsWith('~') ? expandIdiom(seat.clip.slice(1), 'kit', warn) : {k: seat.clip};
+          const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
+          const base = seat.clip.startsWith('~') ? expandIdiom(seat.clip.slice(1), 'kit', say) : {k: seat.clip};
           laneClips = new Map([...Object.entries(base ?? {}), ...seat.lanes]);
         }
         for (const [id, text] of laneClips) {
           if (!text) continue;
-          const clip = readClip(text, 'drum', warn), r = random(track.seed, s, part.id, id);
+          const clip = readClip(text, 'drum', message => warn(message + ' (' + section.name + ', ' + part.id + '.' + id + ')')), r = random(track.seed, s, part.id, id);
           // The kick keeps the grid; hats and ghosts carry the looseness.
           const tight = id === 'k' ? .25 : id === 's' || id === 'c' ? .6 : 1;
           for (let bar = 0; bar < section.bars; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
@@ -249,9 +263,10 @@ export function perform(track) {
 
       let text = seat.clip;
       if (!text) continue;
-      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, warn);
+      const say = message => warn(message + ' (' + section.name + ', ' + part.id + ')');
+      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.kind === 'field' ? 'V' : part.entry.frame, say);
       if (!text) continue;
-      const clip = readClip(text, 'pitched', warn), r = random(track.seed, s, part.id);
+      const clip = readClip(text, 'pitched', say), r = random(track.seed, s, part.id);
       const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;
       const center = number('reg', part.entry.center ?? 60) + 12 * number('oct', 0);
       const [defaultStyle, defaultCount] = voicingDefaults[part.entry.family] ?? ['close', 4];

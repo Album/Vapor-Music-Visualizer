@@ -10,6 +10,7 @@
 export * from './track/index.mjs';
 export * from './audio/index.mjs';
 export * from './compose/index.mjs';
+export {check, lint} from './check.mjs';
 
 import {parseTrack as parse} from './track/parse.mjs';
 import {perform as play} from './track/perform.mjs';
