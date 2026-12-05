@@ -64,7 +64,8 @@ export function lint(track) {
     for (const field of scene.fields) {
       if (field.sub === null) {
         if (field.target === 'into') for (const word of field.value.split('.')) {
-          if (word && word !== 'none' && !transitions.includes(word.replace(/\d+$/, ''))) warn(`Scene ${scene.name}: into:${word} is not a transition` + meant(word, transitions));
+          const stem = /^([a-z]+)\d*$/.exec(word)?.[1];
+          if (word && word !== 'none' && (!stem || !transitions.includes(stem))) warn(`Scene ${scene.name}: into:${word} is not a transition` + meant(word, transitions));
         }
         continue;
       }

@@ -185,7 +185,7 @@ function transitions(track, sections, parts, events) {
       }
     };
     for (const word of sec.into.split('.')) {
-      const name = word.replace(/\d+$/, ''), count = Number(/\d+$/.exec(word)?.[0] ?? 1);
+      const match = /^([a-z]+)(\d*)$/.exec(word), name = match ? match[1] : word, count = match?.[2] ? Number(match[2]) : 1;
       if (name === 'crash') hit(kit?.index ?? effects(), 'cr', sec.end, .8, 2);
       else if (name === 'fill') {
         if (!kit) { hit(effects(), 'rev', sec.end - 2 * beat, .7, 2 * beat); continue; }
