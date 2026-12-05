@@ -1,7 +1,7 @@
 import type {Bar, Key, PerformanceNote} from './performance.mjs';
 export * from './performance.mjs';
 
-export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16;
+export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16|17;
 export type Guide = 0|1|2|3|4;
 export type Mood = 'Still' | 'Wandering' | 'Bright';
 export type Tuning = 'auto' | 'open-b' | 'dadgad' | 'open-g';
@@ -26,17 +26,25 @@ export interface Plan {
   interplay?: 'hold'|'follow'|'turn'|'meet';
   writing?: 'auto'|'phase'|'nocturne'|'breakbeat'|'dialogue'|'chorale'|'counterpoint';
   development?: 'return'|'mirror'|'climb'|'pause';
+  technique?: 'recall'|'displace'|'fragment'|'sequence'|'stretch';
+  cadential?: 'linger'|'interrupt'|'resolve';
+}
+export interface MotifFeedback {
+  stage: 'statement'|'answer'|'development'|'return'|'cadence'|'space';
+  relation: 'first'|'recalled'|'varied'|'silent';
+  closure: 'open'|'interrupted'|'resolved';
+  occupancy: 'sparse'|'balanced'|'crowded';
 }
 export interface Cue {
   seed: number; mood: Mood; edition?: Edition; scene: string; section: string; process: string;
-  phrase: number; previous: Plan; bridge: boolean; [detail: string]: unknown;
+  phrase: number; previous: Plan; bridge: boolean; motif?: MotifFeedback; [detail: string]: unknown;
 }
 export interface Entry extends Guides {plan?: Plan | null; skip?: boolean}
 export interface Take extends Guides {
   seed: number; edition?: Edition; legacy?: boolean; variation?: number; titleSlot?: number;
   entries?: Entry[]; origin?: unknown[] | null; birthPlan?: Plan;
 }
-export type Conductor = (cue: Cue) => Plan;
+export type Conductor = (cue: Cue, alternatives?: Partial<Plan>) => Plan;
 export type Rule = (cue: Cue, plan: Plan, random: () => number) => Partial<Plan> | void;
 export interface ScoreOptions extends Guides {
   seed: number; edition?: Edition; rule?: Rule; conductor?: Conductor;
@@ -72,13 +80,14 @@ export class Score {
   setAtmosphere(guide: Guide): void;
   opening(): unknown[] | null;
 }
-export const currentEdition: 16;
+export const currentEdition: 17;
 export function createScore(options: ScoreOptions): Composer;
 export function fallbackPlan(seed: number, edition?: Edition): Plan;
 export function addressOf(take: Take): Promise<string>;
 export function readAddress(path: string): Promise<Take>;
 export function replay(take: Take): Bar[];
 export function midiFile(bars: Bar[]): Uint8Array;
+export function inspectPhrase(bars: readonly Bar[]): {subjects: number; answers: number; masked: number; leaps: number};
 export type ModelBytes = ArrayBuffer | ArrayBufferView;
 export type ModelSource = {model: ModelBytes; tokenizer: ModelBytes} | {
   baseURL: string | {readonly href: string};

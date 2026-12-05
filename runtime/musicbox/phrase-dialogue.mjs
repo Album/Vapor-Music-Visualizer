@@ -140,6 +140,13 @@ function figures(profiles) {
 // for the formal planner and this path is skipped altogether.
 export function rehearsalContext(score, records, now) {
   const m = score.current;
+  if (score.edition >= 17) {
+    // Both the public composer and the live worker rehearse from the last
+    // committed score. No simulated candidate may write into that movement.
+    if (!m || !m.motifFeedback || score.nextMovement || score.requested ||
+      score.atmosphere === 4 || m.bar + 2 >= m.design.total) return null;
+    return {state: {...score, history: []}, heard: figures([]), motif: m.motifFeedback};
+  }
   if (
     score.edition < 3 ||
     !m ||
@@ -204,20 +211,66 @@ function evaluatePair(pair, heard) {
   };
 }
 const readings = {
+  head: 'Bring back the opening figure',
+  vary: 'Develop the repeated figure',
+  register: 'Join the phrase across the barline',
   mask: 'Make room for the answering pluck',
   overlap: 'Clear the sustained voices',
   double: 'Leave room for an answer',
   apart: 'Meet the drum accent',
   reply: 'Answer the backbeat'
 };
+
+// Inspect the written foreground at its actual attack times. A distant pad,
+// a crossing in a different octave and an intentionally silent rest do not
+// count as a buried theme. The slots distinguish a large melodic interval
+// from a handoff to a new statement of the subject in another register.
+export function inspectPhrase(bars) {
+  let subjects = 0, answers = 0, masked = 0, leaps = 0;
+  let clock = 0;
+  const previous = new Map();
+  for (const bar of bars) {
+    const heads = bar.notes.filter(n => n.motifRole === 'subject' || n.motifRole === 'answer');
+    const foreground = bar.notes.filter(n => n.voice !== 6 && n.voice !== 13 && n.voice !== 14 && !n.motifRole);
+    for (const n of heads.sort((a, b) => a.at - b.at)) {
+      if (n.motifRole === 'subject') subjects++; else answers++;
+      if (foreground.some(p => p.voice !== n.voice && Math.abs(n.pitch - p.pitch) <= 5 &&
+          Math.abs(p.at - n.at) * 60 / bar.qpm < .075 &&
+          p.velocity * (p.mix ?? 1) > n.velocity * (n.mix ?? 1) + 8)) masked++;
+      const part = n.motifRole + '/' + n.voice;
+      const last = previous.get(part);
+      const onset = clock + n.at * 60 / bar.qpm;
+      if (last && n.motifIndex === last.index + 1 && onset - last.end < .42 &&
+        Math.abs(n.pitch - last.pitch) > 12) leaps++;
+      previous.set(part, {index: n.motifIndex, pitch: n.pitch, end: onset + n.length * 60 / bar.qpm});
+    }
+    clock += bar.beats * 60 / bar.qpm;
+  }
+  return {subjects, answers, masked, leaps};
+}
+
+function weighMotif(first, pair, previous, after) {
+  if (!after) return first;
+  const {subjects, answers, masked, leaps} = inspectPhrase(pair);
+  const attacks = subjects + answers;
+  const costs = {
+    mask: Math.max(0, masked / Math.max(1, attacks) - .18) * .65,
+    register: Math.min(.30, .12 * leaps),
+    head: after.stage === 'return' && after.relation !== 'recalled' ? .21 : 0,
+    vary: after.stage === 'development' && after.relation === 'recalled' &&
+      previous.relation === 'recalled' ? .21 : 0
+  };
+  const aim = Object.keys(costs).reduce((a,b) => costs[a] >= costs[b] ? a : b);
+  return {...first, cost: first.cost + Object.values(costs).reduce((sum, v) => sum + v, 0),
+    problem: costs[aim] > first.cost ? aim : first.problem, motifAttacks: attacks};
+}
 export function rehearsePhrase(context, cue, plan, alternatives, hasTime = () => true) {
-  if (!context || !hasTime()) return {plan};
+  if (!context || !alternatives || !hasTime()) return {plan};
   function audition(p) {
     const trial = Object.assign(Object.create(Score.prototype), structuredClone(context.state));
-    return evaluatePair(
-      trial.playEntry({mood: cue.mood, tuning: trial.tuning, skip: false, plan: p}),
-      context.heard
-    );
+    const pair = trial.playEntry({mood: cue.mood, tuning: trial.tuning, skip: false, plan: p});
+    const first = evaluatePair(pair, context.heard);
+    return context.motif ? weighMotif(first, pair, context.motif, trial.current.motifFeedback) : first;
   }
   const first = audition(plan);
   if (first.cost < 0.052) return {plan};
@@ -227,10 +280,15 @@ export function rehearsePhrase(context, cue, plan, alternatives, hasTime = () =>
   let tried = 1,
     selected = plan,
     best = first;
-  for (const keys of [primary, secondary]) {
+  const options = context.motif ? [
+    ['technique', ...(first.problem === 'mask' ? ['interplay'] : ['answer'])],
+    ['cadential', ...(['head','vary','register'].includes(first.problem) ? ['technique'] : primary)]
+  ] : [primary, secondary];
+  for (const keys of options) {
     if (!hasTime()) break;
     const option = {...plan};
     for (const key of keys) if (alternatives[key]) option[key] = alternatives[key];
+    if (context.motif && keys.every(k => option[k] === plan[k])) continue;
     const candidate = audition(option);
     tried++;
     // Keep the model's first reading for ties and tiny differences. A quieter
@@ -238,6 +296,7 @@ export function rehearsePhrase(context, cue, plan, alternatives, hasTime = () =>
     if (
       candidate.cost < best.cost - 0.037 &&
       candidate.rub <= first.rub + 0.045 &&
+      (!context.motif || candidate.motifAttacks >= Math.min(2, first.motifAttacks)) &&
       candidate.answers >= Math.min(3, first.answers)
     ) {
       best = candidate;

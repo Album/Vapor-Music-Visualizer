@@ -65,6 +65,10 @@ export interface PerformanceNote extends PerformanceGestures {
   drive?: number;
   taps?: [number, number, number, number?][];
   droneRole?: 'pedal' | 'fifth' | 'colour';
+  motifRole?: 'subject' | 'answer' | 'cadence' | 'bass';
+  motifIndex?: number;
+  bedEnvelope?: [number, number][];
+  bassBodyDb?: number;
   [gesture: string]: unknown;
 }
 export type Meter = [number, number];
@@ -87,6 +91,9 @@ export interface Bar {
   environment?: EnvironmentGesture;
   writing?: WritingFamily;
   arrangement?: string;
+  motif?: {form: 'ground'|'period'|'sentence'; stage: 'statement'|'answer'|'development'|'return'|'cadence'|'space';
+    technique: 'recall'|'displace'|'fragment'|'sequence'|'stretch'; cadential: 'linger'|'interrupt'|'resolve'};
+  production?: {low?: 'withdrawal'|'return'; answerEcho?: boolean};
   [annotation: string]: unknown;
 }
 export interface NoteInput extends PerformanceGestures {

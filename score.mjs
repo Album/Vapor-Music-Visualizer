@@ -3,9 +3,11 @@ import {currentEdition} from './runtime/musicbox/address.mjs';
 import {randomFor} from './runtime/musicbox/forms.mjs';
 import {selectedGuides} from './runtime/musicbox/guide-preferences.mjs';
 import {createConductor} from './runtime/musicbox/conductor.mjs';
+import {rehearsalContext, rehearsePhrase} from './runtime/musicbox/phrase-dialogue.mjs';
 import {loadTinyStoriesAssets, verifyTinyStoriesAssets} from './runtime/painter/tiny-assets.mjs';
 
 export {Score, fallbackPlan, currentEdition};
+export {inspectPhrase} from './runtime/musicbox/phrase-dialogue.mjs';
 export {composeCounterpoint, counterpointSubject, inspectCounterpoint} from './runtime/musicbox/counterpoint.mjs';
 export {addressOf, readAddress} from './runtime/musicbox/address.mjs';
 export {midiFile} from './runtime/musicbox/midi.mjs';
@@ -49,7 +51,12 @@ export function createScore({seed, edition = currentEdition, conductor, rule, ..
       let plan = changes.plan ?? null;
       if (changes.plan === undefined) {
         // The canonical opening is seeded, even if model inference is already warm.
-        if (conductor && score.serial) plan = conductor(cue);
+        if (conductor && score.serial) {
+          const context = edition >= 17 && rehearsalContext(score);
+          const alternatives = context ? {} : undefined;
+          plan = conductor(cue, alternatives);
+          if (context) plan = rehearsePhrase(context, cue, plan, alternatives).plan;
+        }
         if (rule) {
           const proposed = plan ?? fallbackPlan(cue.seed, edition);
           plan = {...proposed, ...rule(cue, {...proposed}, randomFor(cue.seed, 'public rule'))};

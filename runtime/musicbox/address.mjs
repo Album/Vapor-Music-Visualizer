@@ -1,5 +1,5 @@
 import {currentEdition} from '../edition.mjs';
-import {developmentWords, writingWords} from './writing-words.mjs';
+import {cadenceDirections, developmentWords, motifTechniques, writingWords} from './writing-words.mjs';
 import {pickWindow} from './tuning.mjs';
 import {contentDigest} from '../content-bytes.mjs';
 import {openingGuides, openingHarmony} from './guide-preferences.mjs';
@@ -220,6 +220,12 @@ function scoreBytes({
         if (writing < 0 || development < 0) fail();
         word(writing * developmentWords.length + development, 1);
       }
+      if (edition >= 17) {
+        const technique = motifTechniques.indexOf(plan.technique ?? 'recall');
+        const cadential = cadenceDirections.indexOf(plan.cadential ?? 'linger');
+        if (technique < 0 || cadential < 0) fail();
+        word(technique * cadenceDirections.length + cadential, 1);
+      }
     }
   }
   if (origin) writePlan(birthPlan);
@@ -341,6 +347,12 @@ function readScore(data, expectedEdition) {
         if (detail >= writingWords.length * developmentWords.length) fail();
         plan.writing = writingWords[Math.floor(detail / developmentWords.length)];
         plan.development = developmentWords[detail % developmentWords.length];
+      }
+      if (edition >= 17) {
+        const detail = word(1);
+        if (detail >= motifTechniques.length * cadenceDirections.length) fail();
+        plan.technique = motifTechniques[Math.floor(detail / cadenceDirections.length)];
+        plan.cadential = cadenceDirections[detail % cadenceDirections.length];
       }
     }
     return plan;

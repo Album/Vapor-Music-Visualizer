@@ -3,7 +3,7 @@
 Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
 
 ```sh
-npm install vapor-music@1.1.0
+npm install vapor-music@1.2.0
 npx vapor-music midi --seed 14 --bars 16 --out ballad.mid
 ```
 
@@ -58,6 +58,33 @@ console.log(reading.suspensions, reading.parallelPerfects); // 1, 0
 ```
 
 The analyzer reads sounding intervals, including notes held over a new attack. It counts crossing, spacing, parallel and exposed perfect intervals, unresolved dissonances, independent attacks and resolved suspensions. Pass `upperVoice` and `lowerVoice` to inspect a different pair of seats.
+
+### Develop a phrase
+
+In edition 17 a movement has an original four-note subject. A rule can ask for
+`technique: 'recall' | 'displace' | 'fragment' | 'sequence' | 'stretch'` and
+`cadential: 'linger' | 'interrupt' | 'resolve'`. The closing bars prepare the
+bass and an upper voice for the destination. Returning sections can bring the
+first rhythm back with different harmony underneath. A pure drone keeps its
+continuous texture. The two decisions take one additional byte in a signed plan.
+
+The optional local conductor hears whether the last phrase returned or varied
+the subject, reached a cadence, or crowded the foreground. It proposes a
+continuation with familiar words. At eligible phrase boundaries the composer
+performs alternatives and checks the actual notes for masking, abrupt leaps,
+repetition, sustained clashes and rhythmic dialogue. A public rule can inspect
+`cue.motif` or override the plan. `inspectPhrase(bars)` counts the performed
+subject attacks, answers, masked attacks and wide leaps within a statement.
+
+The writing draws on DAWN's *LOCALHOST* sessions and *Glass Current* study.
+A quiet clock can continue when the main figure leaves. A second instrument
+can catch a previous figure later and lower. In selected grooves the kick and
+sub withdraw under a continuing upper arrangement, then return. The melodic
+attack stays dry enough to distinguish, a nearby held instrument dips and
+recovers around it, and a short stereo echo answers in a long rest. The
+fundamental of an electronic bass stays steady as its upper harmonics change.
+Tunebuild's interlocking study informs the two clocks and their common return.
+The melodies, performances and environmental sounds are generated.
 
 ## Write an original performed phrase
 
@@ -132,6 +159,8 @@ An acoustic strum uses damped strings and body resonances. The clean electric ha
 `createTransport` takes an iterable or async iterable of bars. `play()` resolves when it schedules the first bar. `pause()` silences its graph and the next play resumes from the start of the interrupted measure. A finite source reaches `ended` and its tails can ring until `close()`. Closing releases the timer, voices and source iterator. The caller owns the audio context.
 
 To use your own clock or an `OfflineAudioContext`, call `createInstrument(context)`, await `prepare(bars)`, then call `bar(bar, startInContextSeconds)` for each prepared measure. Advance the clock by `bar.beats * 60 / bar.qpm`. `volume(level)` sets the output level from 0 to 1. `diagnostics()` reports synthesis, cache and active voices. Call `close()` after the release tails.
+
+For an unpitched timeline, `environmentRegions([{bar, start}, ...])` from `vapor-music/sound` accepts chronological measures in context seconds. It returns `{kind, start, end, pan, bar}`. Editions 16 onward expose the scheduled wind, brook, insects and surf, including the source-duration cap. Ambient editions 13–15 expose the actual shore swells and release; these use moving stereo pan (`pan: null`). A window beginning inside an archived scene may include `shoreStart`, the context time where its contiguous same-seed shore began. `instrument.environmentAt(context.currentTime)` returns each sounding source’s automated linear channel gain and stereo pan. The archived shore combines its body and foam branches by power. Silence returns an empty array.
 
 ## Add an instrument
 

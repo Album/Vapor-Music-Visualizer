@@ -1,5 +1,5 @@
 import {currentEdition} from './edition.mjs';
-import {validBend, checkEnvironment, checkGrain} from './texture-gestures.mjs';
+import {validBend, checkEnvironment, checkGrain, checkPhraseAutomation} from './texture-gestures.mjs';
 import {barQuarters, keyName, timbres} from './musicbox/forms.mjs';
 import {parts} from './musicbox/seats.mjs';
 
@@ -84,6 +84,7 @@ export function createBar({qpm = 96, meter = [4, 4], key = {pc: 0, minor: false}
   const performed = notes.map(({instrument: id, tone, ...n}) => {
     if (!validBend(n.bend, edition)) throw new RangeError('Invalid pitch bend curve');
     checkGrain(n.grain, edition);
+    checkPhraseAutomation(n, edition);
     integer(n.voice, 0, voices.length - 1, 'voice');
     integer(n.pitch, 0, 127, 'pitch');
     integer(n.velocity, 1, 127, 'velocity');

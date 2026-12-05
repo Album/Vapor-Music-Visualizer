@@ -20,6 +20,22 @@ import {
   weighted
 } from './forms.mjs';
 
+// TinyStories can rank familiar verbs. The score interprets each verb as an
+// operation on the same performed subject, or as a harmonic destination.
+const motifActions = {repeat: 'recall', move: 'displace', cut: 'fragment', climb: 'sequence', stretch: 'stretch'};
+const cadenceActions = {stay: 'linger', turn: 'interrupt', rest: 'resolve'};
+const heardHead = {
+  first: 'She played her little tune.',
+  recalled: 'They had heard the same tune again.',
+  varied: 'The tune had changed.',
+  silent: 'The tune had gone quiet.'
+};
+const heardEnding = {
+  open: 'It hung in the air.',
+  interrupted: 'The last time, it stopped short.',
+  resolved: 'The last tune came home.'
+};
+
 // A decision is an acoustic instruction in a closed grammar. The small story
 // model sees familiar English. Candidate scores are length-normalized conditional
 // log probabilities, lightly calibrated against each word's standalone frequency.
@@ -74,12 +90,45 @@ export function createConductor(model, tokens) {
     timingWords,
     rhythmWords,
     interplayWords,
-    developmentWords
+    developmentWords,
+    Object.keys(motifActions),
+    Object.keys(cadenceActions)
   ]) {
     const base = scores(options, feed(neutral, 0), neutral.length);
     options.forEach((w, i) => priors.set(w, base[i]));
   }
   let lastPrefix = [];
+  function phraseIntent(cue, alternatives) {
+    const heard = cue.motif;
+    const parts = [
+      heardHead[heard?.relation] ?? 'She started a new song.',
+      heardEnding[heard?.closure],
+      heard?.occupancy === 'crowded' ? 'Everyone played at once.' :
+        heard?.occupancy === 'sparse' ? 'There was room to answer.' : '',
+      cue.bridge ? 'She was about to leave.' : [
+        'Now she began another verse.', 'Her friend called back.',
+        'She tried a different way.', 'It was nearly the end of the verse.'
+      ][cue.phrase % 4]
+    ];
+    const prefix = [1, ...encode(parts.filter(Boolean).join(' '))];
+    feed(prefix, 0);
+    lastPrefix = []; // The two questions share this prefix; the next cue starts a new story.
+    function choose(actions, question, key) {
+      const options = Object.keys(actions), suffix = ids(question);
+      const values = scores(options, feed(suffix, prefix.length), prefix.length + suffix.length)
+        .map((logP, i) => logP - .75 * priors.get(options[i]));
+      const peak = Math.max(...values);
+      const weight = word => Math.exp((values[options.indexOf(word)] - peak) / .92);
+      const word = weighted(options, weight, randomFor(cue.seed, 'phrase intent', key));
+      if (alternatives) alternatives[key] = actions[weighted(options.filter(w => w !== word), weight,
+        randomFor(cue.seed, 'phrase alternative', key))];
+      return actions[word];
+    }
+    return {
+      technique: choose(motifActions, 'She took the little tune and decided to', 'technique'),
+      cadential: choose(cadenceActions, 'At the end, she wanted to', 'cadential')
+    };
+  }
   function conduct(cue, alternatives) {
     const random = randomFor(cue.seed, 'language');
     const feeling = {Still: 'soft and sleepy', Wandering: 'curious', Bright: 'happy and quick'}[cue.mood];
@@ -182,7 +231,8 @@ export function createConductor(model, tokens) {
         : {}),
       ...(cue.edition >= 15 ? {interplay: select(interplayWords, '. The two friends could', 'interplay')} : {}),
       ...(cue.edition >= 16 ? {writing: 'auto',
-        development: select(developmentWords, '. To tell the story again, they could', 'development')} : {})
+        development: select(developmentWords, '. To tell the story again, they could', 'development')} : {}),
+      ...(cue.edition >= 17 ? phraseIntent(cue, alternatives) : {})
     };
   }
   conduct.title = ({scene, feel, material, cards, seed}) => {

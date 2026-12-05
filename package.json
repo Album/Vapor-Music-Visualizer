@@ -1,6 +1,6 @@
 {
   "name": "vapor-music",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "A deterministic generative composer, MIDI writer and procedural Web Audio instrument.",
   "type": "module",
   "license": "MIT",
