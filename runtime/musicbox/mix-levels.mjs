@@ -8,7 +8,7 @@ const blockSeconds = 0.08;
 export {blockSeconds, ceilings, patchTrim, section};
 
 export function zoneBlock(n, age) {
-  let position = age * n.rate;
+  let position = age * n.rate + (n.sourceOffset ?? 0);
   if (n.loopEnd && position >= n.loopEnd)
     position = n.loopStart + (position - n.loopStart) % (n.loopEnd - n.loopStart);
   return Math.floor(position / blockSeconds);

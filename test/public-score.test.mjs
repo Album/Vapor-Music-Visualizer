@@ -42,9 +42,9 @@ test('changing guides and skipping into a new movement supports a self-contained
 });
 
 test('the shared instrument vocabulary covers all stock sounds, with unambiguous historical names', () => {
-  assert.equal(instruments.length,56);
-  assert.equal(new Set(instruments.map(p => p.id)).size,56);
-  assert.deepEqual(instruments.slice(53).map(p => p.id), ['acoustic-strum', 'electric-strum', 'glide-synth']);
+  assert.equal(instruments.length,60);
+  assert.equal(new Set(instruments.map(p => p.id)).size,60);
+  assert.deepEqual(instruments.slice(53, 56).map(p => p.id), ['acoustic-strum', 'electric-strum', 'glide-synth']);
   for (const p of instruments) assert.equal(instrument(p.id), instrument(p.tone));
   assert.equal(instrument('vocal-tract-choir').tone,33);
   assert.equal(instrument('drum-kit').program,undefined);

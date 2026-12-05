@@ -1,5 +1,6 @@
 import {randomFor} from './forms.mjs';
 import {strikeDrum} from './percussion.mjs';
+import {circuitDrum} from './circuit-drums.mjs';
 
 import {rate} from './modal.mjs';
 import {bowedString, isBowed} from './bowed.mjs';
@@ -293,7 +294,7 @@ export function resonator(
             : family === 'choir'
               ? choir(f, variant, gate, firm)
               : family === 'kit'
-                ? strikeDrum(pitch, firm, edge, variant)
+                ? (variant === 'circuit-kit' ? circuitDrum(pitch, firm, edge) : strikeDrum(pitch, firm, edge, variant))
                 : family === 'piano'
                   ? piano(f, firm, variant)
                   : family === 'rhodes'

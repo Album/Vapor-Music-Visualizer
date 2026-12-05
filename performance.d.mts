@@ -8,7 +8,8 @@ export type InstrumentId =
   | 'sine-sub' | 'rubber-bass' | 'pulse-lead' | 'sync-lead' | 'fm-keys' | 'drawbar-keys'
   | 'glass-pluck' | 'pwm-strings' | 'air-pad' | 'grain-cloud' | 'solo-voice' | 'vocal-chop'
   | 'poly-brass' | 'shoegaze-guitar' | 'pulse-pluck' | 'sine-pluck' | 'analog-drone'
-  | 'celestial-harp' | 'muted-synth-bass' | 'acoustic-strum' | 'electric-strum' | 'glide-synth';
+  | 'celestial-harp' | 'muted-synth-bass' | 'acoustic-strum' | 'electric-strum' | 'glide-synth'
+  | 'contour-bass' | 'chorus-poly' | 'fm-bell-keys' | 'circuit-kit';
 export interface Instrument {
   readonly tone: number;
   readonly id: InstrumentId;

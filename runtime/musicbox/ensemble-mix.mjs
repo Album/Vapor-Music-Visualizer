@@ -10,6 +10,8 @@ export function ensemblePatchGain(tone, edition = 9, pitch = 72) {
   const patch = typeof tone === 'number' ? timbres[tone] : tone;
   const id = patch?.id;
   if (edition >= 13 && patch?.family === 'bass' && patch.variant === 'pick') return .78;
+  if (edition >= 18 && id === 'chorus-poly') return .78;
+  if (edition >= 18 && id === 'fm-bell-keys') return .87;
   if (id === 'poly-brass') return .49;
   if (id === 'drawbar-keys') return .66;
   if (edition >= 10 && id === 'shoegaze-guitar') return .80;
@@ -68,7 +70,7 @@ export function createEnsembleLeveler(ctx) {
       profile.presence = presencePower(buffer.getChannelData(0), buffer.sampleRate);
     return profile;
   }
-  function note(n, source, peak, start, lift, end, keyOff = lift, edition = 9) {
+  function note(n, source, peak, start, lift, end, keyOff = lift, edition = 9, sourceOffset = 0) {
     const tone = timbres[n.tone], role = section(n, tone) ?? 'drums';
     // Separate the actual kit players. A loud cymbal must not turn down the
     // kick, and a heavy kick must not close a snare's independent release.
@@ -89,7 +91,7 @@ export function createEnsembleLeveler(ctx) {
     const entry = {seat, role, patch: n.voice === 6 ? -1 - n.pitch : n.tone,
       start, keyOff, lift, end, hold, presence: profile.presence,
       release: Math.max(.001, end - lift), rate: source.playbackRate.value,
-      ...(source.loop && {loopStart: source.loopStart, loopEnd: source.loopEnd}),
+      ...(source.loop && {loopStart: source.loopStart, loopEnd: source.loopEnd, sourceOffset}),
       amplitude: peak * trim * sends * amp, power: profile.power,
       pedal, swell: pedal ? pedal.rise(keyOff - start) : 0,
       lead: n.voice === 0 || n.voice === 1, brass: tone.id === 'poly-brass'};
