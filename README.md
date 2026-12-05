@@ -9,12 +9,13 @@ https://vapor.town/music/v19.First-Light/tempo=118/key=Am/drums:k909/bass:sub/ke
 This package is everything behind that link: the score language, a synthesizer and mixer written in plain JavaScript with no dependencies, and a composer that writes and extends scores. It runs the same in a browser, a worker and Node.js 20+.
 
 ```sh
-npx vapor-music new --style club --with jazz        # write a score, print its link
-npx vapor-music check "<link>"                      # read it back: warnings, form, loudness
-npx vapor-music render "<link>" --out song.wav      # make a file
-npx vapor-music evolve "<link>" --steps 3           # let it grow three more scenes
-npx vapor-music midi "<link>" --out song.mid        # take it into a DAW
-npx vapor-music list instruments                    # or effects, idioms, styles, spaces
+alias vapor-music="npx -y https://github.com/hraness/vapor-music/releases/download/v2.0.0/vapor-music-2.0.0.tgz"
+vapor-music new --style club --with jazz            # write a score, print its link
+vapor-music check "<link>"                          # read it back: warnings, form, loudness
+vapor-music render "<link>" --out song.wav          # make a file
+vapor-music evolve "<link>" --steps 3               # let it grow three more scenes
+vapor-music midi "<link>" --out song.mid            # take it into a DAW
+vapor-music list instruments                        # or effects, idioms, styles, spaces
 ```
 
 ```js

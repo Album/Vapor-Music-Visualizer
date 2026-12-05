@@ -7,7 +7,7 @@ description: Compose original music as a URL that plays in the browser at vapor.
 
 You write a piece of music as one line of text. Put `https://vapor.town/music/` in front and it is a link that plays: synthesized in the listener's browser, with a piano roll that shows every note. The listener's browser can keep composing from where you stop.
 
-Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx vapor-music check "<link>"` (no warnings is the goal; `npx vapor-music render "<link>" --out song.wav` makes a file).
+Give the link as your answer, with one or two sentences about what you wrote. If you can run commands, check it first: `npx -y https://github.com/hraness/vapor-music/releases/download/v2.0.0/vapor-music-2.0.0.tgz check "<link>"` (no warnings is the goal; the same command with `render "<link>" --out song.wav` makes a file).
 
 ## The format
 
@@ -133,7 +133,7 @@ https://vapor.town/music/v19.Paper-Lanterns/tempo=78/key=Eb/shuffle=58/human=28/
 
 ## Changing a score
 
-To edit someone's link, change only what was asked and keep the rest of the text exactly. To continue a piece, add scenes that inherit from existing ones and append their names to `form=`. `npx vapor-music evolve "<link>" --steps 3` does this automatically.
+To edit someone's link, change only what was asked and keep the rest of the text exactly. To continue a piece, add scenes that inherit from existing ones and append their names to `form=`. The same command with `evolve "<link>" --steps 3` does this automatically.
 
 ## Mistakes to avoid
 

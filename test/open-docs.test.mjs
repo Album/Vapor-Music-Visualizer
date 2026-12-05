@@ -56,3 +56,14 @@ test('the command line writes, checks and extends a score', () => {
   assert.ok(longer.length > link.length);
   assert.match(run('list', 'instruments'), /celestial/);
 });
+
+test('the documents install the version they describe', () => {
+  // npm may lag a release, so every command names the release it was written for.
+  const {version} = JSON.parse(read('package.json'));
+  for (const name of documents) {
+    const pinned = read(name).match(/releases\/download\/v[^/]+\/vapor-music-[^\s"`)]+\.tgz/g) ?? [];
+    for (const url of pinned) assert.equal(url, `releases/download/v${version}/vapor-music-${version}.tgz`, name);
+    assert.doesNotMatch(read(name), /npx vapor-music /, name + ' runs whatever npm has');
+  }
+  assert.match(read('skill/SKILL.md'), /releases\/download/);
+});
