@@ -1,0 +1,84 @@
+import type {Bar} from './performance.mjs';
+export * from './performance.mjs';
+
+export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15;
+export type Guide = 0|1|2|3|4;
+export type Mood = 'Still' | 'Wandering' | 'Bright';
+export type Tuning = 'auto' | 'open-b' | 'dadgad' | 'open-g';
+export interface Guides {
+  mood?: Mood; tuning?: Tuning; blend?: Guide | 'auto'; harmony?: Guide; density?: Guide; atmosphere?: Guide;
+}
+export interface Plan {
+  a: 'rise'|'fall'|'stay'|'skip'|'turn';
+  b: Plan['a'];
+  figure: 'sing'|'dance'|'wait'|'run';
+  answer: 'echo'|'weave'|'rest'|'hold';
+  color: 'home'|'garden'|'river'|'moon';
+  touch: 'pluck'|'mute'|'chime'|'snap'|'edge'|'bend'|'slide';
+  space: 'dry'|'room'|'echo'|'drive'|'bloom'|'flutter';
+  pickup: 'neck'|'bridge'|'pair';
+  bass: 'hold'|'repeat'|'walk'|'drive'|'bounce';
+  bow: 'breathe'|'swell'|'sing';
+  bassColor: 'ring'|'pick'|'damp';
+  vowel?: 'round'|'open'|'warm'|'clear'|'bright';
+  timing?: 'straight'|'gentle'|'loose';
+  rhythm?: 'step'|'skip'|'circle'|'float';
+  interplay?: 'hold'|'follow'|'turn'|'meet';
+}
+export interface Cue {
+  seed: number; mood: Mood; edition?: Edition; scene: string; section: string; process: string;
+  phrase: number; previous: Plan; bridge: boolean; [detail: string]: unknown;
+}
+export interface Entry extends Guides {plan?: Plan | null; skip?: boolean}
+export interface Take extends Guides {
+  seed: number; edition?: Edition; legacy?: boolean; variation?: number; titleSlot?: number;
+  entries?: Entry[]; origin?: unknown[] | null; birthPlan?: Plan;
+}
+export type Conductor = (cue: Cue) => Plan;
+export type Rule = (cue: Cue, plan: Plan, random: () => number) => Partial<Plan> | void;
+export interface ScoreOptions extends Guides {
+  seed: number; edition?: Edition; rule?: Rule; conductor?: Conductor;
+}
+export interface PhraseContext {
+  bars: Bar[]; previous: Bar[]; index: number; seed: number; random(): number;
+}
+export function createPhraseWriter(options: {
+  id: string; seed: number; write(context: PhraseContext): Bar[] | void;
+}): (bars: readonly Bar[]) => Bar[];
+export interface Composer {
+  cue(): Cue;
+  nextPair(changes?: Entry): [Bar, Bar];
+  take(): Take;
+}
+export class Score {
+  constructor(seed: number, mood?: Mood, edition?: Edition);
+  static fromAddress(take: Take): Score;
+  readonly seed: number;
+  readonly edition: Edition;
+  readonly mood: Mood;
+  readonly tuning: Tuning;
+  readonly serial: number;
+  cue(): Cue;
+  pair(plan?: Plan): [Bar, Bar];
+  playEntry(entry: Entry): [Bar, Bar];
+  requestMovement(): void;
+  setMood(mood: Mood): void;
+  setTuning(tuning: Tuning): void;
+  setBlend(blend: Guide | 'auto'): void;
+  setHarmony(guide: Guide): void;
+  setDensity(guide: Guide): void;
+  setAtmosphere(guide: Guide): void;
+  opening(): unknown[] | null;
+}
+export const currentEdition: 15;
+export function createScore(options: ScoreOptions): Composer;
+export function fallbackPlan(seed: number, edition?: Edition): Plan;
+export function addressOf(take: Take): Promise<string>;
+export function readAddress(path: string): Promise<Take>;
+export function replay(take: Take): Bar[];
+export function midiFile(bars: Bar[]): Uint8Array;
+export type ModelBytes = ArrayBuffer | ArrayBufferView;
+export type ModelSource = {model: ModelBytes; tokenizer: ModelBytes} | {
+  baseURL: string | {readonly href: string};
+};
+export function loadConductor(source: ModelSource): Promise<Conductor>;

@@ -1,0 +1,27 @@
+import {addressOf, createScore, loadConductor, readAddress, replay, midiFile,
+  type Bar, type Plan, type Rule} from 'vapor-music/score';
+import {createInstrument, createBar, definePatch, instrument, type PcmPatch, type SoundEngine} from 'vapor-music/sound';
+
+const rule: Rule = (_cue, plan, random): Partial<Plan> => ({answer: random() < .5 ? 'weave' : plan.answer});
+const score = createScore({seed:21, harmony:3, rule});
+const generated: Bar[] = score.nextPair({atmosphere:1});
+const bytes: Uint8Array = midiFile(generated);
+const saved: Bar[] = replay(await readAddress(await addressOf(score.take())));
+const model = await loadConductor({baseURL: new URL('https://example.com/models/')});
+const next = createScore({seed:21, conductor:model}).nextPair();
+const hand = createBar({qpm:96, notes:[{
+  voice:0, instrument:'celestial-harp', patch:'custom', pitch:60, at:0, length:1, velocity:66
+}]});
+const patch: PcmPatch = ({sampleRate, seconds}) => new Float32Array(Math.ceil(sampleRate * seconds));
+const bell = definePatch({id:'round-bell', name:'Round bell', range:[48,96],
+  controls:{brightness:{min:0, max:1, default:.4}}, midi:{instrument:'celesta',program:14}, render:patch});
+const custom = createBar({notes:[{voice:0, instrument:bell, controls:{brightness:.6},
+  pitch:72, velocity:60, at:0, length:1}]});
+const withCatalog = createInstrument(new OfflineAudioContext(2,44100,44100), {patches:[bell]});
+await withCatalog.prepare([custom]);
+withCatalog.close();
+const sound: SoundEngine = createInstrument(new OfflineAudioContext(2,44100,44100), {patches:{custom:patch}});
+await sound.prepare([hand]);
+sound.bar(hand,.1);
+sound.close();
+void [instrument('drum-kit'), bytes, saved, next];
