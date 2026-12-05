@@ -3,6 +3,7 @@ import {clamp, mod, pick, randomFor} from './forms.mjs';
 import {composeCounterpoint, counterpointSubject, inspectCounterpoint} from './counterpoint.mjs';
 import {writeInterlockingArps} from './interlocking-arps.mjs';
 import {orchestrateBallad} from './ballad-orchestration.mjs';
+import {exchangeClock, writeTheme, closeThematicPhrase, inventionSubject} from './thematic-phrases.mjs';
 
 import {writingWords} from './writing-words.mjs';
 const families = writingWords.slice(1);
@@ -92,7 +93,7 @@ function weight(family, blend, density, mood, atmosphere, language) {
 
 // Repeated A sections share their weighted draws. A B or C can choose a
 // different ensemble; a guide change changes the weights, never the seed.
-export function writingAt(design, letter, {blend, density, mood, atmosphere}, plan, language) {
+export function writingAt(design, letter, {blend, density, mood, atmosphere, edition}, plan, language) {
   if (atmosphere === 4) return 'drone';
   const chosen = plan?.writing;
   if (families.includes(chosen) && (atmosphere !== 3 || ['dialogue', 'nocturne', 'chorale'].includes(chosen)))
@@ -102,7 +103,9 @@ export function writingAt(design, letter, {blend, density, mood, atmosphere}, pl
   let best = Infinity,
     family;
   families.forEach((id, i) => {
-    const draw = ranks[i] / weight(id, b, density ?? 2, mood, atmosphere, language);
+    const gravity = edition >= 17 && atmosphere < 3 ?
+      (id==='phase' ? 4.6 : id==='nocturne' ? 4.2 : id==='counterpoint' ? .76 : 1) : 1;
+    const draw = ranks[i] / (gravity * weight(id, b, density ?? 2, mood, atmosphere, language));
     if (draw < best) {
       family = id;
       best = draw;
@@ -381,7 +384,7 @@ function ambientArpeggio(bar, m, harmony) {
   }
 }
 
-export function writeMovementEnsemble(bar, m, seed, harmony, plan) {
+export function writeMovementEnsemble(bar, m, seed, harmony, plan, thematic) {
   const family = bar.writing,
     ambient = bar.atmosphere === 3;
   bar.arrangement = names[family];
@@ -399,6 +402,10 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan) {
   const dev = plan.development ?? 'return';
   if (family === 'phase' || family === 'nocturne') {
     writeInterlockingArps(bar, m, seed, harmony);
+    if (thematic && !ambient) {
+      exchangeClock(bar,m,thematic);
+      writeTheme(bar,m,harmony,thematic);
+    }
     orchestrateBallad(bar, m, seed, harmony);
     if (
       !ambient &&
@@ -412,7 +419,7 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan) {
   else if (family === 'counterpoint') {
     airyBass(bar);
     const pair = composeCounterpoint({
-      subject: m.writing.subject,
+      subject: thematic ? inventionSubject(m,thematic) : m.writing.subject,
       key: bar.key,
       chord: chordNotes(bar, harmony),
       scale: harmony?.scale,
@@ -423,6 +430,10 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan) {
       previous: m.inventionPrevious,
       tones: m.writing.inventionTones
     });
+    if (thematic) for (const voice of [0,1]) {
+      const theme=pair.filter(n=>n.voice===voice && ['statement','fifth-answer','episode'].includes(n.counterpointGesture));
+      theme.forEach((n,index)=>{ n.motifRole=voice ? 'answer' : 'subject'; n.motifIndex=index; });
+    }
     for (const n of pair) bar.palette[n.voice] = n.tone;
     bar.notes.push(...pair);
     const clashes = bar.notes.filter(
@@ -433,6 +444,10 @@ export function writeMovementEnsemble(bar, m, seed, harmony, plan) {
     m.inventionPrevious = pair;
   }
   if (ambient) ambientArpeggio(bar, m, harmony);
+  if (thematic) {
+    if (ambient || family!=='phase' && family!=='nocturne') writeTheme(bar,m,harmony,thematic);
+    closeThematicPhrase(bar,m,harmony,thematic);
+  }
   if (!bar.notes.some((n) => n.voice === 7) && bar.pedals?.length) bar.pedals = [[0, 0]];
   bar.notes.sort((a, b) => a.at - b.at || a.voice - b.voice);
 }
