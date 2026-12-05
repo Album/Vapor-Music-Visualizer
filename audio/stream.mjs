@@ -8,17 +8,17 @@ import {createRenderer} from './mixer.mjs';
 //
 // Messages in:
 //   {type: 'load', id, text, from}    start rendering `text` from `from` seconds
-//   {type: 'extend', id, text}        the score grew: carry on into the new text, switching where the two part ways
+//   {type: 'extend', text, epoch}     the score grew: carry on into the new text, switching where the two part ways
 //   {type: 'clock', time}             where the listener is now (track seconds)
 //   {type: 'stop'}
 // Messages out (through `post(message, transfer)`):
 //   {type: 'chunk', id, at, left, right, levels}
-//   {type: 'end', id, at}             nothing more to render
+//   {type: 'end', id, at, epoch}      nothing more to render; `epoch` is that of the last extend, so a stale end can be told apart
 //   {type: 'error', id, message}
 
 export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm = 5, defer = fn => setTimeout(fn, 0)} = {}) {
   const cache = new Map();
-  let renderer = null, id = 0, heard = 0, at = 0, scheduled = false, ended = false, pending = null;
+  let renderer = null, id = 0, epoch = 0, heard = 0, at = 0, scheduled = false, ended = false, pending = null;
   // Where two performances of a growing score part ways: the start of the first scene that differs.
   const divergence = (before, after) => {
     for (let i = 0; i < before.sections.length; i++) {
@@ -59,7 +59,7 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
       // Stop exactly on the seam so the longer score takes over on the downbeat.
       const want = pending ? Math.min(Math.round(slice * rate), Math.max(1, Math.round((pending.seam - at) * rate))) : Math.round(slice * rate);
       const chunk = renderer.render(want);
-      if (!chunk) { ended = true; post({type: 'end', id, at}); return; }
+      if (!chunk) { ended = true; post({type: 'end', id, at, epoch}); return; }
       const [left, right] = chunk, seconds = left.length / rate;
       post({type: 'chunk', id, at, left, right, levels: renderer.levels()}, [left.buffer, right.buffer]);
       at += seconds;
@@ -71,7 +71,7 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
     handle(message) {
       try {
         if (message.type === 'load') {
-          id = message.id; heard = at = Math.max(0, message.from ?? 0); ended = false; pending = null;
+          id = message.id; epoch = 0; heard = at = Math.max(0, message.from ?? 0); ended = false; pending = null;
           renderer = at > 0 ? warmUp(message.text, at) : open(message.text, 0);
           at = renderer.position / rate;
           schedule();
@@ -79,7 +79,8 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
           if (!renderer) return;
           // A longer score is balanced as a whole, so its levels may differ a little from the shorter one's.
           // The change is made where the music itself changes: at the end of what was already written.
-          id = message.id; ended = false;
+          // The stream keeps its id, so slices already on their way are still played.
+          epoch = message.epoch ?? epoch + 1; ended = false;
           const seam = divergence(renderer.performance, perform(parseTrack(message.text)));
           if (at < seam - .05) pending = {text: message.text, seam};
           else swap(message.text);

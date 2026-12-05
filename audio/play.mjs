@@ -8,7 +8,7 @@
 const rate = 44100;
 
 export function createPlayback({worker, context = null, destination = null, onEnd = null, onError = null, onLevels = null} = {}) {
-  let ctx = context, out = null, id = 0, origin = 0, from = 0, endAt = Infinity, playing = false, loaded = false, frozen = 0;
+  let ctx = context, out = null, id = 0, epoch = 0, origin = 0, from = 0, endAt = Infinity, playing = false, loaded = false, frozen = 0;
   let sources = [], pending = [], timer = null, ended = false, levels = [];
   const ensure = () => {
     if (!ctx) ctx = new (globalThis.AudioContext ?? globalThis.webkitAudioContext)({latencyHint: 'playback'});
@@ -34,7 +34,7 @@ export function createPlayback({worker, context = null, destination = null, onEn
     if (data.type === 'chunk') {
       levels = data.levels; onLevels?.(levels, data.at);
       if (playing) place(data); else pending.push(data);
-    } else if (data.type === 'end') { endAt = data.at; }
+    } else if (data.type === 'end') { if ((data.epoch ?? 0) === epoch) endAt = data.at; }   // an end from before the score grew no longer holds
     else if (data.type === 'error') onError?.(new Error(data.message));
   };
   const tick = () => {
@@ -52,16 +52,16 @@ export function createPlayback({worker, context = null, destination = null, onEn
     /** Begin rendering `text` from `at` seconds. Sound starts on play(). */
     load(text, at = 0) {
       silence();
-      id++; from = frozen = Math.max(0, at); endAt = Infinity; ended = false; loaded = true;
+      id++; epoch = 0; from = frozen = Math.max(0, at); endAt = Infinity; ended = false; loaded = true;
       if (ctx) origin = ctx.currentTime + .06;
       worker.postMessage({type: 'load', id, text, from});
       if (playing) origin = ctx.currentTime + .12;
     },
     /** The score grew at its end. Keeps playing; the new scenes follow without a gap. */
     extend(text) {
-      // Everything already scheduled stays; slices of the old rendering still in flight are dropped by id.
-      id++; endAt = Infinity; ended = false;
-      worker.postMessage({type: 'extend', id, text});
+      // Everything already scheduled or on its way stays: the stream changes text where the two scores part ways.
+      epoch++; endAt = Infinity; ended = false;
+      worker.postMessage({type: 'extend', text, epoch});
     },
     async play() {
       ensure();
@@ -80,7 +80,7 @@ export function createPlayback({worker, context = null, destination = null, onEn
       // Scheduled audio is dropped and rendered again from here on resume, so a pause is exact.
       const text = this.text;
       silence(); clearInterval(timer); timer = null;
-      if (text) { id++; from = frozen; worker.postMessage({type: 'load', id, text, from}); }
+      if (text) { id++; epoch = 0; from = frozen; worker.postMessage({type: 'load', id, text, from}); }
     },
     seek(at) { const text = this.text; if (text) this.load(text, at); },
     volume(value) { ensure(); out.gain.value = value; },

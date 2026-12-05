@@ -70,10 +70,13 @@ test('the stream carries on into a grown score without a gap', () => {
   const drain = (limit = 1e9) => { let n = 0; while (queue.length && n++ < limit) queue.shift()(); };
   stream.handle({type: 'load', id: 1, text, from: 0});
   drain(100);
-  stream.handle({type: 'extend', id: 2, text: grown});
+  stream.handle({type: 'extend', text: grown, epoch: 1});
   drain();
   const chunks = out.filter(m => m.type === 'chunk');
   assert.equal(out.at(-1).type, 'end');
+  assert.equal(out.at(-1).epoch, 1, 'the end names the growth it follows');
+  // One stream, one id: a slice posted just before the score grew is still part of it.
+  assert.ok(chunks.every(m => m.id === 1), 'growing does not orphan slices already on their way');
   let at = 0;
   for (const c of chunks) { assert.ok(Math.abs(c.at - at) < 1e-6, 'chunks are contiguous'); at += c.left.length / 44100; }
   const length = perform(parseTrack(grown)).seconds;
