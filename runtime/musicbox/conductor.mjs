@@ -24,6 +24,12 @@ import {
 // operation on the same performed subject, or as a harmonic destination.
 const motifActions = {repeat: 'recall', move: 'displace', cut: 'fragment', climb: 'sequence', stretch: 'stretch'};
 const cadenceActions = {stay: 'linger', turn: 'interrupt', rest: 'resolve'};
+// Concrete descriptions also let the little language model hear the difference
+// between a played rhythm section and a repeating electronic figure.
+const popEnsemble = {
+  'city-pop': 'The low notes leaned ahead. She left room for the keys to answer.',
+  'electro-pop': 'A small bell and a short pulse took turns over the same steady beat.'
+};
 const heardHead = {
   first: 'She played her little tune.',
   recalled: 'They had heard the same tune again.',
@@ -123,6 +129,7 @@ export function createConductor(model, tokens) {
     const parts = [
       heardHead[heard?.relation] ?? 'She started a new song.',
       heardEnding[heard?.closure],
+      cue.edition >= 18 && popEnsemble[cue.character],
       heard?.occupancy === 'crowded' ? 'Everyone played at once.' :
         heard?.occupancy === 'sparse' ? 'There was room to answer.' : '',
       cue.bridge ? 'She was about to leave.' : [
@@ -177,7 +184,7 @@ export function createConductor(model, tokens) {
         chorale: ' Three long notes moved slowly beside each other.',
         counterpoint: ' One sang a little tune. Another began the same tune lower.',
         drone: ' A low sound rose very slowly.'
-      }[cue.character] ?? '') : '') +
+      }[cue.character] ?? (cue.edition >= 18 && popEnsemble[cue.character] ? ' ' + popEnsemble[cue.character] : '')) : '') +
       ({
         together: ' The two hands had met.',
         between: ' The hands had taken turns.',

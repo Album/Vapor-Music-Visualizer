@@ -1,5 +1,5 @@
 import {currentEdition} from '../edition.mjs';
-import {cadenceDirections, developmentWords, motifTechniques, writingWords} from './writing-words.mjs';
+import {cadenceDirections, developmentWords, motifTechniques, writingFor} from './writing-words.mjs';
 import {pickWindow} from './tuning.mjs';
 import {contentDigest} from '../content-bytes.mjs';
 import {openingGuides, openingHarmony} from './guide-preferences.mjs';
@@ -215,7 +215,7 @@ function scoreBytes({
       if (interplay < 0) fail();
       word((interplay * timingWords.length + timing) * rhythmWords.length + rhythm, 1);
       if (edition >= 16) {
-        const writing = writingWords.indexOf(plan.writing ?? 'auto');
+        const writing = writingFor(edition).indexOf(plan.writing ?? 'auto');
         const development = developmentWords.indexOf(plan.development ?? 'return');
         if (writing < 0 || development < 0) fail();
         word(writing * developmentWords.length + development, 1);
@@ -344,6 +344,7 @@ function readScore(data, expectedEdition) {
       plan.rhythm = rhythmWords[value % rhythmWords.length];
       if (edition >= 16) {
         const detail = word(1);
+        const writingWords = writingFor(edition);
         if (detail >= writingWords.length * developmentWords.length) fail();
         plan.writing = writingWords[Math.floor(detail / developmentWords.length)];
         plan.development = developmentWords[detail % developmentWords.length];

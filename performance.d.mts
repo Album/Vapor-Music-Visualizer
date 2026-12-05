@@ -73,7 +73,7 @@ export interface PerformanceNote extends PerformanceGestures {
   [gesture: string]: unknown;
 }
 export type Meter = [number, number];
-export type WritingFamily = 'phase' | 'nocturne' | 'breakbeat' | 'dialogue' | 'chorale' | 'counterpoint' | 'drone';
+export type WritingFamily = 'phase' | 'nocturne' | 'breakbeat' | 'dialogue' | 'chorale' | 'counterpoint' | 'drone' | 'city-pop' | 'electro-pop';
 export interface Key {pc: number; minor: boolean}
 export interface Bar {
   edition?: number;
