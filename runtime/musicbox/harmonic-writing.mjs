@@ -1,5 +1,6 @@
 import {keyName, mod, pick, randomFor} from './forms.mjs';
 import {closeHand, guideSonority} from './harmonic-guide.mjs';
+import {cadentialReading} from './thematic-phrases.mjs';
 
 const languages = ['Modal jazz', 'Romantic', 'Impressionist', 'Baroque'];
 const major = [0, 2, 4, 5, 7, 9, 11], minor = [0, 2, 3, 5, 7, 8, 10];
@@ -172,6 +173,8 @@ function writingHarmony(m, form, level, family) {
     return diatonic(m.key,step===1 ? 3 : 5,level>=3,'Harmonic answer',m.harmony.language);
 }
 function reading(m, form, level, family) {
+  const cadence = m.thematic && cadentialReading(m, form, level, family);
+  if (cadence) return cadence;
   const selected = family && writingHarmony(m,form,level,family);
   if (selected) return selected;
   const writer = writers[m.harmony.language];
@@ -213,6 +216,7 @@ export function harmonicAt(m, form, level, family) {
   const name = s.quality.endsWith('+6')
     ? s.quality : noteName(key, s.degree, s.root) + s.quality + slash;
   return {name, degree: s.degree, bass: base + bassOffset, chord, hand, tones, scale, suspension, level,
+    ...(s.finger !== undefined ? {cadenceFinger:base+s.finger} : {}),
     info: {language: level < 2 ? 'Tonal' : (s.language ?? harmony.language), function: s.role, color: s.color ?? s.role, bass: mod(base + bassOffset, 12)}};
 }
 export function inRange(classes, lo, hi) {

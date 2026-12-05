@@ -1,5 +1,7 @@
 import {writingDesign, writingAt, writingTempo, writeMovementEnsemble} from './movement-writing.mjs';
-import {developmentWords} from './writing-words.mjs';
+import {thematicDesign, beginThematicBar, rememberThematicBar, hearThematicPair} from './thematic-phrases.mjs';
+import {producePhrase} from './phrase-production.mjs';
+import {cadenceDirections, developmentWords, motifTechniques} from './writing-words.mjs';
 import {writeExpressiveGestures} from './expressive-gestures.mjs';
 import {arrangeSonicScenes} from './sonic-scenes.mjs';
 import {
@@ -125,6 +127,10 @@ export function fallbackPlan(seed, edition = 1) {
   }
   if (edition >= 15) plan.interplay = pick(interplayWords, r);
   if (edition >= 16) { plan.development = pick(developmentWords, r); plan.writing = 'auto'; }
+  if (edition >= 17) {
+    plan.technique = pick(motifTechniques, r);
+    plan.cadential = pick(cadenceDirections, r);
+  }
   return plan;
 }
 function harmonyRoot(m, form, pos, bridge, next, plan) {
@@ -300,6 +306,7 @@ function makeMovement(seed, index, history, old, mood, plan, edition) {
   }
   if (edition >= 15) movement.phrasing = phrasingDesign(seed, index, movement.pulseStyle);
   if (edition >= 16) movement.writing = writingDesign(seed, index);
+  if (edition >= 17) movement.thematic = thematicDesign(seed,movement);
   movement.design = designGround(seed, movement);
   if (edition >= 7) movement.harmony = harmonicDesign(seed, index, edition);
   const g = movement.design.ground;
@@ -519,6 +526,7 @@ export class Score {
       mood: this.mood,
       scene: ambient ? 'garden' : club || pulse ? 'music hall' : m?.dance.color || 'garden',
       previous: this.lastPlan,
+      ...(this.edition >= 17 && m?.motifFeedback ? {motif:m.motifFeedback} : {}),
       feedback: m?.feedback,
       section,
       process: ambient ? 'Afterglow' : club?.name ?? (m ? formAt(m, bar).process : 'Ground'),
@@ -551,6 +559,7 @@ export class Score {
       this.nextMovement = makeMovement(this.seed, m.index + 1, this.history, m, this.mood, plan, this.edition);
     }
     const bars = [this.bar(m, plan, bridge ? 1 : 0), this.bar(m, plan, bridge ? 2 : 0)];
+    if (this.edition >= 17) hearThematicPair(m,bars);
     this.lastPlan = plan;
     return bars;
   }
@@ -559,6 +568,7 @@ export class Score {
       {section, letter, local} = form,
       pos = m.bar % 4;
     const writing = m.writing && writingAt(m.writing, letter, this, plan, m.harmony.language);
+    const thematic = m.thematic && beginThematicBar(m,form,plan,this.atmosphere,writing);
     const character = writing || m.phrasing &&
       passageCharacter(m.phrasing, m.form, letter, this.blend, this.mood, this.atmosphere);
     const newInterplay = character && m.bar % 8 === 0 && (plan.interplay ?? 'hold') !== m.interplay;
@@ -905,6 +915,8 @@ export class Score {
       ...(this.edition >= 8 ? {harmonyLevel: this.harmony, density: this.density} : {}),
       ...(character ? {ballad: character === 'ballad' || writing === 'nocturne', interplay: m.interplay, newInterplay} : {}),
       ...(writing ? {writing, development: plan.development ?? 'return'} : {}),
+      ...(thematic ? {motif:{form:thematic.form,stage:bridge ? 'space' : thematic.stage,
+        technique:thematic.technique,cadential:thematic.cadential}} : {}),
       ...(m.harmony ? {
         edition: this.edition,
         harmony: harmony?.info ?? {
@@ -1008,17 +1020,22 @@ export class Score {
         bar.atmosphere = this.atmosphere;
         arrangeAtmosphere(bar, m, this.seed, harmony, chord, this.nextMovement, plan);
       }
-      if (writing) writeMovementEnsemble(bar, m, this.seed, harmony, plan);
+      if (writing) writeMovementEnsemble(bar, m, this.seed, harmony, plan, thematic);
       else if (this.edition >= 15) {
         writeInterlockingArps(bar, m, this.seed, harmony);
         orchestrateBallad(bar, m, this.seed, harmony);
         if (bar.atmosphere < 3 && !bar.bridge)
           bar.arrangement = bar.ballad ? 'Harp ballad' : 'Phasing arpeggios';
       }
-      if (this.edition >= 14 && writing !== 'counterpoint') phraseTreble(bar, m, this.seed, harmony);
+      const cadentialBreath = thematic?.cadencePlace === 7 && harmony?.cadenceFinger !== undefined;
+      if (this.edition >= 14 && writing !== 'counterpoint' && !cadentialBreath) phraseTreble(bar, m, this.seed, harmony);
       if (writing) {
-        writeExpressiveGestures(bar, m, this.seed, harmony, plan);
+        if (!cadentialBreath) writeExpressiveGestures(bar, m, this.seed, harmony, plan);
         arrangeSonicScenes(bar, m, this.seed);
+      }
+      if (thematic) {
+        producePhrase(bar,m);
+        rememberThematicBar(m,bar);
       }
       if (this.edition >= 15) m.heardHands = bar.atmosphere < 3 ? heardHands(bar) : undefined;
       // A silent seat keeps its last actual pitch. Bookmarks, the incoming

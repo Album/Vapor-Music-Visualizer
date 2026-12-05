@@ -17,6 +17,17 @@ export function checkGrain(grain, edition) {
     throw new RangeError('Invalid granular delay gesture');
 }
 
+export function checkPhraseAutomation(note, edition) {
+  if (note.bassBodyDb !== undefined && (edition < 17 || note.voice !== 3 || !within(note.bassBodyDb, -6, 0)))
+    throw new RangeError('Invalid bass body shelf');
+  const curve = note.bedEnvelope;
+  if (curve === undefined) return;
+  if (edition < 17 || !Array.isArray(curve) || !curve.length ||
+      !curve.every((p, i) => Array.isArray(p) && p.length === 2 && within(p[0], 0, note.length) &&
+        within(p[1], 0, 1) && (i === 0 || p[0] >= curve[i-1][0])))
+    throw new RangeError('Invalid foreground gain envelope');
+}
+
 export function checkEnvironment(event, edition, beats) {
   if (event === undefined) return;
   if (!(edition >= 16) || !event || !['wind', 'brook', 'insects', 'surf'].includes(event.kind) ||

@@ -1,10 +1,10 @@
 import {clamp, randomFor} from './forms.mjs';
+import {controlPair, fieldLevels, fieldRegion} from './environment-timeline.mjs';
 
 // The outdoor room in Tunebuild inspired the choice of wind, water and tiny
 // callers. These original seeded sources use no recordings or imported DSP.
 const rate = 16000, seconds = 2.7, tau = 2 * Math.PI;
-const levels = {wind: .12, brook: .15, insects: .13, surf: .074};
-export const environmentKinds = Object.keys(levels);
+export const environmentKinds = Object.keys(fieldLevels);
 
 function noise(seed) {
   let x = seed || 1;
@@ -81,32 +81,34 @@ export function createEnvironment(ctx, destination) {
     return buffers.get(key);
   }
   function play(event, bar, start, backing) {
-    if (!event || !environmentKinds.includes(event.kind) || !(event.level > 0)) return;
-    const sec = 60 / bar.qpm, when = start + event.at * sec;
-    const length = Math.min(2.35, event.length * sec);
-    if (!(length > .03) || when < reservedUntil - .001) return;
+    const region = fieldRegion(event, bar, start, reservedUntil);
+    if (!region) return;
+    const when = region.start, length = Math.min(2.35, event.length * (60 / bar.qpm));
     const source = ctx.createBufferSource(), shape = ctx.createGain();
     const stereo = ctx.createStereoPanner?.() ?? ctx.createGain();
     const r = randomFor(event.seed, 'field position');
     source.buffer = prepare(event);
     source.playbackRate.value = .96 + .08 * r();
-    if (stereo.pan) stereo.pan.value = clamp(event.pan, -.6, .6);
-    const peak = levels[event.kind] * clamp(event.level, 0, 1);
+    if (stereo.pan) stereo.pan.value = region.pan;
+    const peak = fieldLevels[event.kind] * clamp(event.level, 0, 1);
     const crest = event.kind === 'surf' ? .48 : event.kind === 'wind' ? .54 : .28;
     // A single tide rises and drains. The measured surrounding parts shade
     // each point smoothly, so even isolated surf has an absolute ceiling.
     shape.gain.value = 0;
     shape.gain.setValueAtTime(0, when);
     const steps = Math.max(8, Math.ceil(length / .11));
+    const points = [{at: when, gain: 0}];
     for (let i = 1; i <= steps; i++) {
       const f = i / steps, at = when + length * f;
       const arc = f <= crest ? Math.sin(.5 * Math.PI * f / crest) ** 2 :
         Math.cos(.5 * Math.PI * (f - crest) / (1 - crest)) ** 2;
       const depth = Math.max(.40, 1 / (1 + 10 * (backing?.(at) ?? 0)));
-      shape.gain.linearRampToValueAtTime(i === steps ? 0 : peak * arc * depth, at);
+      const gain = i === steps ? 0 : peak * arc * depth;
+      shape.gain.linearRampToValueAtTime(gain, at);
+      points.push({at, gain});
     }
     source.connect(shape).connect(stereo).connect(destination);
-    sources.set(source, [shape, stereo]);
+    sources.set(source, {kind: event.kind, points, pan: stereo.pan ? region.pan : 0});
     source.onended = () => {
       source.onended = null; source.disconnect(); shape.disconnect(); stereo.disconnect(); sources.delete(source);
     };
@@ -115,6 +117,16 @@ export function createEnvironment(ctx, destination) {
     reservedUntil = when + length;
   }
   return {prepare, play, get buffers() { return buffers.size; }, get voices() { return sources.size; },
+    readings(time) {
+      const result = [];
+      for (const {points, kind, pan} of sources.values()) {
+        const pair = controlPair(points, time);
+        if (!pair) continue;
+        const {a, b, f} = pair, gain = a.gain + f * (b.gain - a.gain);
+        if (gain > 0) result.push({kind, gain, pan});
+      }
+      return result;
+    },
     close() {
       for (const source of sources.keys()) { source.stop(); source.onended(); }
       buffers.clear();

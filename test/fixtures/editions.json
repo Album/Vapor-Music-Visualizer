@@ -142,5 +142,21 @@
     "events": 22,
     "eventDigest": "012f03d2438e4f65b1cd73e7fb9b88bb037e69508fd1e4abd4a399cc2344bfa8",
     "midiDigest": "6c87a59141e9b3e71204a3f1634c9bbb0258315b4e35cbc616e30e1c32e9d351"
+  },
+  {
+    "label": "Edition 16 invention",
+    "path": "/music/v16.EAEAAAAEBCsAAAAAAAAABAQrJAQr18Y1ABgBJAQr6oA3ABUDJAQrqOBvACsA.wp8XUsgVuZmV0g4WmsXvay9Hik6F0r01zM3A1J8ttoQ",
+    "bars": 8,
+    "events": 47,
+    "eventDigest": "709e55eaa4cb7154750742aa9fcb72fb499eab3c0d9d1f3f41b9db07bb3ef0fe",
+    "midiDigest": "87a144a3f6311658d9ccc976292fea1c1fd5584dccb39f44593e55c0b430d952"
+  },
+  {
+    "label": "Edition 16 breaks",
+    "path": "/music/v16.EAYAAAAEBSsAAAAAAAAABAUrJAUrEpFAAAQBJAUrXCk3ABIAJAUrqT1rAAUD.jeQjUBTxSd9dAuXILZv6XS8EQ10WcpK6C2tygItgzOE",
+    "bars": 8,
+    "events": 100,
+    "eventDigest": "d024b6dca98904682d96778fd4bbb8f6d3a9b412cf82ab749050ab947d7f922e",
+    "midiDigest": "64012d50b6cf51386fd7cf79ff5681f0176d717a7f4f458aefd60962cd12bab3"
   }
 ]

@@ -125,7 +125,7 @@ function giveSpace(bar, hands) {
     Math.min(4, Math.max(1, density - Number(hands.length > 8))));
   bar.notes = bar.notes.filter(n => {
     if (n.voice === 5) return !hands.length && !ballad;
-    if (n.arpHand || n.droneRole || n.voice === 3 || n.voice === 13) return true;
+    if (n.arpHand || n.droneRole || n.voice === 3 || n.voice === 13 || bar.edition >= 17 && n.motifRole) return true;
     if (n.voice === 6 && ballad) {
       // A few low heartbeats frame a phrase. Leave whole measures without
       // percussion; the two hands can carry the intervening subdivisions.

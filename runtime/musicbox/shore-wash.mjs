@@ -1,14 +1,6 @@
 // A scored Ambient passage opens one distant shore. Each swell has a low
 // approach, a brighter spilling crest, then a darker, longer return.
-const step = 0.18, release = 0.7, period = 9.8;
-const ease = x => 0.5 - 0.5 * Math.cos(Math.PI * Math.max(0, Math.min(1, x)));
-
-function random(seed) {
-  return () => {
-    seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
-    return seed / 4294967296;
-  };
-}
+import {shoreControls, shoreRandom, shoreRelease as release, shoreShape, controlPair} from './environment-timeline.mjs';
 
 function noise(ctx, seed) {
   // A common centre survives a mono fold. Independent decorrelated noise
@@ -16,7 +8,7 @@ function noise(ctx, seed) {
   const rate = Math.min(ctx.sampleRate, 22050), length = Math.round(4.713 * rate);
   const buffer = ctx.createBuffer(2, length, rate);
   const left = buffer.getChannelData(0), right = buffer.getChannelData(1);
-  const next = random(seed ^ 0xfd5245af);
+  const next = shoreRandom(seed ^ 0xfd5245af);
   let low = 0, sideLow = 0;
   for (let i = 0; i < length; i++) {
     const white = next() * 2 - 1, side = next() * 2 - 1;
@@ -29,21 +21,6 @@ function noise(ctx, seed) {
     right[i] = seam * (mid - width);
   }
   return buffer;
-}
-
-function swell(seed, index) {
-  const r = random(seed ^ Math.imul(index + 1, 0x9e3779b9));
-  return {
-    crest: index * period + 3.3 + 2.0 * (r() - 0.5),
-    approach: 2.2 + 0.9 * r(),
-    retreat: 4.7 + 1.8 * r(),
-    height: (0.67 + 0.39 * r()) * (0.91 + 0.09 * Math.sin(index * 1.27)),
-    pan: 0.56 * (r() - 0.5), frequency: 1270 + 670 * r()
-  };
-}
-
-function envelope(time, peak, rise, fall) {
-  return time < peak ? ease(1 - (peak - time) / rise) : ease(1 - (time - peak) / fall);
 }
 
 export function createShoreWash(ctx, destination) {
@@ -86,7 +63,7 @@ export function createShoreWash(ctx, destination) {
     }
     const body = band('bandpass', 300, 0.71, 0.1);
     const foam = band('bandpass', 1400, 1.07, 2.284);
-    const s = {seed, since: at, end: at, body, foam, sources, nodes, index: -1, lastBody: 0, lastFoam: 0};
+    const s = {seed, since: at, end: at, body, foam, sources, nodes, shape: shoreShape(seed), controls: [], lastBody: 0, lastFoam: 0};
     // Both branches share one stop time and retire together.
     sources[1].onended = () => dispose(s);
     scenes.add(s);
@@ -100,24 +77,15 @@ export function createShoreWash(ctx, destination) {
       band.level.gain.cancelScheduledValues(at + 0.000001);
       band.level.gain.setValueAtTime(level, at);
     }
+    // Retain the interpolation point preceding the current audio clock. When
+    // a neighboring bar extends this scene, replace its provisional release.
+    const past = s.controls.findLastIndex(point => point.at <= ctx.currentTime);
+    if (past > 0) s.controls.splice(0, past);
+    if (s.controls.at(-1)?.release) s.controls.pop();
+    if (!s.controls.length) s.controls.push({at, body: 0, foam: 0, bodyPan: 0, foamPan: 0});
     function control(t) {
-      const age = t - s.since, index = Math.floor(age / period);
-      if (s.index !== index) {
-        s.index = index;
-        // Neighboring crests can send their last undertow over the slot edge.
-        s.waves = [index - 1, index, index + 1].filter(i => i >= 0).map(i => swell(seed, i));
-      }
-      let body = 0, foam = 0, cutoff = 0, pan = 0;
-      for (const w of s.waves) {
-        const b = w.height * (envelope(age, w.crest, w.approach, w.retreat * 0.72) +
-          0.40 * envelope(age, w.crest + 2.3, 1.6, w.retreat * 0.65));
-        const f = w.height * (envelope(age, w.crest + 0.48, 0.88, w.retreat * 0.61) +
-          0.26 * envelope(age, w.crest + 2.08, 0.57, 1.46));
-        body += b;
-        foam += f;
-        cutoff += f * w.frequency;
-        pan += b * w.pan;
-      }
+      const age = t - s.since;
+      const {body, foam, cutoff, pan} = s.shape(age);
       const space = 1 - 0.28 * focus(t);
       s.lastBody = 0.10 * body * space;
       s.lastFoam = 0.042 * foam * space;
@@ -126,11 +94,13 @@ export function createShoreWash(ctx, destination) {
       s.body.filter.frequency.linearRampToValueAtTime(215 + 200 * body, t);
       s.foam.filter.frequency.linearRampToValueAtTime(820 + 0.57 * cutoff, t);
       s.body.pan?.pan.linearRampToValueAtTime(0.52 * pan, t);
-      s.foam.pan?.pan.linearRampToValueAtTime(pan + 0.13 * Math.sin(age * 0.47), t);
+      const foamPan = pan + 0.13 * Math.sin(age * 0.47);
+      s.foam.pan?.pan.linearRampToValueAtTime(foamPan, t);
+      s.controls.push({at: t, body: s.lastBody, foam: s.lastFoam,
+        bodyPan: s.body.pan ? 0.52 * pan : 0, foamPan: s.foam.pan ? foamPan : 0});
     }
-    const next = Math.floor((at - s.since) / step + 1e-7) + 1;
-    for (let t = s.since + next * step; t < end - 0.001; t += step) control(t);
-    control(end);
+    shoreControls(s.since, at, end, control);
+    s.controls.push({...s.controls.at(-1), at: end + release, body: 0, foam: 0, release: true});
     for (const band of [s.body, s.foam]) band.level.gain.linearRampToValueAtTime(0, end + release);
     for (const source of s.sources) source.stop(end + release + 0.005);
     s.end = end;
@@ -138,6 +108,19 @@ export function createShoreWash(ctx, destination) {
   return {
     bufferFor, schedule,
     count: () => scenes.size,
+    readings(time) {
+      const result = [];
+      for (const scene of scenes) {
+        const pair = controlPair(scene.controls, time);
+        if (!pair) continue;
+        const {a, b, f} = pair;
+        const value = key => a[key] + f * (b[key] - a[key]);
+        const body = value('body') ** 2, foam = value('foam') ** 2;
+        if (body + foam > 0) result.push({kind: 'shore', gain: Math.sqrt(body + foam),
+          pan: (value('bodyPan') * body + value('foamPan') * foam) / (body + foam)});
+      }
+      return result;
+    },
     retire() {
       prepared = undefined;
       for (const s of scenes) if (ctx.currentTime > s.end + release + 0.02) dispose(s);

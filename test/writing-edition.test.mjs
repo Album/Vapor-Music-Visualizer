@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {addressOf, createScore, inspectCounterpoint, midiFile, readAddress, replay} from 'vapor-music/score';
+import {addressOf, createScore as compose, inspectCounterpoint, midiFile, readAddress, replay} from 'vapor-music/score';
 
+const createScore = options => compose({...options,edition:16});
 const bars = (score, n) => Array.from({length: n / 2}, () => score.nextPair()).flat();
 const families = {counterpoint: 1, dialogue: 2, nocturne: 4, breakbeat: 6, phase: 8, chorale: 25};
 

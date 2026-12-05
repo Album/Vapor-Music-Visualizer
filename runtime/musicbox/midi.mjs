@@ -262,8 +262,10 @@ export function midiFile(bars) {
       if (bar.edition >= 13 && voice === 3) {
         // CC74 is the receiving synth's tone control. Centre it again when
         // the same channel returns to the electronic bass.
-        const brightness = bar.edition >= 15 && patch.id === 'muted-synth-bass' ? 39 :
+        const baseBrightness = bar.edition >= 15 && patch.id === 'muted-synth-bass' ? 39 :
           n.bassToneHz ? Math.round(37 + 14 * Math.log2(n.bassToneHz / 400)) : 64;
+        const brightness = bar.edition >= 17 && Number.isFinite(n.bassBodyDb)
+          ? Math.max(0, Math.round(baseBrightness + 2 * n.bassBodyDb)) : baseBrightness;
         if (brightness !== bassBrightness)
           event(voice + 1, on, 1.5, [176 + voices[voice].channel, 74, brightness]);
         bassBrightness = brightness;

@@ -86,5 +86,16 @@ test('verified caller-owned model bytes and a base-URL fetch make identical real
       const cue = createScore({seed:16}).cue();
       assert.deepEqual(hosted(cue),direct(cue));
       assert.deepEqual(fetched.sort(),['/weights/stories260K.bin','/weights/tok512.bin']);
+      let heardChanges = 0;
+      for (const seed of [1, 4, 5, 6]) {
+        const same = createScore({seed, edition: 17}).cue();
+        const repeated = direct({...same, motif: {stage: 'development', relation: 'recalled',
+          closure: 'open', occupancy: 'crowded'}});
+        const quiet = direct({...same, motif: {stage: 'space', relation: 'silent',
+          closure: 'resolved', occupancy: 'sparse'}});
+        if (repeated.technique !== quiet.technique || repeated.cadential !== quiet.cadential) heardChanges++;
+        assert.equal(repeated.figure, quiet.figure);
+      }
+      assert.ok(heardChanges >= 2, 'the performed context must affect fixed-seed model choices');
     } finally { await new Promise(resolve => server.close(resolve)); }
 });

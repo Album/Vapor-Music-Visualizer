@@ -1,6 +1,6 @@
 import {currentEdition} from './edition.mjs';
 import {instruments, voices} from './performance.mjs';
-import {validBend, checkEnvironment, checkGrain} from './texture-gestures.mjs';
+import {validBend, checkEnvironment, checkGrain, checkPhraseAutomation} from './texture-gestures.mjs';
 
 function whole(n, low, high) { return Number.isInteger(n) && n >= low && n <= high; }
 function finite(n, low, high) { return Number.isFinite(n) && n >= low && n <= high; }
@@ -30,6 +30,7 @@ function checkBar(bar, index) {
         !Number.isFinite(n.length) || n.length <= 0 || n.at + n.length > bar.beats + 1e-8) bad('performed note');
     if (bar.palette[n.voice] !== n.tone) bad('instrument assignment for voice ' + n.voice);
     checkGrain(n.grain, bar.edition);
+    checkPhraseAutomation(n, bar.edition ?? 1);
     if (!validBend(n.bend, bar.edition)) bad('pitch bend');
     if (n.taps !== undefined && (!Array.isArray(n.taps) || n.taps.some(t =>
       !Array.isArray(t) || (t.length !== 3 && t.length !== 4) || !t.every(Number.isFinite) ||
