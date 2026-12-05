@@ -7,8 +7,8 @@ const {chromium, webkit} = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-c
 
 async function measure([fallback, record]) {
   if (fallback) window.Worker = undefined;
-  const [{Score, createBar}, {createInstrument}, {timbres}] = await Promise.all(
-    ['/score.mjs','/sound.mjs','/runtime/musicbox/forms.mjs'].map(url => import(url)));
+  const [{Score, createBar, instruments}, {createInstrument}] = await Promise.all(
+    ['/score.mjs','/sound.mjs'].map(url => import(url)));
   const rate = 32000, start = .09, db = p => 10 * Math.log10(Math.max(1e-20,p));
   const hz = midi => 440 * 2 ** ((midi - 69) / 12);
   function stats([left,right], windows) {
@@ -68,14 +68,14 @@ async function measure([fallback, record]) {
       source.connect = (destination,...etc) => {
         if (!note && notes && index < notes.length && source.buffer?.numberOfChannels === 1) {
           note = notes[index++];
-          if (timbres[note.tone].id === muted) {
+          if (muted && (typeof muted === 'function' ? muted(note) : instruments[note.tone].id === muted)) {
             silent=ctx.createGain(); silent.gain.value=0; connect(silent);
           }
         }
         return silent ? silent.connect(destination,...etc) : connect(destination,...etc);
       };
       source.start = (when,...args) => {
-        if (note && timbres[note.tone].id === 'contour-bass') {
+        if (note && instruments[note.tone].id === 'contour-bass') {
           if (!buffers.has(source.buffer)) buffers.set(source.buffer,buffers.size);
           sources.push({bar:barIndex,pitch:note.pitch,at:note.at,when,offset:args[0] ?? 0,
             buffer:buffers.get(source.buffer),rate:source.playbackRate.value,loopEnd:source.loopEnd,loopStart:source.loopStart});
@@ -139,7 +139,7 @@ async function measure([fallback, record]) {
     const bars=generated.slice(Math.max(0,targetBar-2),targetBar+1), index=bars.findIndex(b=>b.number===targetBar-1);
     const b=bars[index], full=await render(bars), from=full.times[index], to=full.times[index+1], stems=[];
     for(const id of ids) {
-      const notes=b.notes.filter(n=>timbres[n.tone].id===id);
+      const notes=b.notes.filter(n=>instruments[n.tone].id===id);
       if(!notes.length) throw Error('Missing '+id+' at seed '+seed+' measure '+targetBar);
       const backing=await render(bars,id), stem=difference(full.ch,backing.ch), windows=[];
       for(const n of notes) {
@@ -187,7 +187,15 @@ async function measure([fallback, record]) {
   const expected=continuation.loopStart + (4*continuation.rate-continuation.loopStart)%
     (continuation.loopEnd-continuation.loopStart);
   ties.longLoopErrorFrames=(continuation.offset-expected)*rate;
-  return {colors,passages,ties,audio};
+  const dance=Score.fromAddress({seed:16,edition:18,harmony:3,blend:3,density:3,atmosphere:1});
+  const entrance=Array.from({length:10},()=>dance.pair()).flat().slice(13,19);
+  const bandMix=await render(entrance), noKick=await render(entrance,n=>n.voice===6 && n.pitch===36);
+  const kicks=difference(bandMix.ch,noKick.ch);
+  const drumHandover=entrance.slice(2).map((bar,index)=>{
+    const time=bandMix.times[index+2], note=bar.notes.find(n=>n.voice===6 && n.pitch===36 && n.at===0);
+    return {measure:bar.number+1,velocity:note.velocity,rmsDb:stats(kicks,[[time+.01,time+.13]]).rmsDb};
+  });
+  return {colors,passages,ties,drumHandover,audio};
 }
 
 function writeWave(file, clips) {
@@ -233,5 +241,9 @@ function writeWave(file, clips) {
     assert.ok(generated.pitch===generated.previousPitch && generated.previousBuffer===generated.buffer);
     assert.ok(generated.offset>.2 && generated.coldOffset===0 && Math.abs(longLoopErrorFrames)<1);
     for(const p of run.passages) assert.ok(p.lowSideMidDb < -13 && p.highSideMidDb>p.lowSideMidDb+4,'centered low octave');
+    const [pickup,first,second,full]=run.drumHandover;
+    assert.ok(first.rmsDb-pickup.rmsDb<6.2 && Math.abs(full.rmsDb-second.rmsDb)<2.5 &&
+      first.velocity<second.velocity && second.velocity<full.velocity,
+      'the entering kick softens the original 7.9 dB jump and recovers the full strength on the third downbeat');
   } finally {await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

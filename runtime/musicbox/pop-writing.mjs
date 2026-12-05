@@ -3,6 +3,42 @@ import {closeHand} from './harmonic-guide.mjs';
 import {formAt} from './ground.mjs';
 
 export const isPopWriting = family => family === 'city-pop' || family === 'electro-pop';
+// Two adjacent grooves can share the downbeat while using radically different
+// kick weights. Let the drummer hand over the pulse before the new band opens.
+export function easePopEntrance(bar, movement) {
+  const previous = movement.previousPulse;
+  if (bar.bridge || bar.atmosphere >= 3) {
+    movement.previousPulse = undefined;
+    return;
+  }
+  let kick = 0;
+  for (const n of bar.notes) if (n.voice === 6 && n.pitch === 36)
+    kick = Math.max(kick, (n.mix ?? 1) * (n.velocity / 100) ** 1.5);
+  let entry = previous?.entry;
+  if (previous?.family !== bar.writing) {
+    entry = undefined;
+    if (previous?.kick && kick && (isPopWriting(previous.family) || isPopWriting(bar.writing))) {
+      const gap = 20 * Math.log10(previous.kick / kick);
+      if (Math.abs(gap) > 4) entry = {bar: bar.number,
+        db: Math.sign(gap) * Math.min(gap > 0 ? 3 : 5, Math.abs(gap) - 2)};
+    }
+  }
+  if (entry && bar.number - entry.bar >= 2) entry = undefined;
+  if (entry) for (const n of bar.notes) {
+    const phase = (bar.number - entry.bar + n.at / bar.beats) / 2;
+    // A smooth two-measure fade keeps the first backbeat near its downbeat
+    // and meets the full groove with zero slope at the far end.
+    const ride = entry.db * (1 - phase * phase * (3 - 2 * phase));
+    if (n.voice === 6) {
+      // Velocity has a 1.5-power amplitude curve. The same light-to-firm
+      // strikes and their exact times go into MIDI and the local performance.
+      n.velocity = Math.max(1, Math.min(127, Math.round(n.velocity * 10 ** (ride / 30))));
+    } else if (ride < 0 && n.voice >= 7 && n.voice <= 10 && !n.motifRole && !n.arpHand && !n.ambientRole) {
+      n.mix = (n.mix ?? 1) * 10 ** (.65 * ride / 20);
+    }
+  }
+  movement.previousPulse = {family: bar.writing, kick, entry};
+}
 const kit = 6, keys = 7, bass = 3;
 const contourBass = 56, chorusPoly = 57, bellKeys = 58, circuitKit = 59;
 const grid = t => Math.round(t * 960) / 960;

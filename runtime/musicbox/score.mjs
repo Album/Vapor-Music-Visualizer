@@ -1,5 +1,5 @@
 import {writingDesign, writingAt, writingTempo, writeMovementEnsemble} from './movement-writing.mjs';
-import {isPopWriting} from './pop-writing.mjs';
+import {easePopEntrance, isPopWriting} from './pop-writing.mjs';
 import {thematicDesign, beginThematicBar, rememberThematicBar, hearThematicPair} from './thematic-phrases.mjs';
 import {producePhrase} from './phrase-production.mjs';
 import {cadenceDirections, developmentWords, motifTechniques} from './writing-words.mjs';
@@ -1037,6 +1037,7 @@ export class Score {
       }
       if (thematic) {
         producePhrase(bar,m);
+        if (this.edition >= 18) easePopEntrance(bar, m);
         rememberThematicBar(m,bar);
       }
       if (this.edition >= 15) m.heardHands = bar.atmosphere < 3 ? heardHands(bar) : undefined;

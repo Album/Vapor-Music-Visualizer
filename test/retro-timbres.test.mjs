@@ -1,9 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Score, createBar, createPerformance, definePatch, instrument, midiFile} from '../score.mjs';
+import {Score, addressOf, createBar, createPerformance, createScore, definePatch, instrument, midiFile,
+  readAddress, replay} from '../score.mjs';
 import {resonator, sampleRate} from '../runtime/musicbox/resonators.mjs';
 import {studioZone} from '../runtime/musicbox/studio-patches.mjs';
 import {timbres} from '../runtime/musicbox/forms.mjs';
+import {easePopEntrance} from '../runtime/musicbox/pop-writing.mjs';
 
 const hz = pitch => 440 * 2 ** ((pitch - 69) / 12);
 const source = (variant, pitch, firm = false, gate = 1.7) =>
@@ -134,4 +136,42 @@ test('a custom PCM program that borrows Contour bass attacks separately from the
   const bytes=events(midiFile([bar('contour-bass',false),bar(custom,true),bar('contour-bass',true)]));
   assert.deepEqual(bytes.filter(e=>e.status===195).map(e=>[e.tick,e.a]),[[0,38],[480,39],[960,38]]);
   assert.deepEqual(bytes.filter(e=>e.status===147).map(e=>e.tick),[0,480,960]);
+});
+
+test('a family handover eases the shared drum pulse and incoming support, preserving the theme, bass and a real rest', () => {
+  const drum=(velocity,mix,at=0)=>({voice:6,pitch:36,at,length:.2,velocity,mix});
+  const bar=(number,writing,notes)=>({number,writing,notes,beats:4,atmosphere:1});
+  const movement={};
+  const previous=bar(7,'city-pop',[drum(76,.84)]), lead={voice:1,at:0,pitch:61,velocity:69,mix:.79};
+  const bass={voice:3,at:0,pitch:40,velocity:71,mix:.83}, chord={voice:7,at:0,pitch:58,velocity:80,mix:1};
+  const material=[drum(114,1.35),drum(114,1.35,2),chord,lead,bass];
+  easePopEntrance(previous,movement);
+  const next=bar(8,'phase',structuredClone(material));
+  easePopEntrance(next,movement);
+  assert.ok(next.notes[0].velocity>70 && next.notes[0].velocity<next.notes[1].velocity);
+  assert.ok(next.notes[2].mix>.6 && next.notes[2].mix<1);
+  assert.deepEqual(next.notes.slice(-2),[lead,bass]);
+  const settled=bar(10,'phase',structuredClone(material));
+  easePopEntrance(settled,movement);
+  assert.deepEqual(settled.notes,material);
+  const rest=bar(11,'phase',[]);
+  easePopEntrance(rest,movement);
+  const afterRest=bar(12,'electro-pop',[drum(74,.84)]);
+  easePopEntrance(afterRest,movement);
+  assert.deepEqual(afterRest.notes,[drum(74,.84)]);
+});
+
+test('the scored drum handover replays from a signed piece and a new movement establishes its own levels',async()=>{
+  const s=createScore({edition:18,seed:16,blend:3,harmony:3,density:3,atmosphere:1});
+  const first=Array.from({length:10},()=>s.nextPair()).flat();
+  const downbeat=b=>b.notes.find(n=>n.voice===6 && n.pitch===36 && n.at===0);
+  assert.equal(first[15].writing,'electro-pop'); assert.equal(first[16].writing,'phase');
+  assert.ok(downbeat(first[16]).velocity+20 < downbeat(first[18]).velocity);
+  const encoded=await addressOf(s.take()), restored=replay(await readAddress(encoded));
+  assert.deepEqual(restored,first);
+  assert.deepEqual(midiFile(restored),midiFile(first));
+  s.nextPair({skip:true});
+  const origin=[...s.nextPair(), ...s.nextPair()];
+  assert.ok(s.take().origin);
+  assert.deepEqual(replay(await readAddress(await addressOf(s.take()))),origin);
 });
