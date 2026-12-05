@@ -1,6 +1,7 @@
 import {keyName, mod, pick, randomFor} from './forms.mjs';
 import {closeHand, guideSonority} from './harmonic-guide.mjs';
 import {cadentialReading} from './thematic-phrases.mjs';
+import {isPopWriting, popHarmony} from './pop-writing.mjs';
 
 const languages = ['Modal jazz', 'Romantic', 'Impressionist', 'Baroque'];
 const major = [0, 2, 4, 5, 7, 9, 11], minor = [0, 2, 3, 5, 7, 8, 10];
@@ -15,7 +16,8 @@ const qualities = {
   '9': [0, 4, 7, 14], m9: [0, 3, 7, 14], '6/9': [0, 4, 7, 9], 'm6/9': [0, 3, 7, 9],
   '7sus4': [0, 5, 7, 10], 'It+6': [0, 4, 10, 12],
   'Ger+6': [0, 4, 7, 10], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9],
-  add9: [0, 4, 7, 14], 'm(add9)': [0, 3, 7, 14], sus4: [0, 5, 7, 12]
+  add9: [0, 4, 7, 14], 'm(add9)': [0, 3, 7, 14], sus4: [0, 5, 7, 12],
+  maj9: [0, 4, 7, 11], '7♭9': [0, 4, 7, 10]
 };
 const modernRotation = ['Baroque', 'Modal jazz', 'Romantic', 'Impressionist',
   'Modal jazz', 'Romantic', 'Impressionist', 'Modal jazz'];
@@ -173,6 +175,9 @@ function writingHarmony(m, form, level, family) {
     return diatonic(m.key,step===1 ? 3 : 5,level>=3,'Harmonic answer',m.harmony.language);
 }
 function reading(m, form, level, family) {
+  if (isPopWriting(family)) return popHarmony(family, m.key, form.local, {
+    level, section: form.letter, variation: m.writing.pop.turn, cadence: m.sentence?.cadential
+  });
   const cadence = m.thematic && cadentialReading(m, form, level, family);
   if (cadence) return cadence;
   const selected = family && writingHarmony(m,form,level,family);
