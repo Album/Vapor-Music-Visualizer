@@ -3,8 +3,8 @@
 Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
 
 ```sh
-npm install vapor-music
-npx vapor-music midi --seed 21 --bars 16 --out music.mid
+npm install https://github.com/hraness/vapor-music/releases/download/v1.0.0/vapor-music-1.0.0.tgz
+npx vapor-music midi --seed 14 --bars 16 --out ballad.mid
 ```
 
 The CLI writes a 16-bar Standard MIDI File by default. To hear the included browser example, serve the package from an HTTP server and open `/examples/`.
