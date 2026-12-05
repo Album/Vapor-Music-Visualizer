@@ -307,6 +307,24 @@ These reshape the instrument itself: `lead:saw.cut900.res40.atk80`.
 | `fmx` | FM index 0–100 |
 | `vowel` | vowel or vowels to sing: a e i o u m, e.g. vowel=ai |
 
+Not every instrument has every control: a synth voice has a filter to open, a piano does not. The effects `lp`, `hp`, `cho` and `wow` work on anything, and the check names a word that does nothing where it is written.
+
+| instruments | the words that change them |
+|---|---|
+| `pulse` `stringpad` `drone` `pluck` | `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` `pw` |
+| `fretless` `sub` `b808` `reese` `acid` `moog` `saw` `square` `supersaw` `sync` `warm` `sweep` `stab` `blip` | `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` |
+| `sine` `tri` `chip` `shimmer` | `cut` `res` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` |
+| `accordion` `violin` `viola` `cello` `contrabass` `strings` `trem` `trumpet` `mutetrumpet` `trombone` `horn` `tuba` `brass` `flute` `clarinet` `oboe` `bassoon` `sax` `altosax` `panflute` `shakuhachi` `ocarina` `whistle` `harmonica` `choir` `oohs` `voice` `chop` `hum` `vocoder` `choirpad` | `atk` `dec` `sus` `rel` `det` `uni` `nz` `vib` `bright` `vowel` |
+| `organ` `church` | `atk` `dec` `sus` `rel` `det` `uni` `nz` `vib` `vowel` |
+| `wurli` `fmbass` `fmlead` `glass` `bell` | `atk` `dec` `sus` `rel` `fmx` |
+| `clav` `harpsi` `nylon` `steel` `clean` `jazzgtr` `crunch` `shoegaze` `harp` `koto` `sitar` `banjo` `pizz` `ubass` `fingerbass` `pickbass` `slap` | `cut` `dec` `rel` `bright` |
+| `piano` `upright` | `rel` `det` `bright` |
+| `celesta` `toypiano` `vibes` `marimba` `xylo` `glock` `kalimba` `musicbox` `bells` `steelpan` `bowls` `gamelan` | `atk` `rel` `bright` |
+| `muted` | `cut` `dec` `bright` |
+| `epiano` `dx` `pluckbass` `contour` `glide` `airpad` `poly` `sinepluck` `pulsepluck` `glasspluck` | `atk` `rel` `port` |
+| `celestial` | `atk` `rel` |
+| `kit` `brushes` `k808` `k909` `k80s` `klofi` `perc` `surf` `rain` `wind` `brook` `birds` `insects` `fire` `vinyl` `hiss` | none |
+
 ## Performance on a part
 
 | word | what it sets |
@@ -444,6 +462,10 @@ A named figure that follows the chords. Each adapts to what the part reads (chor
 | `~phase7` | `V1352461135246113,5246113524611352,4611352461135246,1135246113524611` |
 | `~pedal` | `K1` `R1` |
 | `~drone` | `K1+5` `R1+5` `Vx` |
+
+## Limits
+
+A score plays for at most 30 minutes and 120,000 notes, a form names at most 1,000 scenes, and one note is held for at most 96 seconds. Past a limit the piece is cut there and the check says so.
 
 ## Scales
 

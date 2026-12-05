@@ -7,6 +7,7 @@ import * as piano from './engines/piano.mjs';
 import * as house from './engines/house.mjs';
 import * as drums from './engines/drums.mjs';
 import * as field from './engines/field.mjs';
+import {table} from '../track/table.mjs';
 
 // One sound for every instrument in track/catalog.mjs, under the same id. A
 // patch names an engine and gives it numbers; `fx` is a default effect chain
@@ -16,7 +17,7 @@ export const engines = {va, fm, modal, string, wave, piano, house, drums, field}
 
 const env = (a, d, s, r) => ({a, d, s, r});
 
-export const patches = Object.freeze({
+export const patches = table({
   // ---------------------------------------------------------------- keys
   piano: {engine: 'piano', fx: 'rev14'},
   upright: {engine: 'piano', felt: .75, sustain: .65, detune: 1.7, thump: .9, hammer: .7, fx: 'rev10.wow12'},
@@ -207,30 +208,64 @@ export const patches = Object.freeze({
 
 // Sound-design words a score may put on a part to reshape its instrument:
 // `lead:saw.cut800.res40.atk200`. Each maps onto whichever field the engine has.
-export const shapers = Object.freeze({
-  cut: {about: 'filter cutoff in Hz', apply: (p, v) => { if ('cutoff' in p || p.engine === 'va') p.cutoff = v; else p.tone = v; }},
-  res: {about: 'filter resonance 0–100', apply: (p, v) => { p.res = v / 100; }},
-  env: {about: 'filter envelope depth 0–100', apply: (p, v) => { p.env = v / 25; }},
-  atk: {about: 'attack in ms', apply: (p, v) => setEnv(p, 'a', v / 1000)},
-  dec: {about: 'decay in ms', apply: (p, v) => { setEnv(p, 'd', v / 1000); if (p.engine === 'string' || p.engine === 'modal') p.decay = v / 1000; }},
-  sus: {about: 'sustain level 0–100', apply: (p, v) => setEnv(p, 's', v / 100)},
-  rel: {about: 'release in ms', apply: (p, v) => { setEnv(p, 'r', v / 1000); p.damp = v / 1000; }},
-  det: {about: 'detune between voices in cents', apply: (p, v) => { p.detune = v; }},
-  uni: {about: 'stacked voices 1–9', apply: (p, v) => { p.unison = v; p.voices = v; }},
-  sub: {about: 'sub-octave sine 0–100', apply: (p, v) => { p.sub = v / 100; }},
-  nz: {about: 'noise or breath 0–100', apply: (p, v) => { p.noise = v / 200; p.breath = v / 300; }},
-  vib: {about: 'vibrato depth in cents', apply: (p, v) => { p.vib = v; }},
-  port: {about: 'glide time in ms', apply: (p, v) => { p.glide = v / 1000; }},
-  pw: {about: 'pulse-width movement 0–100', apply: (p, v) => { p.pwm = v / 100; }},
-  bright: {about: 'pick or hammer brightness 0–100', apply: (p, v) => { p.bright = p.engine === 'wave' ? 12 - v * .12 : v / 100; p.hammer = v / 50; p.hard = v / 100; }},
-  fmx: {about: 'FM index 0–100', apply: (p, v) => { if (p.pairs) p.pairs = p.pairs.map((pair, i) => i ? pair : {...pair, index: v / 20}); }},
-  vowel: {about: 'vowel or vowels to sing: a e i o u m, e.g. vowel=ai', word: true,
+// `probe` is two values far apart, used to find out whether a word changes a given instrument at all.
+const bound = (v, low, high) => Math.min(high, Math.max(low, v));
+export const shapers = table({
+  cut: {about: 'filter cutoff in Hz', probe: [300, 6000], apply: (p, v) => { v = bound(v, 20, 20000); if ('cutoff' in p || p.engine === 'va') p.cutoff = v; else p.tone = v; }},
+  res: {about: 'filter resonance 0–100', probe: [5, 85], apply: (p, v) => { p.res = bound(v, 0, 100) / 100; }},
+  env: {about: 'filter envelope depth 0–100', probe: [0, 90], apply: (p, v) => { if (p.engine === 'va') p.env = bound(v, -100, 100) / 25; }},
+  atk: {about: 'attack in ms', probe: [1, 400], apply: (p, v) => setEnv(p, 'a', bound(v, 0, 10000) / 1000)},
+  dec: {about: 'decay in ms', probe: [40, 2500], given: {sustain: 30, attack: 5}, apply: (p, v) => { v = bound(v, 1, 30000) / 1000; setEnv(p, 'd', v); if (p.engine === 'string' || p.engine === 'modal') p.decay = v; }},
+  sus: {about: 'sustain level 0–100', probe: [10, 100], given: {attack: 5}, apply: (p, v) => setEnv(p, 's', bound(v, 0, 100) / 100)},
+  rel: {about: 'release in ms', probe: [20, 1500], apply: (p, v) => { v = bound(v, 1, 20000) / 1000; setEnv(p, 'r', v); p.damp = v; }},
+  det: {about: 'detune between voices in cents', probe: [0, 40], given: {unison: 3, voices: 3}, apply: (p, v) => { p.detune = bound(v, 0, 1200); }},
+  uni: {about: 'stacked voices 1–9', probe: [1, 5], apply: (p, v) => { p.unison = bound(v, 1, 9); p.voices = bound(v, 1, 9); }},
+  sub: {about: 'sub-octave sine 0–100', probe: [0, 90], apply: (p, v) => { p.sub = bound(v, 0, 100) / 100; }},
+  nz: {about: 'noise or breath 0–100', probe: [0, 90], apply: (p, v) => { v = bound(v, 0, 100); p.noise = v / 200; p.breath = v / 300; }},
+  vib: {about: 'vibrato depth in cents', probe: [0, 60], apply: (p, v) => { p.vib = bound(v, 0, 200); }},
+  port: {about: 'glide time in ms', probe: [0, 300], apply: (p, v) => { p.glide = bound(v, 0, 4000) / 1000; }},
+  pw: {about: 'pulse-width movement 0–100', probe: [0, 90], apply: (p, v) => { p.pwm = bound(v, 0, 100) / 100; }},
+  bright: {about: 'pick or hammer brightness 0–100', probe: [10, 90], apply: (p, v) => { v = bound(v, 0, 100); p.bright = p.engine === 'wave' ? 12 - v * .12 : v / 100; p.hammer = v / 50; p.hard = v / 100; }},
+  fmx: {about: 'FM index 0–100', probe: [5, 90], apply: (p, v) => { if (p.pairs) p.pairs = p.pairs.map((pair, i) => i ? pair : {...pair, index: bound(v, 0, 100) / 20}); }},
+  vowel: {about: 'vowel or vowels to sing: a e i o u m, e.g. vowel=ai', word: true, probe: ['a', 'i'],
     apply: (p, v) => { const list = String(v).split('').filter(c => 'aeioum'.includes(c)); if (list.length && p.engine === 'wave') p.vowels = list; }}
 });
+// The amplitude envelope lives under a different name in each engine; a patch that leaves it to the engine's default gets a copy to change.
 function setEnv(p, stage, value) {
-  for (const name of ['aenv', 'env']) if (p[name] && typeof p[name] === 'object') p[name] = {...p[name], [stage]: value};
-  if (p.pairs && stage !== 'a') p.pairs = p.pairs.map(pair => ({...pair, env: {...pair.env, [stage]: value}}));
-  if (stage === 'a' && p.engine === 'modal') p.attack = value;
+  if (p.engine === 'va') p.aenv = {...(p.aenv ?? va.defaults.aenv), [stage]: value};
+  else if (p.engine === 'wave') p.env = {...(p.env ?? wave.defaults.env), [stage]: value};
+  if (p.pairs) p.pairs = p.pairs.map(pair => ({...pair, env: {...pair.env, [stage]: value}}));
+  if (stage === 'a' && (p.engine === 'modal' || p.engine === 'house')) p.attack = value;
+  if (stage === 'r' && p.engine === 'house') p.release = value;
+}
+
+const heard = new Map();
+/**
+ * Whether a sound-design word changes this instrument at all. Not every engine has every control
+ * (a sampled-style voice has no filter to open), so the answer is found by listening: the same note
+ * is rendered with the word at two far-apart values and the two are compared.
+ */
+export function shaperChanges(inst, word) {
+  const base = patches[inst], shaper = shapers[word];
+  if (!base || !shaper) return false;
+  const key = inst + '|' + word;
+  if (!heard.has(key)) {
+    const kit = base.engine === 'drums';
+    const [a, b] = shaper.probe.map(value => {
+      // `given` is what else the part would have written for the word to matter: voices to detune, a sustain to decay towards, an attack short enough to reach it.
+      const {sustain, attack, ...given} = shaper.given ?? {}, patch = {...base, ...given};
+      if (attack !== undefined) shapers.atk.apply(patch, attack);
+      if (sustain !== undefined) shapers.sus.apply(patch, sustain);
+      shaper.apply(patch, value);
+      const note = kit ? {pitch: 38, hz: 147, vel: .8, dur: .3, lane: 's', seed: 1009} : {pitch: 57, hz: 220, vel: .8, dur: .6, glideFrom: 50, seed: 1009};
+      const out = renderNote(patch, note, 11025);
+      return Array.isArray(out) ? out[0] : out;
+    });
+    let differs = a.length !== b.length;
+    for (let i = 0; i < a.length && !differs; i++) if (Math.abs(a[i] - b[i]) > 1e-5) differs = true;
+    heard.set(key, differs);
+  }
+  return heard.get(key);
 }
 
 /** The patch for an instrument with a part's sound-design words applied. */

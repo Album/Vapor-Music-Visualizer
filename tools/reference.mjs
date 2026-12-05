@@ -3,7 +3,8 @@
 //   node tools/reference.mjs --check  exit 1 if the file is out of date
 import {readFileSync, writeFileSync} from 'node:fs';
 import {instruments, families, lanes, kitIdioms, clipIdioms, transitionWords, performWords, theory} from '../track/index.mjs';
-import {insertOrder, spaces, shapers} from '../audio/index.mjs';
+import {insertOrder, spaces, shapers, shaperChanges} from '../audio/index.mjs';
+import {limits} from '../track/perform.mjs';
 import {styles} from '../compose/index.mjs';
 
 const familyAbout = {
@@ -37,6 +38,16 @@ out.push('## Effects on a part', '', 'Written after the instrument: `keys:epiano
 table(['word', 'value', 'what it does'], insertOrder.map(e => ['`' + e.name + '`', e.args, e.about]));
 out.push('## Sound design on a part', '', 'These reshape the instrument itself: `lead:saw.cut900.res40.atk80`.', '');
 table(['word', 'what it sets'], Object.entries(shapers).map(([name, s]) => ['`' + name + '`', s.about]));
+{
+  // Found by listening: each word is tried on each instrument, and the ones that change its sound are listed.
+  const groups = new Map();
+  for (const i of instruments) {
+    const words = Object.keys(shapers).filter(word => shaperChanges(i.id, word)).map(w => '`' + w + '`').join(' ') || 'none';
+    groups.set(words, [...(groups.get(words) ?? []), '`' + i.id + '`']);
+  }
+  out.push('Not every instrument has every control: a synth voice has a filter to open, a piano does not. The effects `lp`, `hp`, `cho` and `wow` work on anything, and the check names a word that does nothing where it is written.', '');
+  table(['instruments', 'the words that change them'], [...groups].sort((a, b) => b[0].length - a[0].length).map(([words, list]) => [list.join(' '), words]));
+}
 out.push('## Performance on a part', '');
 table(['word', 'what it sets'], Object.entries(performWords).map(([name, about]) => ['`' + name + '`', about]));
 out.push('## Spaces', '', '`space=hall` sets the room every part sends to with `rev`. Adjust it: `space=hall.decay40.damp60` (`size` 0–120, `decay` tenths of a second, `damp` 0–98, `pre` ms, `mod` 0–100, `shim` 0–100 octave shimmer, `lo` Hz).', '');
@@ -47,6 +58,7 @@ out.push('## Drum idioms', '', '`drums:~house` writes a whole kit pattern. Add o
 table(['idiom', 'lanes'], Object.entries(kitIdioms).map(([name, l]) => ['`~' + name + '`', Object.entries(l).map(([id, steps]) => '`' + id + ':' + steps + '`').join(' ')]));
 out.push('## Part idioms', '', 'A named figure that follows the chords. Each adapts to what the part reads (chord notes, root degrees or key degrees).', '');
 table(['idiom', 'written out'], Object.entries(clipIdioms).map(([name, frames]) => ['`~' + name + '`', Object.entries(frames).map(([frame, clip]) => '`' + frame + clip + '`').join(' ')]));
+out.push('## Limits', '', `A score plays for at most ${limits.seconds / 60} minutes and ${limits.notes.toLocaleString('en')} notes, a form names at most ${limits.scenes.toLocaleString('en')} scenes, and one note is held for at most ${limits.held} seconds. Past a limit the piece is cut there and the check says so.`, '');
 out.push('## Scales', '', '`key=D.dor`. A bare letter is major, `m` is minor: `key=F`, `key=Cm`.', '', Object.keys(theory.scales).map(s => '`' + s + '`').join(' '), '');
 out.push('## Styles the composer knows', '', '`vapor-music new --style club --with jazz` crosses two.', '');
 table(['style', 'what it is'], Object.entries(styles).map(([id, s]) => ['`' + id + '`', s.about]));
@@ -57,7 +69,7 @@ palette.push('**Instruments** (family: ids)', '');
 for (const family of families) palette.push('- ' + family + ': ' + instruments.filter(i => i.family === family).map(i => '`' + i.id + '`').join(' '));
 palette.push('', '**Effects on a part** (number after the word): ' + insertOrder.map(e => '`' + e.name + '`').join(' ')
   + '. The common ones: `lp`/`hp` filter Hz, `drive`, `crush`, `cho` chorus, `pha` phaser, `trem`, `duck` (pump with the kick), `pan` -100..100, `vol` dB, and the sends `rev` (room), `dly` (echo), `grain` (cloud).');
-palette.push('', '**Sound design**: ' + Object.keys(shapers).map(n => '`' + n + '`').join(' ') + '. **Playing**: ' + Object.keys(performWords).map(n => '`' + n + '`').join(' ') + ' (`oct1` up an octave, `vo=` ' + theory.voicingStyles.join(' ') + ').');
+palette.push('', '**Sound design** (synth leads, basses, pads and plucks have all of these; other instruments fewer, and the check says which): ' + Object.keys(shapers).map(n => '`' + n + '`').join(' ') + '. **Playing**: ' + Object.keys(performWords).map(n => '`' + n + '`').join(' ') + ' (`oct1` up an octave, `vo=` ' + theory.voicingStyles.join(' ') + ').');
 palette.push('', '**Rooms** (`space=`): ' + Object.entries(spaces).map(([n, sp]) => '`' + n + '` ' + sp.about.split(';')[0]).join('; ') + '.');
 palette.push('', '**Scene endings** (`into:`): ' + Object.entries(transitionWords).map(([n, about]) => '`' + n + '` ' + about.split(';')[0]).join('; ') + '.');
 palette.push('', '**Drum lanes**: ' + Object.entries(lanes).filter(([id]) => !['rise', 'fall', 'imp', 'rev', 'nz'].includes(id)).map(([id, l]) => '`' + id + '` ' + l.name.toLowerCase()).join(', ') + '.');

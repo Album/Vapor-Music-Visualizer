@@ -105,9 +105,10 @@ node tools/audit.mjs pad                                 # one note of every ins
 ```js
 import {createPlayback} from 'vapor-music/play';
 
-const worker = new Worker(new URL('vapor-music/worker', import.meta.url), {type: 'module'});
+// The worker is one module file, audio/worker.mjs. Give Worker its address the way your setup resolves packages:
+// import.meta.resolve with an import map or no bundler; with Vite, `import Engine from 'vapor-music/worker?worker'`.
+const worker = new Worker(import.meta.resolve('vapor-music/worker'), {type: 'module'});
 const playback = createPlayback({worker});
-playback.text = text;
 playback.load(text);
 await playback.play();          // from a click
 playback.time;                  // seconds, for drawing

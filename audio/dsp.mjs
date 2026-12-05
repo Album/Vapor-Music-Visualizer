@@ -140,9 +140,10 @@ export function delayLine(maxSamples) {
   let write = 0;
   return {
     write(x) { data[write] = x; write = (write + 1) & mask; },
+    /** The signal `delay` samples ago; a fractional delay reads between the two samples either side of it. */
     read(delay) {
       const position = write - 1 - delay, i = Math.floor(position), f = position - i;
-      return data[i & mask] * (1 - f) + data[(i - 1) & mask] * f;
+      return data[i & mask] * (1 - f) + data[(i + 1) & mask] * f;
     },
     tap(delay) { return data[(write - 1 - delay) & mask]; },
     clear() { data.fill(0); }

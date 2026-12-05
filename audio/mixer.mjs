@@ -52,6 +52,38 @@ function noteLoudness(out, rate, seconds = .4) {
   return 10 * Math.log10(best);
 }
 
+// The engines whose notes ring for as long as the instrument does when the score leaves them to.
+const ringing = new Set(['modal', 'string', 'piano', 'house']);
+
+/**
+ * A cache of synthesized notes that forgets the ones used longest ago once it holds `megabytes` of sound.
+ * Shared between renderers (pass it as `cache`) so that a note is synthesized once however often a score changes.
+ */
+export function noteCache(megabytes = 192) {
+  const notes = new Map(), limit = megabytes * 1048576;
+  let bytes = 0;
+  const size = pcm => pcm.L.byteLength + (pcm.R?.byteLength ?? 0);
+  return {
+    get(key) {
+      const pcm = notes.get(key);
+      if (pcm) { notes.delete(key); notes.set(key, pcm); }       // most recently used last
+      return pcm;
+    },
+    set(key, pcm) {
+      if (notes.has(key)) bytes -= size(notes.get(key));
+      notes.set(key, pcm); bytes += size(pcm);
+      for (const [oldest, old] of notes) {
+        if (bytes <= limit || oldest === key) break;
+        notes.delete(oldest); bytes -= size(old);
+      }
+    },
+    values: () => notes.values(),
+    clear() { notes.clear(); bytes = 0; },
+    get size() { return notes.size; },
+    get bytes() { return bytes; }
+  };
+}
+
 /**
  * A renderer for one performance.
  *   rate    sample rate (44100)
@@ -78,7 +110,8 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
 
   // ---- notes
   function noteKey(patch, e, rr) {
-    const vel = Math.max(1, Math.round(e.vel * 12)), dur = e.ring ? 0 : Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+    // A note left to ring is the same sound whatever its written length, on the engines that ring; the others hold it as written.
+    const vel = Math.max(1, Math.round(e.vel * 12)), dur = e.ring && ringing.has(patch.engine) ? 0 : Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
     return [patch.engine, patch === patches[patch.id] ? patch.id : JSON.stringify(patch), e.lane ?? e.pitch, vel, dur, e.glideFrom ?? '', rr, rate].join('|');
   }
   function note(patch, e, rr) {
@@ -86,7 +119,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     let pcm = cache.get(key);
     if (!pcm) {
       const vel = Math.max(1, Math.round(e.vel * 12)) / 12;
-      const dur = e.ring ? e.d : 1.03 ** Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+      const dur = e.ring && ringing.has(patch.engine) ? e.d : 1.03 ** Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
       const out = renderNote(patch, {pitch: e.pitch, hz: 440 * 2 ** ((e.pitch - 69) / 12), vel, dur, ring: e.ring, glideFrom: e.glideFrom,
         lane: e.lane, seed: 1009 + e.pitch * 31 + rr * 7919}, rate);
       pcm = Array.isArray(out) ? {L: out[0], R: out[1]} : {L: out, R: null};
@@ -141,8 +174,10 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     // The held part of the note follows the reference's first second (repeating its last hop for longer notes); then its release.
     const hold = held === null ? shape.length : Math.max(1, Math.round(held / hop)), release = held === null ? 0 : Math.max(0, shape.length - 10), count = hold + release;
     if (held === null) { const first = Math.floor(at / hop), scale = energy / total_(shape); for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += shape[j] * scale; return; }
+    // `energy` is that of the note's first eight seconds at most; a longer note carries on at the level it had reached.
+    const measured = Math.min(hold, 80);
     let sum = 0;
-    for (let j = 0; j < count; j++) sum += shape[j < hold ? Math.min(9, j) : 10 + j - hold] ?? 0;
+    for (let j = 0; j < measured + release; j++) sum += shape[j < measured ? Math.min(9, j) : 10 + j - measured] ?? 0;
     if (!(sum > 0)) return;
     const first = Math.floor(at / hop), scale = energy / sum;
     for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += (shape[j < hold ? Math.min(9, j) : 10 + j - hold] ?? 0) * scale;
@@ -269,6 +304,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   const ctx = {time: 0, beat: 0, beatStep: 0, beatsPerBar: 4, secondsPerBeat: .5, sinceKick: () => -1};
 
   function block(outL, outR, offset, n) {
+    if (!sections.length) { position += n; return; }      // a score with no scene that plays is silence
     const time = position / rate;
     while (sectionIndex < sections.length - 1 && position >= boundaries[sectionIndex + 1]) sectionIndex++;
     while (sectionIndex > 0 && position < boundaries[sectionIndex]) sectionIndex--;
@@ -346,7 +382,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
         const a = l < 0 ? -l : l;
         if (a > peak) peak = a;
       }
-      part.meter = Math.max(peak, part.meter * .9);
+      part.meter = Math.max(peak, part.meter * .9 ** (n / 256));
     }
     // Echo and cloud return to the mix and also feed the room, so repeats sit inside the same space.
     busL.fill(0, 0, n); busR.fill(0, 0, n);

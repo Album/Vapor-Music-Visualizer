@@ -19,7 +19,7 @@ v19.Title-Words / tempo=120 / key=Am / part:instrument.words / Scene=field;field
 
 (Written here with spaces around `/` for reading. A real score has none.)
 
-- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4`, `swing=50..75` (eighths) or `shuffle=50..75` (sixteenths), `human=0..100`, `space=hall` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `form=Intro.A.A.B` (order of scenes).
+- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4`, `swing=50..80` (eighths) or `shuffle=50..80` (sixteenths), `human=0..100`, `space=hall` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `form=Intro.A.A.B` (order of scenes).
 - **Part** `name:instrument` with optional dot-words: `keys:epiano.cho30.rev20`. The name is yours, lowercase.
 - **Scene** `Name=field;field;…`, capitalized name. Fields:
   - `chords:Am9,Fmaj7,C,G` one chord per bar. `C.G` splits a bar. Roman numerals work: `i9,bVII13`. Bass note: `C_E`.
@@ -62,7 +62,7 @@ Chord qualities: (major) `m 7 maj7 m7 6 69 9 maj9 m9 11 13 dim dim7 m7b5 aug sus
 
 **Effects on a part** (number after the word): `hp` `lp` `lo` `mid` `hi` `tone` `drive` `crush` `comp` `cho` `pha` `fla` `rotary` `wow` `trem` `stut` `apan` `duck` `wide` `pan` `vol` `rev` `dly` `grain`. The common ones: `lp`/`hp` filter Hz, `drive`, `crush`, `cho` chorus, `pha` phaser, `trem`, `duck` (pump with the kick), `pan` -100..100, `vol` dB, and the sends `rev` (room), `dly` (echo), `grain` (cloud).
 
-**Sound design**: `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` `pw` `bright` `fmx` `vowel`. **Playing**: `vel` `oct` `reg` `gate` `vo` `n` `strum` `lag` `frame` (`oct1` up an octave, `vo=` close open shell rootless quartal power triad full cluster).
+**Sound design** (synth leads, basses, pads and plucks have all of these; other instruments fewer, and the check says which): `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` `pw` `bright` `fmx` `vowel`. **Playing**: `vel` `oct` `reg` `gate` `vo` `n` `strum` `lag` `frame` (`oct1` up an octave, `vo=` close open shell rootless quartal power triad full cluster).
 
 **Rooms** (`space=`): `room` a small dry room; `studio` a tight live room; `plate` bright, dense and smooth; `hall` a concert hall; `cathedral` very long stone tail; `dark` a long tail with no top; `shimmer` a hall whose tail climbs an octave; `bloom` a slow swelling wash that all but freezes.
 

@@ -54,7 +54,7 @@ const shape = {
 };
 
 export function render(patch, note, rate) {
-  const id = patch.voice, {ring, release} = shape[id];
+  const id = patch.voice, {ring} = shape[id], release = patch.release ?? shape[id].release;
   const firm = note.vel >= .62, f = note.hz;
   const held = note.ring && ring ? ring : note.dur;
   const count = Math.max(64, Math.ceil((held + release * 1.4 + .02) * rate));
@@ -176,7 +176,7 @@ export function render(patch, note, rate) {
     }
   }
   const off = Math.round(held * rate), fall = Math.exp(-1 / (release / 4.6 * rate));
-  const attack = Math.round(.0025 * rate), level = .35 + .65 * note.vel;
+  const attack = Math.max(1, Math.round((patch.attack ?? .0025) * rate)), level = .35 + .65 * note.vel;
   let gain = level;
   for (let i = 0; i < count; i++) {
     if (i >= off) gain *= fall;

@@ -2,7 +2,7 @@ import {parseTrack, resolveScene, sceneWords} from './track/parse.mjs';
 import {perform, performWords, transitionWords} from './track/perform.mjs';
 import {instrument, lane} from './track/catalog.mjs';
 import {insertOrder, spaces, busWords, divisionBeats} from './audio/fx.mjs';
-import {shapers} from './audio/patches.mjs';
+import {shapers, shaperChanges} from './audio/patches.mjs';
 
 // Checking a score: everything a writer who cannot hear it would want to be
 // told. A score with mistakes still plays (unknown words are skipped), so the
@@ -27,12 +27,21 @@ export function nearest(word, known) {
 }
 const meant = (word, known) => { const guess = nearest(word, known); return guess ? '; did you mean ' + guess + '?' : ''; };
 
+// What to reach for when an instrument has no such control of its own.
+const instead = word => word === 'cut' || word === 'res' || word === 'env' ? '; lp and hp filter any instrument'
+  : word === 'det' || word === 'uni' ? '; cho thickens any instrument' : word === 'vib' ? '; wow bends any instrument' : '; that instrument has no such control';
+
 /** Warnings about words a score uses that the language does not have. */
 export function lint(track) {
   const warnings = [], warn = message => { if (!warnings.includes(message)) warnings.push(message); };
   const transitions = Object.keys(transitionWords);
-  for (const [bus, words] of Object.entries(busWords)) for (const {name} of track[bus] ?? []) {
-    if (words.includes(name) || (bus === 'space' && spaces[name]) || (bus === 'echo' && divisionBeats(name))) continue;
+  for (const [bus, words] of Object.entries(busWords)) for (const {name, args} of track[bus] ?? []) {
+    if (words.includes(name)) {
+      if (args.length && !Number.isFinite(Number(String(args[0]).split('~')[0]))) warn(`${bus}= ${name} takes a number, not “${args[0]}”; it stays at its default`);
+      else if (args.length && String(args[0]).includes('~')) warn(`${bus}= ${name} cannot ramp; it stays at ${String(args[0]).split('~')[0]}`);
+      continue;
+    }
+    if ((bus === 'space' && spaces[name]) || (bus === 'echo' && divisionBeats(name))) continue;
     warn(`${bus}= does not know “${name}”` + meant(name, bus === 'space' ? [...words, ...Object.keys(spaces)] : words));
   }
   if (!track.parts.length) warn('The score has no parts; write one as name:instrument, such as keys:piano');
@@ -41,7 +50,10 @@ export function lint(track) {
   for (const part of track.parts) {
     const entry = instrument(part.inst);
     if (entry?.kind === 'kit') kits.add(part.id);
-    for (const {name} of part.params) if (!partWords.includes(name)) warn(`${part.id}: “${name}” is not an effect or a setting` + meant(name, partWords));
+    for (const {name} of part.params) {
+      if (!partWords.includes(name)) warn(`${part.id}: “${name}” is not an effect or a setting` + meant(name, partWords));
+      else if (entry && shapers[name] && !shaperChanges(entry.id, name)) warn(`${part.id}: “${name}” does not change a ${entry.id}` + instead(name));
+    }
   }
   const ids = new Set(track.parts.map(part => part.id));
   for (const scene of track.scenes) {
@@ -58,6 +70,8 @@ export function lint(track) {
       }
       if (!ids.has(field.target)) continue;                       // perform already reports a part with no seat
       if (kits.has(field.target) && lane(field.sub)) continue;
+      const seat = instrument(track.parts.find(part => part.id === field.target).inst);
+      if (seat && shapers[field.sub] && field.value !== '.' && !shaperChanges(seat.id, field.sub)) warn(`Scene ${scene.name}: ${field.target}.${field.sub} does not change a ${seat.id}` + instead(field.sub));
       if (!partWords.includes(field.sub))
         warn(`Scene ${scene.name}: ${field.target}.${field.sub} is not ${kits.has(field.target) ? 'a drum lane, ' : ''}an effect or a setting` + meant(field.sub, partWords));
     }

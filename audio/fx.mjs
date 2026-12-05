@@ -1,4 +1,5 @@
 import {biquad, clamp, dbToGain, delayLine, noiseSource, section, svf, tau} from './dsp.mjs';
+import {table} from '../track/table.mjs';
 
 // Effects. Every processor works on a pair of buffers in place, a block at a
 // time, and takes its amounts fresh on each block so a score can sweep them.
@@ -177,16 +178,20 @@ function makeRotary(rate) {
 }
 function makeWow(rate, seed = 5) {
   const lines = [delayLine(rate * .03), delayLine(rate * .03)], noise = noiseSource(seed);
-  let slow = 0, fast = 0, wander = 0;
+  // The slow drift is a function of time, not of how many samples have passed through, so a slice
+  // rendered on its own is the same as that slice of a whole render.
+  const phases = [noise(), noise()], drift = t => .034 * Math.sin(tau * (t * .21 + phases[0])) + .022 * Math.sin(tau * (t * .57 + phases[1]));
+  let slow = 0, fast = 0, clock = 0;
   return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), depth = a * a * 2.4 * rate / 1000 + a * .25 * rate / 1000;
-    if (ctx) { slow = ctx.time * .43 % 1; fast = ctx.time * 6.3 % 1; }
+    if (ctx) { slow = ctx.time * .43 % 1; fast = ctx.time * 6.3 % 1; clock = ctx.time; }
+    const wander = drift(clock);
+    clock += n / rate;
     for (let i = 0; i < n; i++) {
       slow += .43 / rate; fast += 6.3 / rate;
       if (slow >= 1) slow -= 1;
       if (fast >= 1) fast -= 1;
-      wander += .00008 * (noise() - wander);
-      const delay = rate * .008 + depth * (lfo(slow) + .12 * lfo(fast) + wander * 14);
+      const delay = rate * .008 + depth * (lfo(slow) + .12 * lfo(fast) + wander);
       lines[0].write(L[i]); lines[1].write(R[i]);
       L[i] = lines[0].read(delay); R[i] = lines[1].read(delay);
     }
@@ -283,7 +288,7 @@ export function createInserts(rate, seed = 1) {
 }
 
 /** The words each bus setting understands. */
-export const busWords = Object.freeze({
+export const busWords = table({
   space: ['size', 'decay', 'damp', 'pre', 'mod', 'shim', 'lo'],
   echo: ['fb', 'tone', 'ping', 'wow', 'lo', 'rev'],
   cloud: ['size', 'dens', 'scatter', 'pitch', 'mix', 'fb', 'spread', 'rev'],
@@ -292,7 +297,7 @@ export const busWords = Object.freeze({
 
 // ------------------------------------------------------------------ space
 
-export const spaces = Object.freeze({
+export const spaces = table({
   room: {size: 22, decay: 6, damp: 55, pre: 4, mod: 10, about: 'a small dry room; glue without a tail'},
   studio: {size: 35, decay: 10, damp: 45, pre: 8, mod: 15, about: 'a tight live room'},
   plate: {size: 48, decay: 17, damp: 28, pre: 10, mod: 25, about: 'bright, dense and smooth; vocals, snares, synth pop'},
@@ -430,6 +435,8 @@ export function createCloud(rate, settings = {}, seed = 9) {
   const ratio = 2 ** (s.pitch / 12), share = s.pitch ? clamp((s.mix || 50) / 100, 0, 1) : 0;
   const grainLength = Math.round(clamp(s.size, 15, 900) * rate / 1000);
   const interval = Math.max(24, Math.round(grainLength / (.5 + clamp(s.dens, 1, 100) / 100 * 7)));
+  // What the grains return is fed back in, bounded: a feedback the score sets too high saturates instead of running away.
+  const feedback = clamp(s.fb, 0, 100) / 250;
   let write = 0, until = 0;
   return {
     settings: s,
@@ -455,7 +462,7 @@ export function createCloud(rate, settings = {}, seed = 9) {
           l += sl * window * grain.gl; r += sr * window * grain.gr;
           grain.age++;
         }
-        if (s.fb) { bufL[write] += l * s.fb / 250; bufR[write] += r * s.fb / 250; }
+        if (feedback) { bufL[write] += Math.tanh(l * feedback); bufR[write] += Math.tanh(r * feedback); }
         write = (write + 1) & mask;
         outL[i] += l * .5; outR[i] += r * .5;
       }
@@ -472,6 +479,8 @@ export function createCloud(rate, settings = {}, seed = 9) {
  */
 export function createMaster(rate, settings = {}) {
   const s = {glue: 35, sat: 12, air: 0, low: 0, wide: 100, tape: 0, ceil: -1, gain: 0, ...settings};
+  // Every setting has a range, so no score can turn the master into a wall of limiting.
+  s.gain = clamp(s.gain, -24, 12); s.wide = clamp(s.wide, 0, 200); s.low = clamp(s.low, -12, 12); s.air = clamp(s.air, -12, 12); s.glue = clamp(s.glue, 0, 100);
   const sideCut = section(biquad('highpass', 130, rate, .7));
   const rumble = [section(biquad('highpass', 26, rate, .7)), section(biquad('highpass', 26, rate, .7))];
   const glue = makeComp(rate, {attack: .03, release: .28});
