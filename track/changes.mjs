@@ -37,14 +37,14 @@ export function sceneChanges(track, fromName, toName) {
       continue;
     }
     if (sub === undefined) {
-      if (silent(before)) changes.push({part: target, kind: 'enter', text: target + ' enters'});
-      else if (silent(after)) changes.push({part: target, kind: 'leave', text: target + ' drops out'});
-      else changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? 'plays ' + after : 'changes pattern')});
+      if (silent(before)) changes.push({part: target, kind: 'enter', text: '+ ' + target});
+      else if (silent(after)) changes.push({part: target, kind: 'leave', text: '− ' + target});
+      else changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? after : 'new pattern')});
     } else if (kits.has(target) && laneId(sub)) {
       const name = lanes[laneId(sub)].name.toLowerCase();
-      if (silent(before)) changes.push({part: target, kind: 'enter', text: name + ' enters'});
-      else if (silent(after)) changes.push({part: target, kind: 'leave', text: name + ' drops out'});
-      else changes.push({part: target, kind: 'notes', text: name + ' changes'});
+      if (silent(before)) changes.push({part: target, kind: 'enter', text: '+ ' + name});
+      else if (silent(after)) changes.push({part: target, kind: 'leave', text: '− ' + name});
+      else changes.push({part: target, kind: 'notes', text: name + ' new pattern'});
     } else {
       const ramp = (after ?? '').split('~');
       changes.push({part: target, kind: 'sound', text: target + ' ' + sub + ' ' + (silent(after) ? 'resets' : ramp.length > 1 ? ramp[0] + '→' + ramp[1] : after)});
