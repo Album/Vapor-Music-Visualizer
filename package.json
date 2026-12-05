@@ -6,10 +6,10 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/hraness/vapor-music.git"
+    "url": "git+https://github.com/vaportown/vapor-music.git"
   },
   "bugs": {
-    "url": "https://github.com/hraness/vapor-music/issues"
+    "url": "https://github.com/vaportown/vapor-music/issues"
   },
   "homepage": "https://vapor.town/music",
   "publishConfig": {
