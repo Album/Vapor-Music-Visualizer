@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Test and install the public package
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: "24"
+      - run: npm ci --ignore-scripts
+      - run: npm run typecheck
+      - run: npm test
+      - name: Install the published layout in a clean consumer and write MIDI
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/consumer"
+          cd "$RUNNER_TEMP/consumer"
+          npm install --offline --ignore-scripts --no-audit "$RUNNER_TEMP"/vapor-music-*.tgz
+          node --input-type=module -e "await Promise.all([import('vapor-music/score'), import('vapor-music/sound')])"
+          ./node_modules/.bin/vapor-music midi --seed 14 --bars 16 --out ballad.mid
+          test "$(head -c 4 ballad.mid)" = MThd
