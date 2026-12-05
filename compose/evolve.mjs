@@ -105,17 +105,19 @@ export function evolve(input, {seed = null, choose = null} = {}) {
     },
     Break() {
       const fields = clean(new Map(lastFields)), out = [];
+      // The rhythm section steps back, but a break is never silence: whatever would be the last voice standing stays.
+      const sounding = () => parts.filter(part => part.entry.kind !== 'field' && playing(fields, part.id));
+      const leaves = part => part.entry.kind === 'kit' || part.entry.role === 'bass' || (part.entry.family === 'keys' && part.entry.role === 'chords');
       for (const part of parts) {
-        if (!playing(fields, part.id)) continue;
-        if (part.entry.kind === 'kit' || part.entry.role === 'bass' || (part.entry.family === 'keys' && part.entry.role === 'chords')) {
-          for (const key of [...fields.keys()]) if (key.startsWith(part.id + '.')) fields.delete(key);
-          fields.set(part.id, '.'); out.push(part.id);
-        }
+        if (!playing(fields, part.id) || !leaves(part) || sounding().filter(other => other.entry.kind !== 'kit').every(other => other === part)) continue;
+        for (const key of [...fields.keys()]) if (key.startsWith(part.id + '.')) fields.delete(key);
+        fields.set(part.id, '.'); out.push(part.id);
       }
-      const bed = parts.find(part => part.entry.family === 'pad' && playing(fields, part.id));
+      const bed = parts.find(part => part.entry.family === 'pad' && playing(fields, part.id))
+        ?? parts.find(part => part.entry.role === 'chords' && part.entry.kind === 'pitched' && playing(fields, part.id));
       if (bed) fields.set(bed.id + '.lp', '700~9000');
       fields.set('energy', '55'); fields.set('into', hasKit ? 'build2' : 'rise');
-      return {fields, about: (out.length ? out.join(' and ') + ' drop out' : 'everything thins') + (bed ? '; ' + bed.id + ' slowly opens' : ''), repeat: 1};
+      return {fields, about: (out.length ? out.join(' and ') + (out.length > 1 ? ' drop out' : ' drops out') : 'everything thins') + (bed ? '; ' + bed.id + ' slowly opens' : ''), repeat: 1};
     },
     Peak() {
       const fields = clean(new Map(home)), said = [];

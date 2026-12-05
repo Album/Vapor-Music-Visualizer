@@ -166,6 +166,18 @@ test('evolving appends one scene, keeps everything already written, and follows 
   }
 });
 
+test('no scene that evolve writes is silent, however small the band', () => {
+  const small = ['v19.Solo/keys:piano/A=chords:C,F;keys:x---', 'v19.Duo/tempo=120/keys:epiano/bass:sub/A=chords:C,Am,F,G;keys:x---;bass:1---',
+    'v19.Beat/drums:k909/bass:sub/A=chords:Am;drums:~house;bass:~pump', 'v19.Kit/drums:k808/A=chords:C;drums:~trap'];
+  for (const start of [...small, ...['club', 'ambient', 'lofi', 'chamber'].map(style => generate({style, seed: 9}))]) {
+    let text = start;
+    for (let i = 0; i < 12; i++) text = evolve(text, {seed: i * 31 + 5}).text;
+    const performance = perform(parseTrack(text)), notes = performance.sections.map(() => 0);
+    for (const e of performance.events) if (!performance.parts[e.part].hidden) notes[e.section]++;
+    performance.sections.forEach((section, i) => assert.ok(notes[i] > 0, `${start.split('/')[0]}: ${section.name} is silent`));
+  }
+});
+
 test('evolve lets a listener or a model choose, and survives a bad answer', async () => {
   const text = generate({style: 'club', seed: 3});
   let seen = null;
