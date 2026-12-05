@@ -18,7 +18,7 @@ import {createRenderer} from './mixer.mjs';
 
 export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm = 5, defer = fn => setTimeout(fn, 0)} = {}) {
   const cache = new Map();
-  let renderer = null, id = 0, heard = 0, at = 0, scheduled = false, ended = false;
+  let renderer = null, id = 0, heard = 0, at = 0, scheduled = false, ended = false, pending = null;
   const open = (text, from) => createRenderer(perform(parseTrack(text)), {rate, cache, from});
   // Run a renderer silently up to `to` so its echoes and reverb are already sounding when it takes over.
   const warmUp = (text, to) => {
@@ -27,12 +27,29 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
     while (left > 0) { const chunk = next.render(Math.min(left, 8192)); if (!chunk) break; left -= chunk[0].length; }
     return next;
   };
+  // Replace the renderer at the current position, cross-fading one short block so the join cannot click.
+  // On a seam the fade is a millisecond, so the downbeat that lands there keeps its attack.
+  function swap(text, fade = 2048) {
+    const next = warmUp(text, at), old = renderer;
+    const a = old.render(fade), b = next.render(fade);
+    renderer = next; pending = null;
+    if (!b) return;
+    if (a && a[0].length === b[0].length) for (let i = 0; i < b[0].length; i++) {
+      const w = i / b[0].length;
+      b[0][i] = a[0][i] * (1 - w) + b[0][i] * w; b[1][i] = a[1][i] * (1 - w) + b[1][i] * w;
+    }
+    post({type: 'chunk', id, at, left: b[0], right: b[1], levels: next.levels()}, [b[0].buffer, b[1].buffer]);
+    at += b[0].length / rate;
+  }
   function pump() {
     scheduled = false;
     if (!renderer || ended) return;
     if (at - heard > ahead) return;                     // far enough ahead; the next clock message wakes us
     try {
-      const chunk = renderer.render(Math.round(slice * rate));
+      if (pending && at >= pending.seam - 1e-6) swap(pending.text, 64);
+      // Stop exactly on the seam so the longer score takes over on the downbeat.
+      const want = pending ? Math.min(Math.round(slice * rate), Math.max(1, Math.round((pending.seam - at) * rate))) : Math.round(slice * rate);
+      const chunk = renderer.render(want);
       if (!chunk) { ended = true; post({type: 'end', id, at}); return; }
       const [left, right] = chunk;
       post({type: 'chunk', id, at, left, right, levels: renderer.levels()}, [left.buffer, right.buffer]);
@@ -45,23 +62,21 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
     handle(message) {
       try {
         if (message.type === 'load') {
-          id = message.id; heard = at = Math.max(0, message.from ?? 0); ended = false;
+          id = message.id; heard = at = Math.max(0, message.from ?? 0); ended = false; pending = null;
           renderer = at > 0 ? warmUp(message.text, at) : open(message.text, 0);
           at = renderer.position / rate;
           schedule();
         } else if (message.type === 'extend') {
           if (!renderer) return;
-          const next = warmUp(message.text, at), old = renderer, fade = 2048;
-          // Cross-fade one short block from the old rendering into the new so the join cannot click.
-          const a = old.render(fade), b = next.render(fade);
-          id = message.id; renderer = next; ended = false;
-          if (a && b && a[0].length === b[0].length) {
-            for (let i = 0; i < b[0].length; i++) { const w = i / b[0].length; b[0][i] = a[0][i] * (1 - w) + b[0][i] * w; b[1][i] = a[1][i] * (1 - w) + b[1][i] * w; }
-          }
-          if (b) { post({type: 'chunk', id, at, left: b[0], right: b[1], levels: next.levels()}, [b[0].buffer, b[1].buffer]); at += b[0].length / rate; }
+          // A longer score is balanced as a whole, so its levels may differ a little from the shorter one's.
+          // The change is made where the music itself changes: at the end of what was already written.
+          id = message.id; ended = false;
+          const seam = renderer.performance.seconds;
+          if (at < seam - .05) pending = {text: message.text, seam};
+          else swap(message.text);
           schedule();
         } else if (message.type === 'clock') { heard = message.time; schedule(); }
-        else if (message.type === 'stop') { renderer = null; }
+        else if (message.type === 'stop') { renderer = null; pending = null; }
       } catch (error) { post({type: 'error', id: message.id ?? id, message: String(error?.message ?? error)}); }
     }
   };

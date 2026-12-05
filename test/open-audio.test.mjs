@@ -21,11 +21,11 @@ test('every instrument makes a finite, audible, bounded note', () => {
 });
 
 test('finished mixes land in a narrow loudness window and never clip', () => {
-  for (const style of ['club', 'jazz', 'ambient', 'dnb', 'chamber', 'folk']) {
+  for (const style of ['club', 'jazz', 'ambient', 'dnb', 'chamber', 'folk', 'minimal', 'trap']) {
     const mix = render(generate({style, seed: 3}), {tail: 2});
     const p = Math.max(peak(mix.left), peak(mix.right)), lufs = loudness(mix.left, mix.right, mix.rate).integrated;
     assert.ok(p <= 1, style + ' peaks at ' + p);
-    assert.ok(lufs > -21 && lufs < -11, style + ' is ' + lufs + ' LUFS');
+    assert.ok(lufs > -18 && lufs < -13, style + ' is ' + lufs + ' LUFS');
   }
 });
 
