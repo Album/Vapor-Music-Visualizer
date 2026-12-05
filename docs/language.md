@@ -73,7 +73,7 @@ The fields of a scene:
 | `chords` | `chords:Am9,Fmaj7,C,G` | one chord a bar; this also sets how many bars the scene has |
 | a part's name | `keys:.x-.x-.x` | what that part plays (a *clip*); a part not named is silent |
 | `part.lane` | `drums.k:x---x---x---x---` | one lane of a drum kit |
-| `part.word` | `pad.lp:400~9000` | an effect or setting for this scene only; `a~b` sweeps across the scene (written on the part's own line, across the whole piece) |
+| `part.word` | `pad.lp:400~9000` | an effect or setting for this scene only; `a~b` sweeps across the scene (`strings.vol:-12~0` swells, `lead.pan:-50~50` crosses the stage; written on the part's own line, a sweep runs across the whole piece) |
 | `bars` | `bars:8` | play the scene's chords and clips round until it has lasted this many whole bars, 1–256 |
 | `key` | `key:Fm` | this scene's key; scenes built on it keep it, and `key:.` returns to the track's |
 | `tempo` | `tempo:140` | this scene's tempo, in the same way |
@@ -154,7 +154,7 @@ drums.k:x---x---x---x---;drums.c:----x-------x---;drums.h:x-x-x-x-x-x-x-x-;drums
 
 ### Idioms
 
-Writing every step is rarely needed. An idiom is a named pattern: `drums:~house` is a whole kit groove, `bass:~walk` a walking line, `arp:~phase5` a five-note figure that drifts against the bar. A lane written in the same scene as a drum idiom is added to it or replaces that lane, whichever comes first on the line. A scene that inherits a groove and writes a new one (`B=A;drums:~four`) starts its kit afresh: the lanes A added do not carry over. The [reference](reference.md) lists them written out, which is also the best way to learn the notation.
+Writing every step is rarely needed. An idiom is a named pattern: `drums:~house` is a whole kit groove, `bass:~walk` a walking line, `arp:~phase5` a five-note figure that drifts against the bar. A lane written in the same scene as a drum idiom is added to it or replaces that lane, in either order. A scene that inherits a groove and writes a new one (`B=A;drums:~four`) starts its kit afresh: the lanes A added do not carry over. The [reference](reference.md) lists them written out, which is also the best way to learn the notation.
 
 ## A complete example
 

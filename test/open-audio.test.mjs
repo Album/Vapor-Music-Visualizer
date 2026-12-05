@@ -129,6 +129,8 @@ test('sound-design words reshape the instrument on every engine that has the con
   assert.ok(level(solo('epiano.atk300'), 0, 2000) < level(solo('epiano'), 0, 2000) - 12);
   assert.ok(shaperChanges('epiano', 'rel') && !shaperChanges('epiano', 'cut') && shaperChanges('saw', 'cut') && shaperChanges('violin', 'vib'));
   assert.ok(shaperChanges('strings', 'det') && shaperChanges('drone', 'dec'), 'a word that needs another to be heard is tried with it');
+  for (const inst of ['sine', 'tri', 'chip', 'shimmer']) assert.ok(shaperChanges(inst, 'env'), inst + '.env');
+  assert.ok(shaperChanges('muted', 'rel'), 'muted.rel');
   const warnings = check('v19.T/lead:epiano.cut800.atk50/pad:warm.cut900/A=chords:C;lead:K1-3-5-3-;pad:x;lead.res:40;pad.res:40').warnings;
   assert.deepEqual(warnings, ['lead: “cut” does not change a epiano; lp and hp filter any instrument', 'Scene A: lead.res does not change a epiano; lp and hp filter any instrument']);
   // Envelope times far outside what an instrument can use are held to a range instead of failing or taking minutes.
@@ -147,11 +149,13 @@ test('a held note is as loud as the same note restruck, however long it is held'
 });
 
 test('a long note sounds the same whatever shorter notes were rendered before it', () => {
-  // A plucked synth left to ring: its engine holds a note for as long as it is written, so two lengths are two sounds.
-  const one = scene => render(`v19.T/tempo=120/human=0/arp:pluck.gate0.rev0.dly0/${scene}`, {tail: 1}).left;
-  const alone = one('B=chords:C;arp:1'), after = one('A=chords:C;arp:1...............,1/B=chords:C;arp:1');
-  const offset = after.length - alone.length;                // B begins four seconds later in the longer score
-  assert.ok(Math.abs(level(after, offset + 22050, offset + 66150) - level(alone, 22050, 66150)) < 1, 'the bar-long note was replaced by a sixteenth');
+  // A plucked synth or sustained house voice left to ring holds a note for as long as it is written, so two lengths are two sounds.
+  for (const voice of ['pluck', 'airpad']) {
+    const one = scene => render(`v19.T/tempo=120/human=0/arp:${voice}.gate0.rev0.dly0/${scene}`, {tail: 1}).left;
+    const alone = one('B=chords:C;arp:1'), after = one('A=chords:C;arp:1...............,1/B=chords:C;arp:1');
+    const offset = after.length - alone.length;
+    assert.ok(Math.abs(level(after, offset + 22050, offset + 66150) - level(alone, 22050, 66150)) < 1, voice + ': the bar-long note was replaced by a sixteenth');
+  }
 });
 
 test('the note cache forgets the notes used longest ago', () => {

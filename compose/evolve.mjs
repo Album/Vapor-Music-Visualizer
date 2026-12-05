@@ -55,21 +55,21 @@ export function evolve(input, {seed = null, choose = null} = {}) {
     if (n > most) { most = n; full = name; }
   }
   const home = sceneFields(track, full);
-  const keyOf = fields => { try { return parseKey(fields.get('key') ?? ''); } catch { return track.key; } };
+  const keyOf = fields => { const k = fields.get('key'); if (!k || k === '.') return track.key; try { return parseKey(k); } catch { return track.key; } };
   const hasKit = parts.some(part => part.entry.kind === 'kit' && playing(home, part.id));
   const clean = fields => { for (const key of [...fields.keys()]) if (/\.(lp|hp|oct|dly|rev|grain|vol)$/.test(key)) fields.delete(key); fields.delete('energy'); fields.delete('into'); return fields; };
   const rewriteLines = (fields, variant) => {
     // Any composed line (written in the key frame) is rewritten to fit the scene's chords.
-    const key = keyOf(fields.get('key') ? fields : new Map([['key', '']])), chordText = fields.get('chords');
-    if (!chordText) return;
-    const bars = readChords(chordText), chords = Array.from({length: Math.max(4, bars.length)}, (_, i) => { try { return parseChord(bars[i % bars.length][0].symbol, fields.get('key') ? parseKey(fields.get('key')) : track.key); } catch { return null; } });
+    const sceneKey = keyOf(fields), chordText = fields.get('chords');
+    if (!chordText || chordText === '.') return;
+    const bars = readChords(chordText), chords = Array.from({length: Math.max(4, bars.length)}, (_, i) => { try { return parseChord(bars[i % bars.length][0].symbol, sceneKey); } catch { return null; } });
     if (chords.some(c => !c)) return;
     let other = null;
     for (const part of parts) {
       const clip = fields.get(part.id);
       if (!clip || !clip.startsWith('K') || part.entry.role !== 'melody' || clip.split(',').length < 2) continue;
       const kind = /q\d/.test(clip) ? 'chop' : clip.replace(/[^1-9]/g, '').length > chords.length * 5 ? 'line' : clip.replace(/[^1-9]/g, '').length < chords.length * 1.5 ? 'sparse' : 'hook';
-      const line = writeLine({kind, key: fields.get('key') ? parseKey(fields.get('key')) : track.key, chords, seed: (seed ?? track.seed) * 31 + count * 17 + variant + part.id.length * 7, against: other});
+      const line = writeLine({kind, key: sceneKey, chords, seed: (seed ?? track.seed) * 31 + count * 17 + variant + part.id.length * 7, against: other});
       fields.set(part.id, line.text); other = line.degrees;
     }
   };
@@ -98,7 +98,7 @@ export function evolve(input, {seed = null, choose = null} = {}) {
       if (bars.length >= 4) ways.push(() => { fields.set('chords', [...bars.slice(bars.length / 2), ...bars.slice(0, bars.length / 2)].join(',')); return 'the progression starts from its middle'; });
       ways.push(() => { fields.set('chords', minor ? pick(['ivm9,bVII13,bIIImaj9,bVImaj7', 'bVImaj9,bVII6,vm7,i9', 'ivm9,ivm9,bVImaj7,V7b9']) : pick(['IVmaj9,iii7,ii9,V13sus', 'vi9,IVmaj9,ii9,Vsus', 'bVImaj7,bVII6,Imaj9,Imaj9'])); return 'the harmony moves away'; });
       if (bars.length >= 2) ways.push(() => { const next = bars.slice(); next[next.length - 1] = minor ? pick(['V7b9', 'bII7', 'bVII13']) : pick(['ivm6', 'bVII13', 'V7b9']); fields.set('chords', next.join(',')); return 'a borrowed chord turns the last bar'; });
-      if (!fields.has('key')) ways.push(() => { const tonic = pitchClassName(mod(key.tonic + (minor ? 3 : 2), 12)); fields.set('key', tonic + (key.scale === 'maj' ? '' : key.scale === 'min' ? 'm' : '.' + key.scale)); return 'the key lifts'; });
+      if (!fields.get('key') || fields.get('key') === '.') ways.push(() => { const tonic = pitchClassName(mod(key.tonic + (minor ? 3 : 2), 12)); fields.set('key', tonic + (key.scale === 'maj' ? '' : key.scale === 'min' ? 'm' : '.' + key.scale)); return 'the key lifts'; });
       const about = pick(ways)();
       rewriteLines(fields, 3);
       fields.set('into', hasKit ? 'fill' : 'crash');

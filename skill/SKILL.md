@@ -25,7 +25,7 @@ v19.Title-Words / tempo=120 / key=Am / part:instrument.words / Scene=field;field
   - `chords:Am9,Fmaj7,C,G` one chord per bar; the scene lasts as many bars as it has chords. `C.G` splits a bar. Roman numerals work: `i9,bVII13`. Bass note: `C_E`.
   - `part:clip` what a part plays. A part not mentioned is silent.
   - `drums.k:x---x---` one lane of the kit part named `drums`.
-  - `part.word:value` an effect for this scene; `pad.lp:400~9000` sweeps across the scene. On the part line the same sweep runs across the whole piece: `bass:acid.lp400~9000`.
+  - `part.word:value` an effect for this scene; `pad.lp:400~9000` opens a filter and `strings.vol:-12~0` swells across the scene. On the part line the same sweep runs across the whole piece: `bass:acid.lp400~9000`.
   - `bars:8` (repeat the chords and clips to this length), `key:Fm` and `tempo:140` (this scene only), `energy:60`, `into:fill`.
   - Start with another scene's name to inherit all of it, its ending too, and write only the differences: `B=A;chords:F,G,Am,Am`. `part:.` silences a part, `into:.` removes the ending.
 

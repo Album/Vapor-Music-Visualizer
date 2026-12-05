@@ -123,3 +123,25 @@ test('a score that grows too late takes back what was scheduled past the join', 
   assert.ok(Math.abs(playback.time - 4.5) < 1e-6);
   playback.dispose();
 });
+
+test('seeking past the end finishes cleanly, and resuming a grown score waits for the worker', async () => {
+  const {context, worker, chunk} = stage();
+  let ends = 0;
+  const playback = createPlayback({worker, context, onEnd: () => ends++});
+  playback.load('a');
+  chunk(worker.sent.at(-1).id, 0, 2);
+  await playback.play();
+  context.currentTime = 1;
+  playback.seek(60);
+  worker.onmessage({data: {type: 'end', id: worker.sent.at(-1).id, at: 6, epoch: 0}});
+  assert.equal(playback.ended, true);
+  assert.equal(playback.playing, false);
+  assert.equal(playback.time, 6);
+  assert.equal(ends, 1);
+
+  context.currentTime = 40;
+  playback.extend('ab');
+  await playback.play();
+  assert.equal(playback.time, 6, 'the clock waits at the seam instead of jumping by wall time');
+  playback.dispose();
+});

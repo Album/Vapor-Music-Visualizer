@@ -68,13 +68,22 @@ export function createPlayback({worker, context = null, destination = null, onEn
       onLevels?.(data.levels, data.at);
       if (playing) place(data); else pending.push(data);
     } else if (data.type === 'rewind') rewind(data);
-    else if (data.type === 'end') { if ((data.epoch ?? 0) === epoch) endAt = data.at; }   // an end from before the score grew no longer holds
+    else if (data.type === 'end') {
+      if ((data.epoch ?? 0) === epoch) {
+        endAt = data.at;
+        if (!started && !pending.length) from = frozen = Math.min(from, endAt);
+        if (playing) tick();
+      }
+    }
     else if (data.type === 'error') onError?.(new Error(data.message));
   };
   const tick = () => {
     const time = now();
     worker.postMessage({type: 'clock', time});
-    if (playing && started && time >= endAt - .02 && !ended) { ended = true; playing = false; frozen = endAt; clearInterval(timer); timer = null; onEnd?.(); }
+    if (playing && (started || Number.isFinite(endAt)) && time >= endAt - .02 && !ended) {
+      ended = true; playing = false; from = frozen = endAt; started = false; sources = [];
+      clearInterval(timer); timer = null; onEnd?.();
+    }
   };
   /** Begin rendering `score` from `at` seconds. Sound starts on play(). */
   function load(score, at = 0) {

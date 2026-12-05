@@ -185,13 +185,13 @@ function makeWow(rate, seed = 5) {
   return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), depth = a * a * 2.4 * rate / 1000 + a * .25 * rate / 1000;
     if (ctx) { slow = ctx.time * .43 % 1; fast = ctx.time * 6.3 % 1; clock = ctx.time; }
-    const wander = drift(clock);
+    const wander0 = drift(clock), wanderStep = (drift(clock + n / rate) - wander0) / Math.max(1, n);
     clock += n / rate;
     for (let i = 0; i < n; i++) {
       slow += .43 / rate; fast += 6.3 / rate;
       if (slow >= 1) slow -= 1;
       if (fast >= 1) fast -= 1;
-      const delay = rate * .008 + depth * (lfo(slow) + .12 * lfo(fast) + wander);
+      const delay = rate * .008 + depth * (lfo(slow) + .12 * lfo(fast) + wander0 + wanderStep * i);
       lines[0].write(L[i]); lines[1].write(R[i]);
       L[i] = lines[0].read(delay); R[i] = lines[1].read(delay);
     }
@@ -494,7 +494,7 @@ export function createMaster(rate, settings = {}) {
   return {
     settings: s,
     get reduction() { return reduction; },
-    process(L, R, n) {
+    process(L, R, n, ctx = null) {
       for (let i = 0; i < n; i++) {
         const l = rumble[0].run(L[i]) * gain, r = rumble[1].run(R[i]) * gain;
         const mid = (l + r) * .5, side = sideCut.run((l - r) * .5) * s.wide / 100;
@@ -503,7 +503,7 @@ export function createMaster(rate, settings = {}) {
       if (low) low(L, R, n, s.low);
       if (air) air(L, R, n, s.air);
       if (tape) {
-        tapeWow(L, R, n, tape * 45, null);
+        tapeWow(L, R, n, tape * 45, ctx);
         tapeTop(L, R, n, 16000 - 9500 * tape);
         for (let i = 0; i < n; i++) { const h = hiss() * .0016 * tape; L[i] += h; R[i] += hiss() * .0016 * tape; }
       }

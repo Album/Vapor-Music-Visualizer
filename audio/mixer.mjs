@@ -1,5 +1,5 @@
 import {biquad, clamp, dbToGain, gainToDb, section} from './dsp.mjs';
-import {patches, renderNote, shapePatch, shapers} from './patches.mjs';
+import {engines, patches, renderNote, shapePatch, shapers} from './patches.mjs';
 import {createCloud, createEcho, createInserts, createMaster, createSpace, insertNames, spaces} from './fx.mjs';
 import {effectTables, settings} from './describe.mjs';
 import {lanes} from '../track/catalog.mjs';
@@ -52,8 +52,9 @@ function noteLoudness(out, rate, seconds = .4) {
   return 10 * Math.log10(best);
 }
 
-// The engines whose notes ring for as long as the instrument does when the score leaves them to.
-const ringing = new Set(['modal', 'string', 'piano', 'house']);
+// A note left to ring ignores its written length only on engines (and house voices) that decay on their own.
+const patchRings = patch => patch.engine === 'modal' || patch.engine === 'string' || patch.engine === 'piano'
+  || (patch.engine === 'house' && engines.house.rings(patch.voice));
 
 /**
  * A cache of synthesized notes that forgets the ones used longest ago once it holds `megabytes` of sound.
@@ -110,8 +111,8 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
 
   // ---- notes
   function noteKey(patch, e, rr) {
-    // A note left to ring is the same sound whatever its written length, on the engines that ring; the others hold it as written.
-    const vel = Math.max(1, Math.round(e.vel * 12)), dur = e.ring && ringing.has(patch.engine) ? 0 : Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+    // A note left to ring is the same sound whatever its written length, on the voices that ring; the others hold it as written.
+    const vel = Math.max(1, Math.round(e.vel * 12)), dur = e.ring && patchRings(patch) ? 0 : Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
     return [patch.engine, patch === patches[patch.id] ? patch.id : JSON.stringify(patch), e.lane ?? e.pitch, vel, dur, e.glideFrom ?? '', rr, rate].join('|');
   }
   function note(patch, e, rr) {
@@ -119,7 +120,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     let pcm = cache.get(key);
     if (!pcm) {
       const vel = Math.max(1, Math.round(e.vel * 12)) / 12;
-      const dur = e.ring && ringing.has(patch.engine) ? e.d : 1.03 ** Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+      const dur = e.ring && patchRings(patch) ? e.d : 1.03 ** Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
       const out = renderNote(patch, {pitch: e.pitch, hz: 440 * 2 ** ((e.pitch - 69) / 12), vel, dur, ring: e.ring, glideFrom: e.glideFrom,
         lane: e.lane, seed: 1009 + e.pitch * 31 + rr * 7919}, rate);
       pcm = Array.isArray(out) ? {L: out[0], R: out[1]} : {L: out, R: null};
@@ -164,7 +165,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
         profiles.set(key, {short: energy, long: energy, shape, ring: true});
       } else {
         const [short, long] = [.15, 1].map(dur => hopEnergy(renderNote(patch, {pitch, hz, vel: .8, dur, seed: 1009}, rate)));
-        profiles.set(key, {short: total_(short), long: total_(long), shape: long});
+        profiles.set(key, {short: total_(short), long: total_(long), shortShape: short, shape: long});
       }
     }
     return profiles.get(key);
@@ -231,10 +232,13 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
         // Blend the two reference pitches either side of this note.
         let i = 0;
         while (i < anchors.length - 2 && e.pitch > anchors[i + 1]) i++;
-        const a = profile(part, patch, anchors[i], e.ring), b = anchors.length > 1 ? profile(part, patch, anchors[i + 1], e.ring) : a;
+        const rings = !!(e.ring && patchRings(patch));
+        const a = profile(part, patch, anchors[i], rings), b = anchors.length > 1 ? profile(part, patch, anchors[i + 1], rings) : a;
         const w = anchors.length > 1 ? clamp((e.pitch - anchors[i]) / (anchors[i + 1] - anchors[i]), 0, 1) : 0;
-        const energyAt = p => p.ring ? p.long : Math.max(p.short * .5, p.short + (p.long - p.short) * (Math.min(e.d, 8) - .15) / .85);
-        deposit(timeline, e.t, w < .5 ? a.shape : b.shape, (e.vel / .8) ** 1.6 * (energyAt(a) * (1 - w) + energyAt(b) * w), e.ring ? null : e.d);
+        const energyAt = p => p.ring ? p.long : e.d <= 1 ? Math.max(p.short * .5, p.short + (p.long - p.short) * (e.d - .15) / .85)
+          : p.long + (Math.min(e.d, 8) - 1) * (p.shape[9] ?? 0) / hop;
+        const chosen = w < .5 ? a : b, brief = !rings && e.d < .35;
+        deposit(timeline, e.t, brief ? chosen.shortShape : chosen.shape, (e.vel / .8) ** 1.6 * (energyAt(a) * (1 - w) + energyAt(b) * w), rings || brief ? null : e.d);
       }
       part.loudness = gated(timeline);
       part.gain = dbToGain(clamp(part.target - part.loudness, -40, 30));
@@ -400,7 +404,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     // Whatever a score asks for, the output stays finite.
     for (let i = 0; i < n; i++) if (!(Math.abs(mixL[i]) < 64) || !(Math.abs(mixR[i]) < 64)) { mixL[i] = 0; mixR[i] = 0; }
     if (programmeTrim !== 1) for (let i = 0; i < n; i++) { mixL[i] *= programmeTrim; mixR[i] *= programmeTrim; }
-    master.process(mixL, mixR, n);
+    master.process(mixL, mixR, n, ctx);
     outL.set(mixL.subarray(0, n), offset); outR.set(mixR.subarray(0, n), offset);
     position += n;
   }

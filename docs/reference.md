@@ -312,15 +312,13 @@ Not every instrument has every control: a synth voice has a filter to open, a pi
 | instruments | the words that change them |
 |---|---|
 | `pulse` `stringpad` `drone` `pluck` | `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` `pw` |
-| `fretless` `sub` `b808` `reese` `acid` `moog` `saw` `square` `supersaw` `sync` `warm` `sweep` `stab` `blip` | `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` |
-| `sine` `tri` `chip` `shimmer` | `cut` `res` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` |
+| `fretless` `sub` `b808` `reese` `acid` `moog` `saw` `square` `sine` `tri` `supersaw` `sync` `chip` `warm` `sweep` `shimmer` `stab` `blip` | `cut` `res` `env` `atk` `dec` `sus` `rel` `det` `uni` `sub` `nz` `vib` `port` |
 | `accordion` `violin` `viola` `cello` `contrabass` `strings` `trem` `trumpet` `mutetrumpet` `trombone` `horn` `tuba` `brass` `flute` `clarinet` `oboe` `bassoon` `sax` `altosax` `panflute` `shakuhachi` `ocarina` `whistle` `harmonica` `choir` `oohs` `voice` `chop` `hum` `vocoder` `choirpad` | `atk` `dec` `sus` `rel` `det` `uni` `nz` `vib` `bright` `vowel` |
 | `organ` `church` | `atk` `dec` `sus` `rel` `det` `uni` `nz` `vib` `vowel` |
 | `wurli` `fmbass` `fmlead` `glass` `bell` | `atk` `dec` `sus` `rel` `fmx` |
-| `clav` `harpsi` `nylon` `steel` `clean` `jazzgtr` `crunch` `shoegaze` `harp` `koto` `sitar` `banjo` `pizz` `ubass` `fingerbass` `pickbass` `slap` | `cut` `dec` `rel` `bright` |
+| `clav` `harpsi` `nylon` `steel` `clean` `jazzgtr` `muted` `crunch` `shoegaze` `harp` `koto` `sitar` `banjo` `pizz` `ubass` `fingerbass` `pickbass` `slap` | `cut` `dec` `rel` `bright` |
 | `piano` `upright` | `rel` `det` `bright` |
 | `celesta` `toypiano` `vibes` `marimba` `xylo` `glock` `kalimba` `musicbox` `bells` `steelpan` `bowls` `gamelan` | `atk` `rel` `bright` |
-| `muted` | `cut` `dec` `bright` |
 | `epiano` `dx` `pluckbass` `contour` `glide` `airpad` `poly` `sinepluck` `pulsepluck` `glasspluck` | `atk` `rel` `port` |
 | `celestial` | `atk` `rel` |
 | `kit` `brushes` `k808` `k909` `k80s` `klofi` `perc` `surf` `rain` `wind` `brook` `birds` `insects` `fire` `vinyl` `hiss` | none |

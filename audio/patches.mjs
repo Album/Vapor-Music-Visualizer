@@ -213,11 +213,11 @@ const bound = (v, low, high) => Math.min(high, Math.max(low, v));
 export const shapers = table({
   cut: {about: 'filter cutoff in Hz', probe: [300, 6000], apply: (p, v) => { v = bound(v, 20, 20000); if ('cutoff' in p || p.engine === 'va') p.cutoff = v; else p.tone = v; }},
   res: {about: 'filter resonance 0–100', probe: [5, 85], apply: (p, v) => { p.res = bound(v, 0, 100) / 100; }},
-  env: {about: 'filter envelope depth 0–100', probe: [0, 90], apply: (p, v) => { if (p.engine === 'va') p.env = bound(v, -100, 100) / 25; }},
+  env: {about: 'filter envelope depth 0–100', probe: [0, 90], given: {cutoff: 500}, apply: (p, v) => { if (p.engine === 'va') p.env = bound(v, -100, 100) / 25; }},
   atk: {about: 'attack in ms', probe: [1, 400], apply: (p, v) => setEnv(p, 'a', bound(v, 0, 10000) / 1000)},
-  dec: {about: 'decay in ms', probe: [40, 2500], given: {sustain: 30, attack: 5}, apply: (p, v) => { v = bound(v, 1, 30000) / 1000; setEnv(p, 'd', v); if (p.engine === 'string' || p.engine === 'modal') p.decay = v; }},
+  dec: {about: 'decay in ms', probe: [40, 2500], given: {sustain: 30, attack: 5}, apply: (p, v) => { v = bound(v, 1, 15000) / 1000; setEnv(p, 'd', v); if (p.engine === 'string' || p.engine === 'modal') p.decay = v; }},
   sus: {about: 'sustain level 0–100', probe: [10, 100], given: {attack: 5}, apply: (p, v) => setEnv(p, 's', bound(v, 0, 100) / 100)},
-  rel: {about: 'release in ms', probe: [20, 1500], apply: (p, v) => { v = bound(v, 1, 20000) / 1000; setEnv(p, 'r', v); p.damp = v; }},
+  rel: {about: 'release in ms', probe: [20, 1500], given: {attack: 5}, dur: .12, apply: (p, v) => { v = bound(v, 1, 10000) / 1000; setEnv(p, 'r', v); p.damp = v; }},
   det: {about: 'detune between voices in cents', probe: [0, 40], given: {unison: 3, voices: 3}, apply: (p, v) => { p.detune = bound(v, 0, 1200); }},
   uni: {about: 'stacked voices 1–9', probe: [1, 5], apply: (p, v) => { p.unison = bound(v, 1, 9); p.voices = bound(v, 1, 9); }},
   sub: {about: 'sub-octave sine 0–100', probe: [0, 90], apply: (p, v) => { p.sub = bound(v, 0, 100) / 100; }},
@@ -257,7 +257,7 @@ export function shaperChanges(inst, word) {
       if (attack !== undefined) shapers.atk.apply(patch, attack);
       if (sustain !== undefined) shapers.sus.apply(patch, sustain);
       shaper.apply(patch, value);
-      const note = kit ? {pitch: 38, hz: 147, vel: .8, dur: .3, lane: 's', seed: 1009} : {pitch: 57, hz: 220, vel: .8, dur: .6, glideFrom: 50, seed: 1009};
+      const note = kit ? {pitch: 38, hz: 147, vel: .8, dur: .3, lane: 's', seed: 1009} : {pitch: 57, hz: 220, vel: .8, dur: shaper.dur ?? .6, glideFrom: 50, seed: 1009};
       const out = renderNote(patch, note, 11025);
       return Array.isArray(out) ? out[0] : out;
     });

@@ -302,3 +302,12 @@ test('a part name may carry capitals after its first letter', () => {
   assert.equal(formatTrack(parseTrack(text)), text);
   assert.ok(check('v19.T/Horn:trumpet/A=chords:C').warnings.some(w => /starts with a lowercase letter/.test(w)));
 });
+
+test('editing a parsed track in place, cutting a long form, and resetting scene words stay consistent', () => {
+  const track = parseTrack('v19.T/tempo=120/key=F.lyd/drums:k909/pad:warm/A=chords:C;drums:~four;drums.h:xxxx;pad:x;pad.lp:600;key:G.lyd;tempo:90;energy:50/B=A;drums:.;pad:.;key:.;tempo:.;energy:.');
+  assert.deepEqual(sceneChanges(track, 'A', 'B').map(c => c.text), ['− drums', '− pad', 'key F Lydian', 'tempo 120', 'louder']);
+  track.scenes[0].fields.push({target: 'pad', sub: 'rev', value: '40'});
+  assert.equal(perform(track).sections[0].params.pad.rev[0], '40', 'in-place edits invalidate cached scene resolution');
+  const longForm = check('v19.T/tempo=300/keys:piano/A=chords:C;keys:x---/form=' + Array(1200).fill('A').join('.'));
+  assert.ok(longForm.warnings.includes('The form is cut at 1000 scenes'));
+});

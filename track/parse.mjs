@@ -145,7 +145,12 @@ function readSetting(track, rawName, value, warn, line) {
     }
     case 'human': track.human = Math.max(0, Math.min(100, Number(value) || 0)); break;
     case 'seed': track.seed = (Number(value) >>> 0) || 1; break;
-    case 'form': track.form = value.split('.').filter(Boolean).slice(0, 1000); track.formWritten = value; break;
+    case 'form': {
+      const list = value.split('.').filter(Boolean);
+      if (list.length > 1000) warn('The form is cut at 1000 scenes');
+      track.form = list.slice(0, 1000); track.formWritten = value;
+      break;
+    }
     case 'space': case 'echo': case 'cloud': case 'master': case 'auto': track[name] = parseParams(value); break;
     case 'by': track.by = plain(value); break;
     default:
@@ -196,13 +201,23 @@ const resolved = new WeakMap();
  */
 export function resolveScene(track, name) {
   let memo = resolved.get(track);
-  if (!memo || memo.scenes !== track.scenes || memo.count !== track.scenes.length || memo.parts !== track.parts.length) {
-    memo = {scenes: track.scenes, count: track.scenes.length, parts: track.parts.length, fields: new Map(),
-      byName: new Map(track.scenes.map(scene => [scene.name, scene]))};
+  const kitsKey = track.parts.filter(p => instrument(p.inst)?.kind === 'kit').map(p => p.id).join('\0');
+  const valid = memo && memo.scenes === track.scenes && memo.count === track.scenes.length && memo.kitsKey === kitsKey
+    && track.scenes.every((s, i) => memo.refs[i] === s && memo.names[i] === s.name && memo.bases[i] === s.base
+      && memo.lengths[i] === s.fields.length && memo.first[i] === s.fields[0] && memo.last[i] === s.fields.at(-1));
+  if (!valid) {
+    memo = {
+      scenes: track.scenes, count: track.scenes.length, kitsKey,
+      kits: new Set(kitsKey ? kitsKey.split('\0') : []),
+      refs: track.scenes.slice(), names: track.scenes.map(s => s.name), bases: track.scenes.map(s => s.base),
+      lengths: track.scenes.map(s => s.fields.length), first: track.scenes.map(s => s.fields[0]), last: track.scenes.map(s => s.fields.at(-1)),
+      fields: new Map(), byName: new Map(track.scenes.map(scene => [scene.name, scene]))
+    };
     resolved.set(track, memo);
   }
   const start = memo.byName.get(name);
   if (!start) throw new RangeError('Unknown scene: ' + name);
+  if (memo.fields.has(start)) return memo.fields.get(start);
   // Walk up the `Base;` chain to a scene already resolved, to one with no base, or to where the chain closes on itself.
   const chain = [], walked = new Set();
   let scene = start, looped = false;
@@ -213,19 +228,17 @@ export function resolveScene(track, name) {
   }
   let fields = scene && !looped ? memo.fields.get(scene) : new Map();
   for (let i = chain.length - 1; i >= 0; i--) {
-    fields = overlay(track, fields, chain[i]);
+    fields = overlay(memo.kits, fields, chain[i], !looped);
     if (!looped) memo.fields.set(chain[i], fields);     // a looped chain reads differently from each of its scenes
   }
   return fields;
 }
-function overlay(track, inherited, scene) {
-  const fields = new Map(inherited);
+function overlay(kits, inherited, scene, copy) {
+  const fields = copy ? new Map(inherited) : inherited;
   // A whole-part clip replaces what the part inherited. For a drum kit that includes every inherited lane;
   // lanes written in the same scene are added to the clip, whichever comes first on the line.
   for (const field of scene.fields) {
-    if (field.sub !== null || sceneWords.includes(field.target)) continue;
-    const part = track.parts.find(p => p.id === field.target);
-    if (!part || instrument(part.inst)?.kind !== 'kit') continue;
+    if (field.sub !== null || !kits.has(field.target)) continue;
     for (const key of [...fields.keys()]) if (key.startsWith(field.target + '.') && laneId(key.slice(field.target.length + 1))) fields.delete(key);
   }
   for (const field of scene.fields) {

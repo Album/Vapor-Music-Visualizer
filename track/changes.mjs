@@ -23,22 +23,22 @@ export function sceneChanges(track, fromName, toName) {
   if (fromName === toName) return [];
   const from = fromName ? sceneFields(track, fromName) : new Map(), to = sceneFields(track, toName);
   const kits = new Set(track.parts.filter(p => instrument(p.inst)?.kind === 'kit').map(p => p.id));
-  const changes = [], keys = new Set([...from.keys(), ...to.keys()]);
+  const changes = [], whole = new Set(), wholeEntries = new Set(), keys = new Set([...from.keys(), ...to.keys()]);
   for (const key of keys) {
     const before = from.get(key), after = to.get(key);
     if (before === after || (silent(before) && silent(after))) continue;
     const [target, sub] = key.split('.');
     if (sub === undefined && sceneWords.includes(target)) {
-      if (target === 'chords') changes.push({part: null, kind: 'harmony', text: 'chords ' + (after ?? '').replace(/,/g, ' · ').replace(/\./g, ' ')});
-      else if (target === 'key') { let label = after; try { label = keyLabel(after ? parseKey(after) : track.key); } catch { /* keep the text */ } changes.push({part: null, kind: 'key', text: 'key ' + label}); }
-      else if (target === 'tempo') changes.push({part: null, kind: 'tempo', text: 'tempo ' + after});
-      else if (target === 'energy') changes.push({part: null, kind: 'energy', text: Number(after ?? 100) > Number(before ?? 100) ? 'louder' : 'softer'});
-      else if (target === 'into' && after && after !== 'none') changes.push({part: null, kind: 'into', text: 'ends with ' + after.replace(/\./g, ' + ')});
+      if (target === 'chords') changes.push({part: null, kind: 'harmony', text: 'chords ' + (silent(after) ? '' : after).replace(/,/g, ' · ').replace(/\./g, ' ').trim()});
+      else if (target === 'key') { let label = after; try { label = keyLabel(!silent(after) ? parseKey(after) : track.key); } catch { /* keep the text */ } changes.push({part: null, kind: 'key', text: 'key ' + label}); }
+      else if (target === 'tempo') changes.push({part: null, kind: 'tempo', text: 'tempo ' + (silent(after) ? track.tempo : after)});
+      else if (target === 'energy') changes.push({part: null, kind: 'energy', text: Number(silent(after) ? 100 : after) > Number(silent(before) ? 100 : before) ? 'louder' : 'softer'});
+      else if (target === 'into' && !silent(after) && after !== 'none') changes.push({part: null, kind: 'into', text: 'ends with ' + after.replace(/\./g, ' + ')});
       continue;
     }
     if (sub === undefined) {
-      if (silent(before)) changes.push({part: target, kind: 'enter', text: '+ ' + target});
-      else if (silent(after)) changes.push({part: target, kind: 'leave', text: '− ' + target});
+      if (silent(before)) { const entry = {part: target, kind: 'enter', text: '+ ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
+      else if (silent(after)) { const entry = {part: target, kind: 'leave', text: '− ' + target}; whole.add(target); wholeEntries.add(entry); changes.push(entry); }
       else changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? after : 'new pattern')});
     } else if (kits.has(target) && laneId(sub)) {
       const name = lanes[laneId(sub)].name.toLowerCase();
@@ -51,8 +51,7 @@ export function sceneChanges(track, fromName, toName) {
     }
   }
   // Enter and leave of a whole part subsume its lane and sound changes.
-  const whole = new Set(changes.filter(c => c.kind === 'enter' || c.kind === 'leave').filter(c => c.text.startsWith(c.part + ' ')).map(c => c.part));
-  return changes.filter(c => !(whole.has(c.part) && !c.text.startsWith(c.part + ' ') ) && !(whole.has(c.part) && (c.kind === 'sound' || c.kind === 'notes')));
+  return changes.filter(c => !whole.has(c.part) || wholeEntries.has(c));
 }
 
 /** The changes at each boundary of the form: entry i describes moving into form[i]. */

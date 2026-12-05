@@ -42,7 +42,7 @@ Sharps make brighter keys and flats darker ones only by habit; choose the key fo
 - **Syncopate one layer at a time.** A straight kick lets the bass push (`n1` on the last eighth lands the next chord early). A syncopated kick wants a simple bass.
 - **Ghost notes and accents make a pattern breathe**: `o` and digits in drum lanes, `g` and `a` on notes. A hi-hat written `53-453-4` grooves; `xxxxxxxx` is a machine.
 - **Swing by style**: house and techno 50–54 (`shuffle`), hip-hop 54–62, garage 56–60, jazz 62–67 (`swing`).
-- **Different lengths phase.** A three- or five-step figure against a four-beat bar (`~phase3`, `~phase5`, `~phase7`) keeps changing its accent and never tires. Two of them of different lengths, left and right, is the whole of a track.
+- **Different lengths phase.** A three- or five-step figure against a four-beat bar (`~phase3`, `~phase5`, `~phase7`), or a three-bar clip against a four-bar clip over `bars:12`, keeps changing its accent and never tires. Two of them of different lengths, left and right, is the whole of a track.
 - **Density runs opposite to tempo.** At 170 the harmony and bass move slowly; at 70 the hats can run in sixteenths and triplets.
 
 ## Melody
@@ -81,7 +81,7 @@ Give every part one job and one register. A full arrangement has at most one of 
 - **The room is the genre.** `room` and `studio` for funk, hip-hop, jazz; `plate` for pop, soul, synth-pop; `hall` for house and orchestral; `dark` for dub and deep house; `cathedral`, `shimmer`, `bloom` for ambient.
 - **Send amounts**: bass and kick dry; chords `rev10`–`25`; leads `rev20`–`40` with some `dly`; ambient anything up to `rev80`. More reverb pushes a part back; less brings it forward.
 - **Echo is rhythm.** `8d` (dotted eighth) fills the gaps of a simple line with a cross-rhythm; `4` is spacious; `16` is a slapback thickener. Send only one or two parts.
-- **Filters are arrangement.** Open a low-pass across a build (`lp:300~8000`); close one across an outro. A part that enters filtered and opens over eight bars arrives without anyone noticing.
+- **Filters and swells are arrangement.** Open a low-pass across a build (`lp:300~8000`) or swell strings across a scene (`vol:-12~0`); close one across an outro. A part that enters filtered and opens over eight bars arrives without anyone noticing.
 - **`duck` makes room for the kick.** `duck30`–`50` on bass, pads and long chords in dance music gives the pumping breath; none of it in acoustic styles.
 - **Wear**: `master=tape25` and `drums:klofi.lp7000` and `wow` on keys for lo-fi; `crush` on drums for grit; `drive` on bass or organ for weight.
 - **Width**: chords and arps are placed left and right automatically; bass and lead stay centred. `cho` widens a mono sound; do not put it on bass.

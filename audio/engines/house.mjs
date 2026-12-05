@@ -53,6 +53,8 @@ const shape = {
   bellkeys: {ring: 7, release: .185}, fmkeys: {ring: 6, release: .24}
 };
 
+export const rings = id => (shape[id]?.ring ?? 0) > 0;
+
 export function render(patch, note, rate) {
   const id = patch.voice, {ring} = shape[id], release = patch.release ?? shape[id].release;
   const firm = note.vel >= .62, f = note.hz;
