@@ -94,7 +94,7 @@ export function chokeGroup(n) {
   return null;
 }
 export function bendAt(curve, phase) {
-  if (!curve) return 0;
+  if (!curve?.length) return 0;
   for (let i = 1; i < curve.length; i++) {
     const [t, c] = curve[i],
       [previous, from] = curve[i - 1];

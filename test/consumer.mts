@@ -12,6 +12,13 @@ const next = createScore({seed:21, conductor:model}).nextPair();
 const hand = createBar({qpm:96, notes:[{
   voice:0, instrument:'celestial-harp', patch:'custom', pitch:60, at:0, length:1, velocity:66
 }]});
+const textured = createBar({edition:16, qpm:82, notes:[
+  {voice:4, instrument:'acoustic-strum', pitch:64, at:.05, length:.8, velocity:42,
+   strumDirection:'up', course:5, fret:0},
+  {voice:1, instrument:'glide-synth', pitch:60, at:1, length:.75, velocity:51,
+   bend:[[0,-200],[.24,0]], grain:{motion:'lift', amount:.15, seed:12}}
+], environment:{kind:'brook', at:2, length:.75, level:.3, seed:12, pan:.2}});
+midiFile([textured]);
 const patch: PcmPatch = ({sampleRate, seconds}) => new Float32Array(Math.ceil(sampleRate * seconds));
 const bell = definePatch({id:'round-bell', name:'Round bell', range:[48,96],
   controls:{brightness:{min:0, max:1, default:.4}}, midi:{instrument:'celesta',program:14}, render:patch});

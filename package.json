@@ -1,27 +1,56 @@
 {
   "name": "vapor-music",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "A deterministic generative composer, MIDI writer and procedural Web Audio instrument.",
   "type": "module",
   "license": "MIT",
-  "repository": {"type": "git", "url": "git+https://github.com/hraness/vapor-music.git"},
-  "bugs": {"url": "https://github.com/hraness/vapor-music/issues"},
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hraness/vapor-music.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hraness/vapor-music/issues"
+  },
   "homepage": "https://vapor.town/music",
-  "publishConfig": {"access": "public"},
+  "publishConfig": {
+    "access": "public"
+  },
   "exports": {
-    "./score": {"types": "./score.d.mts", "import": "./score.mjs"},
-    "./sound": {"types": "./sound.d.mts", "import": "./sound.mjs"},
+    "./score": {
+      "types": "./score.d.mts",
+      "import": "./score.mjs"
+    },
+    "./sound": {
+      "types": "./sound.d.mts",
+      "import": "./sound.mjs"
+    },
     "./package.json": "./package.json"
   },
-  "bin": {"vapor-music": "./bin/vapor-music.mjs"},
+  "bin": {
+    "vapor-music": "./bin/vapor-music.mjs"
+  },
   "files": [
-    "score.mjs", "score.d.mts", "sound.mjs", "sound.d.mts", "performance.d.mts", "transport.d.mts",
-    "runtime/", "bin/", "examples/", "LICENSE", "THIRD_PARTY.md", "licenses/"
+    "score.mjs",
+    "score.d.mts",
+    "sound.mjs",
+    "sound.d.mts",
+    "performance.d.mts",
+    "transport.d.mts",
+    "runtime/",
+    "bin/",
+    "examples/",
+    "LICENSE",
+    "THIRD_PARTY.md",
+    "licenses/"
   ],
-  "engines": {"node": ">=20"},
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "test": "node --test test/*.test.mjs",
     "typecheck": "tsc --project test/tsconfig.json"
   },
-  "devDependencies": {"typescript": "5.9.3"}
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
 }
