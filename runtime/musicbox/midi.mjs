@@ -84,7 +84,7 @@ export function midiFile(bars) {
     levels = [],
     rooms = [],
     heldNotes = new Map(),
-    bendRanges = new Set();
+    bendRanges = new Map();
   let time = 0,
     lastTempo,
     lastKey,
@@ -113,6 +113,12 @@ export function midiFile(bars) {
     if (held) note(held.voice, held.pitch, held.velocity, held.on, held.off);
     heldNotes.set(role, {voice: n.voice, pitch: n.pitch, velocity: n.velocity, on, off});
   }
+  function setBendRange(channel, track, tick, range) {
+    if (bendRanges.get(channel) === range) return;
+    for (const [control, value] of [[101,0],[100,0],[6,range],[38,0],[101,127],[100,127]])
+      event(track, tick, 1, [176 + channel, control, value]);
+    bendRanges.set(channel, range);
+  }
   function pitchBend(n, bar, on, off) {
     // A pitch wheel moves the entire MIDI channel, including a ringing chord.
     if (!n.bend || bar.notes.some(other => {
@@ -122,14 +128,11 @@ export function midiFile(bars) {
       return other.at < n.at + n.length && other.at + other.length > n.at;
     })) return;
     const channel = voices[n.voice].channel, track = n.voice + 1;
-    if (!bendRanges.has(channel)) {
-      for (const [control, value] of [[101,0],[100,0],[6,2],[38,0],[101,127],[100,127]])
-        event(track, on, 1, [176 + channel, control, value]);
-      bendRanges.add(channel);
-    }
+    const range = bar.edition >= 16 && timbres[n.tone ?? bar.palette[n.voice]]?.id === 'glide-synth' ? 12 : 2;
+    setBendRange(channel, track, on, range);
     let previous = 8192;
     function wheel(tick, cents, order = 1) {
-      const value = Math.max(0, Math.min(16383, Math.round(8192 + 8192 * cents / 200)));
+      const value = Math.max(0, Math.min(16383, Math.round(8192 + 8192 * cents / (100 * range))));
       if (value !== previous) event(track, tick, order, [224 + channel, value & 127, value >> 7]);
       previous = value;
     }
@@ -253,6 +256,9 @@ export function midiFile(bars) {
       if (on >= end) continue;
       if (n.syllable) event(voice + 1, on, 1, text(5, n.syllable));
       const patch = timbres[n.tone ?? bar.palette[voice]];
+      const channel = voices[voice].channel;
+      if (bendRanges.get(channel) === 12 && patch?.id !== 'glide-synth')
+        setBendRange(channel, voice + 1, on, 2);
       if (bar.edition >= 13 && voice === 3) {
         // CC74 is the receiving synth's tone control. Centre it again when
         // the same channel returns to the electronic bass.
@@ -277,6 +283,7 @@ export function midiFile(bars) {
       const direction =
         guitar ? ['Shoegaze guitar', cleanGuitar ? 'volume swell' : 'fuzz', (n.pickup ?? 'pair') + ' pickup',
           bar.edition >= 10 && ['bend', 'slide', 'glide'].includes(n.technique) ? undefined : n.technique].filter(Boolean).join(' / ')
+          : bar.edition >= 16 && n.strumDirection ? patch.name + ' / ' + n.strumDirection + (n.technique === 'mute' ? ' palm mute' : 'stroke')
           : portamento ? patch.name + ' / portamento'
           : bar.rhythm && voice === 7
           ? [n.technique, n.hammer].filter(Boolean).join(' / ')
@@ -312,6 +319,8 @@ export function midiFile(bars) {
     }
     time = end;
   }
+  for (const [voice, part] of voices.entries())
+    if (bendRanges.get(part.channel) === 12) setBendRange(part.channel, voice + 1, time, 2);
   for (const held of heldNotes.values()) note(held.voice, held.pitch, held.velocity, held.on, held.off);
   if (pedal) event(8, time, 3, [176 + voices[7].channel, 64, 0]);
   // Keep the original part indices and MIDI channels while writing, then

@@ -15,6 +15,7 @@ import {parts} from './seats.mjs';
 import {resonator, sampleRate} from './resonators.mjs';
 import {heldLevel, pianoStringBank} from './pedaling.mjs';
 import {studioZone} from './studio-patches.mjs';
+import {strummed, strumZone} from './strummed-strings.mjs';
 import {guitarPedalFor, guitarZone} from './guitar-pickup.mjs';
 import {atmosphericGuitar, guitarAmp, reverseRoom} from './guitar-amp.mjs';
 import {createMixLeveler} from './mix-levels.mjs';
@@ -109,9 +110,9 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     return guitars.get(key);
   }
   function output(n, bar, family) {
-    // These seats also host acoustic strings. An electronic pluck gets the
-    // same pan and room sends without driving the acoustic soundboard.
-    if (bar.edition >= 11 && family === 'studioSynth' && (n.voice === 2 || n.voice === 4)) {
+    // Electronic plucks and guitar zones with a rendered pickup or body
+    // use the seat's pan and sends without a second acoustic soundboard.
+    if (bar.edition >= 11 && (family === 'studioSynth' || strummed(family)) && (n.voice === 2 || n.voice === 4)) {
       if (!electronicBuses.has(n.voice)) electronicBuses.set(n.voice, panner(parts[n.voice].pan, mix));
       return electronicBuses.get(n.voice);
     }
@@ -228,6 +229,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
         key: JSON.stringify([n.patch, n.pitch, n.velocity, frames, controls])};
     }
     const family = n.voice === 6 ? 'kit' : timbres[n.tone].family;
+    if (strummed(family)) return strumZone(n, timbres[n.tone], n.length * 60 / bar.qpm);
     if (family === 'shoegazeGuitar') return guitarZone(n, n.length * 60 / bar.qpm);
     if (family === 'syllable' || family === 'studioSynth')
       return studioZone(timbres[n.tone], n, n.length * 60 / bar.qpm);

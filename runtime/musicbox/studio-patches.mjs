@@ -73,7 +73,8 @@ export function studioZone(patch, note, seconds) {
     // Key-off is scheduled at its exact score time. A shared buffer needs
     // enough material for the highest transposition in this note's zone.
     const carry = patch.id === 'muted-synth-bass' && note.bassTie ? 1 : 0;
-    const needed = (seconds + patch.release + 0.025) * 2 ** ((note.pitch - root) / 12) + carry;
+    const bend = patch.id === 'glide-synth' && note.bend ? Math.max(0, ...note.bend.map(point => point[1])) / 100 : 0;
+    const needed = (seconds + patch.release + 0.025) * 2 ** ((note.pitch + bend - root) / 12) + carry;
     gate = classicDurations.find((duration) => duration >= needed) ?? Math.ceil(needed);
   }
   return {family: patch.family, root, firm, gate, variant, key: [patch.family, root, firm, gate, variant].join('/')};

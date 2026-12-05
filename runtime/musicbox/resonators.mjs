@@ -8,6 +8,7 @@ import {choir} from './choir.mjs';
 import {piano, electricTine} from './keyboards.mjs';
 import {studioOscillator} from './studio-oscillators.mjs';
 import {syllableVoice} from './syllables.mjs';
+import {strummed, strummedString} from './strummed-strings.mjs';
 import {magneticGuitarPickup} from './guitar-pickup.mjs';
 export {rate as sampleRate};
 export const frequency = (pitch) => 440 * 2 ** ((pitch - 69) / 12);
@@ -277,7 +278,8 @@ export function resonator(
 ) {
   const f = frequency(pitch),
     edge = strike === 'edge';
-  const samples = family === 'shoegazeGuitar' ? electricGuitar(pitch, firm, open, touch, pickup, gate, variant)
+  const samples = strummed(family) ? strummedString(stringWave, family, pitch, firm, open, touch, pickup, gate, variant)
+    : family === 'shoegazeGuitar' ? electricGuitar(pitch, firm, open, touch, pickup, gate, variant)
     : family === 'studioSynth' ? studioOscillator(f, variant || 'pulse-lead', gate, firm)
     : family === 'syllable' ? syllableVoice(f, variant, gate, firm)
     : family === 'vocalTract'

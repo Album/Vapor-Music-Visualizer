@@ -222,6 +222,16 @@ export function studioOscillator(f, id, seconds, firm) {
       controls = (t) => [1 - Math.exp(-t / 0.046), 0];
       oscillator = grain;
       break;
+    case 'glide-synth':
+      // A round ribbon-controller voice. The close pulse and low triangle
+      // keep the moving pitch legible without the edge of a hard-sync lead.
+      secondaryStep = detune(-2.3);
+      damping = 1.48;
+      controls = t => [(1 - Math.exp(-t / .019)) * (.76 + .24 * Math.exp(-t / .21)),
+        .22 + .035 * sine(t * .43), .50, Math.min(2850, 620 + 1.95 * f + 560 * Math.exp(-t / .16))];
+      oscillator = () => .51 * sine(phase) + lowpass(.23 * pulse(second, secondaryStep, color)
+        + .24 * (1 - 4 * Math.abs(phase - .5)) + .035 * sine(2 * phase));
+      break;
     case 'poly-brass':
       secondaryStep = detune(3.6);
       damping = 0.93;
