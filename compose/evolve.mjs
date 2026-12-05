@@ -33,7 +33,8 @@ const playing = (fields, id) => {
  *   seed     varies the choices (defaults to the track's seed and how far it has evolved)
  *   choose   optional (options, context) → index, to let a listener or a model pick among candidate moves;
  *            each option is {move, about}. May return a promise; then evolve returns one too.
- * Returns {text, track, scene, move, about, changes}: the new score text, its parsed form, and what changed in words.
+ * Returns {text, track, scene, move, about, changes, at}: the new score text, its parsed form, what changed in words,
+ * and the index in the form where the new scene first plays (everything before it is untouched).
  */
 export function evolve(input, {seed = null, choose = null} = {}) {
   const track = typeof input === 'string' ? parseTrack(input) : parseTrack(formatTrack(input));
@@ -41,7 +42,10 @@ export function evolve(input, {seed = null, choose = null} = {}) {
   const r = randomSource((seed ?? track.seed) * 7907 + count * 104729 + 13);
   const pick = list => list[Math.floor(r() * list.length)];
   const parts = track.parts.map(part => ({...part, entry: instrument(part.inst)})).filter(part => part.entry);
-  const last = track.form.at(-1), lastFields = sceneFields(track, last);
+  // A piece that already has an ending keeps it: new scenes go in before the fade, which is pushed later.
+  const fades = name => (sceneFields(track, name).get('into') ?? '').split('.').includes('fade');
+  const ending = track.form.length > 1 && fades(track.form.at(-1)) ? track.form.at(-1) : null;
+  const last = ending ? track.form.at(-2) : track.form.at(-1), lastFields = sceneFields(track, last);
   // The fullest scene is home: lifts and peaks build on it, grooves return to it.
   let full = last, most = -1;
   for (const name of new Set(track.form)) {
@@ -141,8 +145,8 @@ export function evolve(input, {seed = null, choose = null} = {}) {
     }
   };
   // The arc: where the last scene was decides what can follow.
-  const lastMove = evolved.exec(last)?.[1] ?? null, ended = (lastFields.get('into') ?? '').split('.').includes('fade');
-  // After a written ending the music comes back in through a break; otherwise the last move decides what may follow.
+  const lastMove = evolved.exec(last)?.[1] ?? null, ended = fades(last);
+  // After a fade with nothing behind it the music comes back in through a break; otherwise the last move decides what may follow.
   const next = ended ? ['Break'] : {Lift: ['Turn', 'Break'], Turn: ['Break', 'Peak', 'Groove'], Break: ['Peak'], Peak: ['Groove', 'Turn'], Groove: ['Lift', 'Turn']}[lastMove] ?? ['Lift', 'Turn'];
   const candidates = next.map(move => ({move, ...options[move]()}));
   const finish = index => {
@@ -151,9 +155,11 @@ export function evolve(input, {seed = null, choose = null} = {}) {
     const known = track.scenes.map(scene => ({name: scene.name, fields: sceneFields(track, scene.name)}));
     const [line] = writeScenes([{name, fields: chosen.fields}], known);
     track.scenes.push(parseTrack('v' + track.version + '/' + line).scenes[0]);
+    if (ending) track.form.pop();
     for (let i = 0; i < chosen.repeat; i++) track.form.push(name);
+    if (ending) track.form.push(ending);
     const text = formatTrack(track), parsed = parseTrack(text);
-    return {text, track: parsed, scene: name, move: chosen.move, about: chosen.about, changes: sceneChanges(parsed, last, name)};
+    return {text, track: parsed, scene: name, move: chosen.move, about: chosen.about, changes: sceneChanges(parsed, last, name), at: track.form.indexOf(name)};
   };
   if (!choose) return finish(Math.floor(r() * candidates.length));
   const answer = choose(candidates.map(({move, about}) => ({move, about})), {title: track.title, form: track.form.slice(), last});

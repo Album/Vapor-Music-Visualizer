@@ -8,7 +8,7 @@ import {createRenderer} from './mixer.mjs';
 //
 // Messages in:
 //   {type: 'load', id, text, from}    start rendering `text` from `from` seconds
-//   {type: 'extend', id, text}        the score grew: carry on into the new text without a gap
+//   {type: 'extend', id, text}        the score grew: carry on into the new text, switching where the two part ways
 //   {type: 'clock', time}             where the listener is now (track seconds)
 //   {type: 'stop'}
 // Messages out (through `post(message, transfer)`):
@@ -19,6 +19,14 @@ import {createRenderer} from './mixer.mjs';
 export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm = 5, defer = fn => setTimeout(fn, 0)} = {}) {
   const cache = new Map();
   let renderer = null, id = 0, heard = 0, at = 0, scheduled = false, ended = false, pending = null;
+  // Where two performances of a growing score part ways: the start of the first scene that differs.
+  const divergence = (before, after) => {
+    for (let i = 0; i < before.sections.length; i++) {
+      const a = before.sections[i], b = after.sections[i];
+      if (!b || a.name !== b.name || Math.abs(a.start - b.start) > 1e-6 || Math.abs(a.end - b.end) > 1e-6) return a.start;
+    }
+    return before.seconds;
+  };
   const open = (text, from) => createRenderer(perform(parseTrack(text)), {rate, cache, from});
   // Run a renderer silently up to `to` so its echoes and reverb are already sounding when it takes over.
   const warmUp = (text, to) => {
@@ -71,7 +79,7 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
           // A longer score is balanced as a whole, so its levels may differ a little from the shorter one's.
           // The change is made where the music itself changes: at the end of what was already written.
           id = message.id; ended = false;
-          const seam = renderer.performance.seconds;
+          const seam = divergence(renderer.performance, perform(parseTrack(message.text)));
           if (at < seam - .05) pending = {text: message.text, seam};
           else swap(message.text);
           schedule();

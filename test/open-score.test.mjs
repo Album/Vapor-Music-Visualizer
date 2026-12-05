@@ -154,7 +154,9 @@ test('evolving appends one scene, keeps everything already written, and follows 
       const before = parseTrack(text), step = evolve(text);
       assert.ok(moves.includes(step.move));
       assert.equal(step.track.scenes.length, before.scenes.length + 1);
-      assert.deepEqual(step.track.form.slice(0, before.form.length), before.form, 'the past is never rewritten');
+      assert.deepEqual(step.track.form.slice(0, step.at), before.form.slice(0, step.at), 'the past is never rewritten');
+      assert.equal(step.track.form.at(-1), before.form.at(-1), 'a written ending stays the ending');
+      assert.ok(step.at >= before.form.length - 1);
       assert.deepEqual(step.track.scenes.slice(0, before.scenes.length), before.scenes);
       assert.deepEqual(perform(step.track).warnings, [], style + ' step ' + i);
       assert.ok(step.about.length > 0);
