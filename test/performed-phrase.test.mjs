@@ -32,6 +32,16 @@ test('authored phrases hear their preceding notes and survive a JSON round trip'
   assert.equal(imported.bars[0].notes[0].pitch, 48);
   assert.deepEqual(midiFile(imported.bars), midiFile(opening()));
   assert.throws(() => readPerformance({...original, version: 2}), /version/);
+  for (const palette of [[], Array(5).fill(null), [null, null, null, 52, 0]]) {
+    const broken = {...original, bars: [{...original.bars[0], palette}]};
+    assert.throws(() => readPerformance(broken), /instrument assignment/);
+  }
+  assert.throws(() => readPerformance({...original, bars: [{...original.bars[0], edition: 999}]}), /edition/);
+  for (const bad of [{bend: 'slide'}, {taps: [2]}, {midiProgram: -1}]) {
+    const b = structuredClone(original.bars[0]);
+    Object.assign(b.notes[0], bad);
+    assert.throws(() => createPerformance([b]), /invalid/);
+  }
   bars[0].notes[0].length = 20;
   assert.throws(() => createPerformance(bars), /note/);
 });
