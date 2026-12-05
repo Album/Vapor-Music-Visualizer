@@ -1,0 +1,147 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createPlayback} from '../audio/play.mjs';
+
+// A stand-in for the browser's audio clock and worker, so the scheduling can be checked without either.
+function stage() {
+  const context = {
+    currentTime: 0, state: 'running', destination: {}, started: [],
+    createGain: () => ({gain: {value: 1}, connect() {}}),
+    createBuffer: (channels, length) => ({length, getChannelData: () => new Float32Array(length)}),
+    createBufferSource() { const source = {connect() {}, start: when => context.started.push({when, source}), stop() { source.stopped = true; }}; return source; },
+    resume: async () => {}
+  };
+  const worker = {sent: [], postMessage(message) { worker.sent.push(message); }, terminate() {}};
+  const chunk = (id, at, seconds = .25) => worker.onmessage({data: {type: 'chunk', id, at, left: new Float32Array(Math.round(seconds * 44100)), right: new Float32Array(Math.round(seconds * 44100)), levels: []}});
+  return {context, worker, chunk};
+}
+
+test('playback keeps one clock through pause, seek and a growing score', async () => {
+  const {context, worker, chunk} = stage();
+  let ends = 0;
+  const playback = createPlayback({worker, context, onEnd: () => ends++});
+  playback.load('a');
+  const load = worker.sent.at(-1);
+  assert.deepEqual([load.type, load.from], ['load', 0]);
+  chunk(load.id, 0); chunk(load.id, .25);
+  assert.equal(context.started.length, 0, 'nothing sounds before play');
+  await playback.play();
+  assert.equal(context.started.length, 2);
+  assert.ok(Math.abs(context.started[1].when - context.started[0].when - .25) < 1e-9, 'slices follow each other exactly');
+  context.currentTime = 1.06;
+  assert.ok(Math.abs(playback.time - 1) < 1e-6);
+
+  // The score grows: the same stream carries on, and an end reported for the shorter score is ignored.
+  playback.extend('ab');
+  const extend = worker.sent.at(-1);
+  assert.equal(extend.type, 'extend');
+  chunk(load.id, .5);
+  assert.equal(context.started.length, 3, 'a slice already on its way when the score grew is still played');
+  worker.onmessage({data: {type: 'end', id: load.id, at: 2, epoch: 0}});
+  context.currentTime = 5; playback.play(); await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(ends, 0, 'the old ending no longer applies');
+  worker.onmessage({data: {type: 'end', id: load.id, at: 6, epoch: extend.epoch}});
+  context.currentTime = 7.2; await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(ends, 1);
+  assert.equal(playback.playing, false);
+  assert.ok(Math.abs(playback.time - 6) < 1e-6, 'the clock stops at the end');
+
+  // Pause is exact: what was scheduled is dropped and rendered again from the paused moment.
+  playback.load('ab', 3); await playback.play();
+  context.currentTime += 1;
+  assert.equal(playback.time, 3, 'the clock waits for the first slice of sound');
+  const loads = () => worker.sent.filter(message => message.type === 'load');
+  chunk(loads().at(-1).id, 3, 2);
+  context.currentTime += 1; await playback.pause();
+  const again = loads().at(-1);
+  assert.equal(again.type, 'load');
+  assert.ok(Math.abs(again.from - playback.time) < 1e-9 && Math.abs(playback.time - 3.94) < .05);
+  chunk(again.id - 1, 4);                                  // a slice of the stream that was abandoned
+  await playback.play();
+  assert.ok(!context.started.some(s => s.when > context.currentTime + 1), 'slices of an abandoned stream are not played');
+  playback.dispose();
+});
+
+test('playback methods stand on their own and remember the score they were given', async () => {
+  const {context, worker, chunk} = stage();
+  const {load, extend, play, pause, seek, dispose} = createPlayback({worker, context});
+  load('a');
+  chunk(worker.sent.at(-1).id, 0, 2);
+  await play();
+  context.currentTime = 1.06;
+  extend('ab');
+  await pause();
+  assert.deepEqual([worker.sent.at(-1).type, worker.sent.at(-1).text], ['load', 'ab'], 'a pause reloads the score as it has grown');
+  assert.ok(Math.abs(worker.sent.at(-1).from - 1) < 1e-6);
+  seek(4);
+  assert.deepEqual([worker.sent.at(-1).type, worker.sent.at(-1).text, worker.sent.at(-1).from], ['load', 'ab', 4]);
+  dispose();
+});
+
+test('levels are those of the moment being heard, not of the slice last rendered', async () => {
+  const {context, worker} = stage();
+  const playback = createPlayback({worker, context});
+  playback.load('a');
+  const id = worker.sent.at(-1).id, slice = (at, level) => worker.onmessage({data: {type: 'chunk', id, at, left: new Float32Array(44100), right: new Float32Array(44100), levels: [level]}});
+  slice(0, .1); slice(1, .2); slice(2, .3);
+  await playback.play();
+  context.currentTime = .56;
+  assert.deepEqual(playback.levels, [.1]);
+  context.currentTime = 1.56;
+  assert.deepEqual(playback.levels, [.2]);
+  playback.dispose();
+});
+
+test('a score that grows too late takes back what was scheduled past the join', async () => {
+  const {context, worker, chunk} = stage();
+  const playback = createPlayback({worker, context});
+  playback.load('a');
+  const id = worker.sent.at(-1).id;
+  for (let at = 0; at < 4; at++) chunk(id, at, 1);
+  await playback.play();
+  context.currentTime = 1.06;                               // one second in; slices are scheduled up to four
+  playback.extend('ab');
+  worker.onmessage({data: {type: 'rewind', id, at: 2.5, jump: false}});
+  const sounding = context.started.map(({source}) => [source.at, source.stopped === true, source.until]);
+  assert.deepEqual(sounding, [[0, false, 1], [1, false, 2], [2, true, 2.5], [3, true, 4]], 'the slice across the join is cut there and the one after it is dropped');
+  chunk(id, 2.5, 1);
+  assert.ok(Math.abs(context.started.at(-1).when - (2.5 + .06)) < 1e-9, 'the new slice lands on the join');
+  assert.ok(Math.abs(playback.time - 1) < 1e-6, 'the clock does not move');
+
+  // The old score had ended and the listener sat in the silence after it: playback goes back to where the music stopped.
+  worker.onmessage({data: {type: 'end', id, at: 6, epoch: 1}});
+  context.currentTime = 7.5; await new Promise(resolve => setTimeout(resolve, 150));
+  assert.equal(playback.ended, true);
+  playback.extend('abc');
+  worker.onmessage({data: {type: 'rewind', id, at: 4, jump: true}});
+  assert.equal(playback.time, 4);
+  chunk(id, 4, 1);
+  await playback.play();
+  assert.equal(worker.sent.filter(message => message.type === 'load').length, 1, 'it carries on in the same stream instead of starting over');
+  assert.ok(Math.abs(context.started.at(-1).when - (context.currentTime + .06)) < 1e-9);
+  context.currentTime += .56;
+  assert.ok(Math.abs(playback.time - 4.5) < 1e-6);
+  playback.dispose();
+});
+
+test('seeking past the end finishes cleanly, and resuming a grown score waits for the worker', async () => {
+  const {context, worker, chunk} = stage();
+  let ends = 0;
+  const playback = createPlayback({worker, context, onEnd: () => ends++});
+  playback.load('a');
+  chunk(worker.sent.at(-1).id, 0, 2);
+  await playback.play();
+  context.currentTime = 1;
+  playback.seek(60);
+  worker.onmessage({data: {type: 'end', id: worker.sent.at(-1).id, at: 6, epoch: 0}});
+  assert.equal(playback.ended, true);
+  assert.equal(playback.playing, false);
+  assert.equal(playback.time, 6);
+  assert.equal(ends, 1);
+
+  context.currentTime = 40;
+  playback.extend('ab');
+  await playback.play();
+  assert.equal(playback.time, 6, 'the clock waits at the seam instead of jumping by wall time');
+  playback.dispose();
+});

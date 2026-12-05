@@ -1,0 +1,294 @@
+import {table} from '../track/table.mjs';
+// Styles are recipes, not code: a tempo range, a palette of keys, a band, and
+// banks of progressions and patterns to draw from. The generator reads them;
+// so can a person or a model looking for how a genre is put together. To add
+// a style, add an entry. To make a hybrid, the generator takes the rhythm
+// section of one recipe and the harmony and colour of another.
+//
+// A seat is one part of the band:
+//   id      the part name in the score
+//   inst    instruments to choose from, with their effect words
+//   clip    patterns to choose from (idioms or literal clips)
+//   write   a line to be composed instead: hook | sparse | line | long | chop
+//   in      scenes the part plays in: g groove, i intro, b bridge, k break, p peak (default: all but intro and break)
+//   chance  how often the seat is filled at all (default 1)
+//
+// Progressions are Roman numerals against the key, so a scene can change key
+// and keep its harmony. One chord per bar; `.` splits a bar.
+
+const seat = (id, inst, rest = {}) => ({id, inst: [].concat(inst), ...rest});
+
+export const styles = table({
+  club: {
+    name: 'Club', about: 'Deep house built on interlocking arpeggios, a muted bass and a slow pad. The house style.',
+    tempo: [118, 125], modes: ['min', 'dor'], tonics: ['A', 'C', 'D', 'F', 'G', 'E', 'Fs'], space: 'hall', echo: '8d.fb42',
+    seats: [
+      seat('drums', ['k909', 'k909.lp9000'], {clip: ['~house', '~deep', '~house'], in: 'gbp'}),
+      seat('bass', ['pluckbass.duck35', 'contour.duck30', 'sub.duck30'], {clip: ['~pump', '~synth', '1--1--1-,1--1-.b7-', '1-------,1-----5-'], in: 'gbp'}),
+      seat('keys', ['poly.duck45', 'stab.duck40', 'epiano.duck30'], {clip: ['~stabs', '~push', '~offbeat', '.x-.x-.x'], in: 'gbp', chance: .8}),
+      seat('arp', ['sinepluck', 'pulsepluck', 'celestial', 'glasspluck.vol-2'], {clip: ['~phase3', '~phase5', '~ostinato', '~phase7'], in: 'gibkp'}),
+      seat('pad', ['airpad.duck50', 'warm.duck50', 'choirpad.duck50'], {clip: ['x'], in: 'gibkp'}),
+      seat('top', ['vibes.vol-3', 'celestial.vol-3', 'glock.vol-5', 'kalimba.vol-3'], {write: 'sparse', in: 'bp', chance: .75}),
+      seat('vox', ['chop.vol-5.dly35.rev35'], {write: 'chop', in: 'p', chance: .3})
+    ],
+    chords: ['i9,bVImaj7,bIIImaj9,bVII6', 'i9,i9,ivm9,bVII13', 'im11,im11,bVImaj9,bVImaj9', 'i9,bIIImaj7,ivm9,bVImaj7', 'im9', 'bVImaj9,bVII6,i9,i9'],
+    bridge: ['ivm9,bVII13,bIIImaj9,bVImaj7', 'bVImaj9,bVII6,vm7,i9', 'ivm9,ivm9,bVImaj7,bVII6']
+  },
+  ambient: {
+    name: 'Ambient', about: 'No pulse. Long pads, a few plucked notes, bowls and weather.',
+    tempo: [54, 72], modes: ['lyd', 'maj', 'dor'], tonics: ['E', 'D', 'C', 'F', 'A', 'G'], space: 'shimmer', echo: '4d.fb55', human: 30,
+    seats: [
+      seat('pad', ['warm', 'airpad', 'glass', 'choirpad'], {clip: ['x'], in: 'gibkp'}),
+      seat('glass', ['shimmer.vol-3', 'glass.vol-2', 'oohs.vol-3'], {clip: ['x', 'x-------,........'], in: 'gbp', chance: .7}),
+      seat('pluck', ['celestial.grain35', 'harp.grain25', 'kalimba.grain30', 'sinepluck.grain30'], {clip: ['~broken', '1...3...,..2....4', '1.....3.,....2...'], in: 'gibp'}),
+      seat('bowl', ['bowls.vol-2', 'vibes.vol-2', 'bells.vol-4'], {write: 'sparse', in: 'gbp', chance: .8}),
+      seat('drone', ['drone.vol-2'], {clip: ['~drone'], in: 'gkp', chance: .5}),
+      seat('air', ['surf', 'rain', 'wind', 'brook', 'insects'], {clip: ['x'], in: 'gibkp', chance: .8})
+    ],
+    chords: ['Imaj9,vi9,IVmaj7s11,V6', 'Imaj7s11,Imaj7s11,vi9,vi9', 'IVmaj9,Imaj9,IVmaj9,iii7', 'Imaj9', 'I69,bVIImaj7,IVmaj9,I69'],
+    bridge: ['vi9,IVmaj9,ii9,Vsus', 'IVmaj7s11,iii7,vi9,Imaj9']
+  },
+  citypop: {
+    name: 'City pop', about: 'Late-seventies Tokyo: electric piano, slap and contour bass, bright sevenths and a lead that sings.',
+    tempo: [98, 114], modes: ['maj'], tonics: ['F', 'C', 'Eb', 'Bb', 'G', 'D', 'A'], space: 'plate', echo: '8d.fb30',
+    seats: [
+      seat('drums', ['k80s', 'kit'], {clip: ['~citypop', '~pop', '~disco']}),
+      seat('bass', ['contour', 'fingerbass', 'slap.vol-1'], {clip: ['1--1-.5-,1--3-5.bn1', '1.-1.u1.5,1.-1.b7.5', '~octaves']}),
+      seat('keys', ['epiano', 'dx', 'poly'], {clip: ['x--x--x-', '~push', '.x-x..x-,x--x.x..'], in: 'gibkp'}),
+      seat('gtr', ['clean.vol-2', 'muted.vol-1'], {clip: ['.qx.qx.qx.qx', '~chop', '..qx...qx.qx..qx..qx.'], chance: .6}),
+      seat('pad', ['stringpad.vol-2', 'strings.vol-2'], {clip: ['x'], in: 'bp', chance: .6}),
+      seat('lead', ['glide', 'sax', 'saw.lp4200', 'voice'], {write: 'hook', in: 'bp'}),
+      seat('top', ['glock.vol-5', 'bell.vol-5', 'vibes.vol-3'], {write: 'sparse', in: 'p', chance: .5})
+    ],
+    chords: ['IVmaj9,iii7,ii9,V13sus', 'Imaj9,vi9,ii9,V13', 'IVmaj7,V9sus,iii7,vi9', 'ii9,V13,Imaj9,VI7b9', 'Imaj9,I7,IVmaj9,ivm6'],
+    bridge: ['vi9,II9,ii9,V7b9', 'bVImaj7,bVII6,Imaj9,Imaj9', 'iii7,VI7b9,ii9,V13sus']
+  },
+  lofi: {
+    name: 'Lo-fi', about: 'Dusty swung drums, a felt piano or electric piano, tape wobble, vinyl underneath.',
+    tempo: [70, 86], modes: ['maj', 'dor', 'min'], tonics: ['C', 'F', 'Eb', 'D', 'G', 'Bb'], space: 'room', echo: '8d.fb25', shuffle: [56, 62],
+    master: 'tape35', human: 26,
+    seats: [
+      seat('drums', ['klofi'], {clip: ['~lofi', '~boombap']}),
+      seat('bass', ['ubass', 'sub.vol-1', 'fingerbass'], {clip: ['1--.1-5-,1--.3-bn1-', '1-----5-,1---.-n1-', '~two']}),
+      seat('keys', ['upright.wow30.lp3800', 'epiano.wow25', 'wurli.wow25.lp4500'], {clip: ['x-------,x---x---', 'x--x----,.x---x--', '~charleston'], in: 'gibkp'}),
+      seat('gtr', ['jazzgtr.vol-2.wow20', 'nylon.vol-2'], {write: 'sparse', in: 'gbp', chance: .6}),
+      seat('lead', ['vibes.vol-2', 'flute.vol-2.wow20', 'kalimba'], {write: 'hook', in: 'bp', chance: .6}),
+      seat('dust', ['vinyl'], {clip: ['x'], in: 'gibkp'})
+    ],
+    chords: ['ii9,V13,Imaj9,vi9', 'Imaj9,vi9,ii9,V7b9', 'IVmaj7,iii7,ii9,Imaj9', 'i9,ivm9,bVIImaj7,bIIImaj9', 'ii9,bII7,Imaj9,Imaj9'],
+    bridge: ['IVmaj9,ivm6,iii7,VI7b9', 'vi9,II9,ii9,V13']
+  },
+  synthwave: {
+    name: 'Synthwave', about: 'Gated snare, an eighth-note ladder bass, pulse arpeggios and a saw lead over wide string pads.',
+    tempo: [86, 108], modes: ['min', 'dor'], tonics: ['A', 'E', 'D', 'C', 'Fs', 'B'], space: 'plate', echo: '8d.fb45',
+    seats: [
+      seat('drums', ['k80s'], {clip: ['~synthpop', '~motorik', '~pop']}),
+      seat('bass', ['moog', 'fmbass', 'contour'], {clip: ['~eighths', '~octaves', '~gallop']}),
+      seat('arp', ['pulsepluck', 'pluck', 'blip'], {clip: ['~updown', '~up', '~phase3', '1232123212321232'], in: 'gibkp'}),
+      seat('pad', ['stringpad', 'warm', 'sweep'], {clip: ['x'], in: 'gibkp'}),
+      seat('lead', ['saw', 'sync.vol-2', 'pulse', 'fmlead'], {write: 'hook', in: 'bp'}),
+      seat('bells', ['bell.vol-4', 'dx.vol-2'], {write: 'sparse', in: 'p', chance: .5})
+    ],
+    chords: ['i,bVI,bIII,bVII', 'i,bVII,bVI,bVII', 'bVImaj7,bVII,i9,i9', 'i9,ivm7,bVImaj7,V7', 'i,bIII,bVII,iv'],
+    bridge: ['iv,bVII,bIII,bVI', 'bVI,bVII,v7,i', 'iv9,V7,i9,bVII']
+  },
+  techno: {
+    name: 'Techno', about: 'One chord, a hard kick and a filter that never stops moving.',
+    tempo: [128, 136], modes: ['min', 'phr'], tonics: ['A', 'F', 'G', 'D', 'C'], space: 'dark', echo: '8d.fb50',
+    seats: [
+      seat('drums', ['k909.drive15'], {clip: ['~techno', '~four'], in: 'gbp'}),
+      seat('bass', ['acid.duck25', 'moog.duck30', 'sub.duck35'], {clip: ['~synth', '.1.1.1.1', '1..1..1.1..1..1.', '~drive'], in: 'gbkp'}),
+      seat('stab', ['stab.duck35.dly30', 'pluck.duck30.dly30', 'organ.duck30.lp2500'], {clip: ['..x.....x.......', '.....x.....x....', '~tresillo'], in: 'gbp', chance: .8}),
+      seat('seq', ['blip.dly30', 'pulsepluck.dly25', 'fmlead.vol-4.dly30'], {clip: ['~phase5', '~phase3', 'K1.1.b2.1.1.4.1.b2.'], in: 'gibkp', chance: .8}),
+      seat('pad', ['drone.duck40', 'sweep.duck50.vol-2', 'airpad.duck50'], {clip: ['x'], in: 'ibkp'}),
+      seat('perc', ['perc.vol-2'], {clip: ['~afro', '~son'], in: 'bp', chance: .4})
+    ],
+    chords: ['im7', 'i', 'im9,im9,im9,bIImaj7', 'i,i,bVI,bVI'],
+    bridge: ['bVImaj7,bVImaj7,i,i', 'iv,iv,i,i']
+  },
+  dnb: {
+    name: 'Drum and bass', about: 'Fast broken drums against half-speed harmony: a Reese bass, glassy pads, a bell line.',
+    tempo: [168, 176], modes: ['min', 'dor'], tonics: ['F', 'G', 'A', 'E', 'D'], space: 'hall', echo: '4d.fb40',
+    seats: [
+      seat('drums', ['k909.lp12000', 'klofi'], {clip: ['~dnb', '~jungle', '~breaks'], in: 'gbp'}),
+      seat('bass', ['reese', 'sub', 'b808'], {clip: ['1-------------b7-,1---------5-----', '1-------,1-------,1-------,1---p3-p5-', '1-----1-,--1-----'], in: 'gbp'}),
+      seat('keys', ['epiano.rev30', 'glass', 'dx.rev30'], {clip: ['x-------', 'x-----x-,--------'], in: 'gibkp'}),
+      seat('pad', ['airpad', 'warm', 'choirpad'], {clip: ['x'], in: 'gibkp'}),
+      seat('bell', ['bell.vol-3', 'celestial', 'vibes'], {write: 'sparse', in: 'gibkp', chance: .8}),
+      seat('lead', ['voice.vol-3.rev40', 'glide', 'flute.rev35'], {write: 'long', in: 'bp', chance: .5})
+    ],
+    chords: ['im9,im9,bVImaj7,bVImaj7', 'i9,bIIImaj7,bVImaj9,v7', 'im11,im11,ivm9,ivm9', 'bVImaj9,bVII6,i9,i9'],
+    bridge: ['ivm9,bVII13,bIIImaj9,bVImaj7', 'bVImaj7,bVImaj7,vm7,vm7']
+  },
+  trap: {
+    name: 'Trap', about: 'Half-time: rolling hats, a clap on three, a long sliding 808 and a bare minor-key melody.',
+    tempo: [132, 150], modes: ['min', 'phr', 'hm'], tonics: ['C', 'D', 'F', 'G', 'A', 'E'], space: 'dark', echo: '8d.fb35',
+    seats: [
+      seat('drums', ['k808'], {clip: ['~trap', '~drill', '~half'], in: 'gbp'}),
+      seat('bass', ['b808', 'sub'], {clip: ['1------.1--p3--p1-', '1-------,1-----p5-', '1--1----,------1-'], in: 'gbp'}),
+      seat('keys', ['bell.rev35', 'upright.lp2500.rev30', 'pluck.rev30', 'musicbox.rev30'], {clip: ['~broken', '1-3-2-3-', '~alberti'], in: 'gibkp'}),
+      seat('pad', ['choirpad.vol-3', 'drone.vol-3', 'strings.vol-3'], {clip: ['x'], in: 'ibkp', chance: .7}),
+      seat('lead', ['flute.rev30', 'sine.dly25', 'glide', 'koto'], {write: 'sparse', in: 'bp', chance: .7}),
+      seat('vox', ['chop.vol-4.dly30'], {write: 'chop', in: 'p', chance: .35})
+    ],
+    chords: ['i,i,bVI,v', 'i,bVI,iv,V7', 'i,i,bII,bII', 'im9,im9,bVImaj7,bVImaj7'],
+    bridge: ['iv,iv,bVI,V7', 'bVI,bVII,i,i']
+  },
+  jazz: {
+    name: 'Jazz', about: 'A swinging quartet: brushes, walking bass, rootless piano comping and a horn.',
+    tempo: [112, 168], modes: ['maj'], tonics: ['Bb', 'F', 'Eb', 'C', 'Ab', 'G'], space: 'studio', swing: [62, 67], human: 24,
+    seats: [
+      seat('drums', ['brushes', 'kit.vol-3'], {clip: ['~swing', '~brush'], in: 'gibkp'}),
+      seat('bass', ['ubass'], {clip: ['~walk'], in: 'gibkp'}),
+      seat('keys', ['piano', 'epiano'], {clip: ['~charleston', 'x-....x-....,......x-....', '.-.x-.x-.-.-'], in: 'gibkp'}),
+      seat('horn', ['sax', 'trumpet', 'mutetrumpet', 'vibes', 'altosax', 'flute', 'jazzgtr'], {write: 'line', in: 'gbp'}),
+      seat('second', ['trombone.vol-2', 'vibes.vol-2', 'clarinet.vol-2'], {write: 'long', in: 'p', chance: .4})
+    ],
+    chords: ['ii9,V13,Imaj9,VI7b9', 'Imaj9,vi9,ii9,V13', 'iii7,VI7b9,ii9,V13', 'Imaj7,I7,IVmaj7,ivm6', 'ii7,V7,iii7,VI7'],
+    bridge: ['iv9,bVII13,Imaj9,Imaj9', 'III7,VI7,II7,V7', 'vm7,I7,IVmaj9,IVmaj9']
+  },
+  bossa: {
+    name: 'Bossa nova', about: 'Nylon guitar comping against a soft clave, an upright bass on one and five, a breathy melody.',
+    tempo: [118, 138], modes: ['maj', 'dor'], tonics: ['F', 'C', 'D', 'G', 'A', 'Eb'], space: 'studio', human: 22,
+    seats: [
+      seat('drums', ['brushes.vol-2', 'perc'], {clip: ['~bossa', '~samba'], in: 'gbp'}),
+      seat('bass', ['ubass', 'fingerbass'], {clip: ['~bossa'], in: 'gibkp'}),
+      seat('gtr', ['nylon'], {clip: ['~bossa', 'x-.x-x.x,.x-x.x-.'], in: 'gibkp'}),
+      seat('lead', ['flute', 'voice.vowel=u', 'sax.vol-1', 'vibes', 'whistle.vol-3'], {write: 'hook', in: 'gbp'}),
+      seat('keys', ['epiano.vol-3', 'piano.vol-3'], {clip: ['x-------', '~push'], in: 'bp', chance: .5}),
+      seat('strings', ['strings.vol-4'], {clip: ['x'], in: 'p', chance: .4})
+    ],
+    chords: ['Imaj9,Imaj9,II9,II9', 'ii9,V13,Imaj9,VI7b9', 'Imaj9,bII7,ii9,V7b9', 'i9,ivm9,bVII13,bIIImaj9'],
+    bridge: ['ivm9,bVII13,Imaj9,Imaj9', 'iii7,bIIIdim7,ii9,V13']
+  },
+  shoegaze: {
+    name: 'Shoegaze', about: 'A wall of overdriven guitar and reverb with a soft melody buried in it.',
+    tempo: [92, 132], modes: ['maj', 'lyd', 'mix'], tonics: ['E', 'D', 'A', 'G', 'B'], space: 'cathedral', echo: '4.fb45',
+    seats: [
+      seat('drums', ['kit.rev25'], {clip: ['~rock', '~motorik', '~half'], in: 'gbp'}),
+      seat('bass', ['pickbass', 'fingerbass.drive25'], {clip: ['~eighths', '~roots'], in: 'gbp'}),
+      seat('wall', ['shoegaze'], {clip: ['~eighths', 'D-DU-UDU', 'x'], in: 'gbkp'}),
+      seat('gtr', ['clean.cho50.rev45', 'steel.rev35'], {clip: ['~broken', '~updown', '1-3-2-u1-'], in: 'gibkp'}),
+      seat('pad', ['choirpad.vol-2', 'shimmer.vol-2', 'oohs.vol-2'], {clip: ['x'], in: 'ibkp'}),
+      seat('lead', ['voice.vol-2.rev50', 'glide.rev45', 'violin.rev45'], {write: 'long', in: 'bp'})
+    ],
+    chords: ['Iadd9,IVmaj7,Iadd9,IVmaj7', 'I,V_3,vi7,IVmaj7', 'IVmaj7,I,V,vi7', 'I,bVII,IV,I', 'Imaj7,iii7,IVmaj7,IVmaj7'],
+    bridge: ['vi7,IVmaj7,I,V', 'bVImaj7,bVII,I,I']
+  },
+  folk: {
+    name: 'Folk', about: 'A strummed steel-string, an upright bass and one plain tune.',
+    tempo: [84, 116], modes: ['maj', 'mix', 'dor'], tonics: ['G', 'D', 'C', 'A', 'E'], space: 'room', human: 24,
+    seats: [
+      seat('gtr', ['steel'], {clip: ['~strum', '~folk', '~ballad'], in: 'gibkp'}),
+      seat('bass', ['ubass'], {clip: ['~two', '~fifths'], in: 'gbp'}),
+      seat('drums', ['brushes.vol-3', 'perc.vol-3'], {clip: ['~ballad', '~pulse'], in: 'bp', chance: .5}),
+      seat('pick', ['banjo.vol-3', 'nylon.vol-1', 'harp.vol-1'], {clip: ['~roll', '~alberti', '~broken'], in: 'gbp', chance: .6}),
+      seat('tune', ['violin', 'harmonica', 'whistle.vol-2', 'voice', 'accordion.vol-1'], {write: 'hook', in: 'gbp'}),
+      seat('drone', ['accordion.vol-5', 'hum.vol-3'], {clip: ['x'], in: 'p', chance: .4})
+    ],
+    chords: ['I,IV,I,V', 'I,V,vi,IV', 'I,I,IV,V', 'vi,IV,I,V', 'I,bVII,IV,I'],
+    bridge: ['IV,I,IV,V', 'vi,iii,IV,V']
+  },
+  chamber: {
+    name: 'Chamber', about: 'Independent lines for strings and winds over a moving bass, in the manner of a baroque trio.',
+    tempo: [60, 96], modes: ['maj', 'min', 'hm'], tonics: ['F', 'D', 'G', 'C', 'A', 'Bb'], space: 'hall', human: 20,
+    seats: [
+      seat('high', ['violin', 'flute', 'oboe'], {write: 'line', in: 'gibp'}),
+      seat('mid', ['viola', 'clarinet', 'violin.oct-1'], {write: 'long', in: 'gbkp'}),
+      seat('low', ['cello', 'bassoon'], {clip: ['1---3---,5---bn1-.-', '~walk', '1-5-3-5-', '~fifths'], in: 'gibkp'}),
+      seat('cont', ['harpsi.vol-2', 'harp', 'pizz', 'church.vol-4'], {clip: ['~alberti', '~updown', 'x---x---'], in: 'gbkp'}),
+      seat('bed', ['strings.vol-3'], {clip: ['x'], in: 'p', chance: .4})
+    ],
+    chords: ['I,vi,IV,V7', 'I,V_3,vi,iii_5,IV,I_3,ii7,V7', 'i,iv,V7,i', 'i,bVII,bVI,V7', 'I,IV,viidim,iii,vi,ii,V7,I'],
+    bridge: ['vi,ii7,V7,I', 'IV,V,iii,vi', 'iv,bVII7,bIII,V7']
+  },
+  minimal: {
+    name: 'Minimal', about: 'Mallets and pianos repeating short cells that slip against each other.',
+    tempo: [104, 132], modes: ['maj', 'lyd', 'dor', 'mix'], tonics: ['D', 'E', 'A', 'B', 'G', 'F'], space: 'studio', echo: '8.fb20', human: 8,
+    seats: [
+      seat('one', ['marimba', 'piano', 'vibes'], {clip: ['~phase3', '~phase5'], in: 'gibkp'}),
+      seat('two', ['marimba.oct1', 'xylo.vol-3', 'glock.vol-5', 'celesta'], {clip: ['~phase5', '~phase7', '~phase3'], in: 'gbkp'}),
+      seat('three', ['piano.vol-2', 'harp', 'kalimba'], {clip: ['~ostinato', '1.31.31.1.31.31.', 'x--x--x-'], in: 'gbp'}),
+      seat('low', ['clarinet.oct-1.vol-2', 'cello.vol-2', 'organ.oct-1.vol-4', 'ubass'], {clip: ['~pedal', '1-------,5-------'], in: 'bkp'}),
+      seat('voices', ['oohs.vol-3', 'strings.vol-4', 'hum.vol-2'], {clip: ['x'], in: 'kp', chance: .6}),
+      seat('pulse', ['perc.vol-4'], {clip: ['~ticks', '~pulse'], in: 'p', chance: .4})
+    ],
+    chords: ['Imaj9', 'Iadd9,Iadd9,IVmaj7,IVmaj7', 'vi9,vi9,IVmaj9,IVmaj9', 'I69,I69,iim11,iim11'],
+    bridge: ['IVmaj9,IVmaj9,vi9,vi9', 'ii9,ii9,Vsus,Vsus']
+  },
+  dub: {
+    name: 'Dub', about: 'A one-drop, a heavy melodic bass, organ on the offbeat, and everything thrown into the echo.',
+    tempo: [66, 82], modes: ['min', 'dor'], tonics: ['A', 'G', 'D', 'E', 'C'], space: 'dark', echo: '8d.fb62.tone35', shuffle: [54, 58],
+    seats: [
+      seat('drums', ['kit.rev18', 'k80s.rev15'], {clip: ['~onedrop', '~steppers'], in: 'gbp'}),
+      seat('bass', ['fingerbass.lp700', 'sub', 'ubass'], {clip: ['~dub', '1--.5-.b7-1--....', '1-.1-.3-5-.-b7-.-'], in: 'gibkp'}),
+      seat('skank', ['organ.dly25', 'clean.dly30', 'epiano.dly25'], {clip: ['~skank', '~offbeat'], in: 'gbp'}),
+      seat('horn', ['trombone.dly40.rev30', 'harmonica.dly45', 'sax.dly40', 'mutetrumpet.dly45'], {write: 'sparse', in: 'bp'}),
+      seat('perc', ['perc.vol-3.dly30'], {clip: ['~afro', '~ticks'], in: 'gkp', chance: .5}),
+      seat('pad', ['stringpad.vol-4.pha30', 'drone.vol-3'], {clip: ['x'], in: 'kp', chance: .5})
+    ],
+    chords: ['im7,im7,ivm7,ivm7', 'im7,bVII,im7,bVII', 'im9,ivm9', 'i,i,bVI,bVII'],
+    bridge: ['ivm7,ivm7,vm7,vm7', 'bVImaj7,bVII,im7,im7']
+  },
+  disco: {
+    name: 'Disco', about: 'Four on the floor with open hats, octave bass, clavinet, string lines and brass stabs.',
+    tempo: [112, 124], modes: ['min', 'dor', 'maj'], tonics: ['A', 'D', 'E', 'C', 'F', 'G'], space: 'plate', echo: '8d.fb25',
+    seats: [
+      seat('drums', ['kit', 'k80s'], {clip: ['~disco', '~funk']}),
+      seat('bass', ['fingerbass', 'slap', 'moog'], {clip: ['~octaves', '1.-1.u1.5,1.-1.b7.5', '1-.1-.b7-1-.q5.b7q1.']}),
+      seat('clav', ['clav.pha20', 'muted', 'wurli'], {clip: ['.qx.qx.qx.qx', 'x.qxx.qx.x.qxx.qx.qx.', '~chop']}),
+      seat('keys', ['epiano', 'piano.vol-2'], {clip: ['x--x--x-', '~push'], in: 'gibkp', chance: .7}),
+      seat('strings', ['strings', 'stringpad'], {write: 'long', in: 'bp'}),
+      seat('brass', ['brass.vol-2'], {clip: ['..x.....', '......x.,..x.....', 'x.......,....x-..'], in: 'p', chance: .6}),
+      seat('perc', ['perc.vol-3'], {clip: ['~son', '~afro'], in: 'bp', chance: .5})
+    ],
+    chords: ['im7,ivm7,bVII,bIIImaj7', 'im9,im9,ivm9,V7s9', 'Imaj7,vi7,ii7,V9sus', 'i9,bVImaj7,ivm9,V7'],
+    bridge: ['bVImaj7,bVII,im7,im7', 'ivm9,bVII13,bIIImaj9,V7s9']
+  },
+  cinematic: {
+    name: 'Cinematic', about: 'Strings, horns and choir over low drums: slow harmony that swells.',
+    tempo: [60, 92], modes: ['min', 'dor', 'lyd'], tonics: ['D', 'C', 'E', 'G', 'A', 'F'], space: 'cathedral',
+    seats: [
+      seat('strings', ['strings', 'trem.vol-2'], {clip: ['x'], in: 'gibkp'}),
+      seat('low', ['contrabass', 'cello', 'tuba.vol-2'], {clip: ['~pedal', '1-------,5-------', '~roots'], in: 'gbp'}),
+      seat('ost', ['pizz', 'harp', 'piano.vol-2', 'celesta'], {clip: ['~ostinato', '~broken', '~alberti', '1.31.31.1.31.31.'], in: 'gibp'}),
+      seat('horn', ['horn', 'brass.vol-3', 'trombone.vol-2'], {write: 'long', in: 'bp'}),
+      seat('tune', ['violin', 'oboe', 'voice.rev45', 'flute'], {write: 'hook', in: 'gbp', chance: .8}),
+      seat('choir', ['choir.vol-3', 'oohs.vol-3'], {clip: ['x'], in: 'p', chance: .7}),
+      seat('drums', ['perc.rev35'], {clip: ['~taiko', '~heartbeat'], in: 'p', chance: .7})
+    ],
+    chords: ['i,bVI,bIII,bVII', 'i,i,bVI,bVI', 'Imaj7s11,Imaj7s11,vi9,vi9', 'i,v,bVI,iv', 'i,bIII,iv,V'],
+    bridge: ['bVI,bVII,i,i', 'iv,bIII,bVI,V']
+  },
+  chiptune: {
+    name: 'Chiptune', about: 'Three square waves and a noise channel.',
+    tempo: [120, 156], modes: ['maj', 'min', 'mix'], tonics: ['C', 'G', 'D', 'A', 'F'], space: 'room', echo: '16.fb20', human: 0,
+    seats: [
+      seat('drums', ['k80s.crush55.hp150', 'k808.crush60'], {clip: ['~synthpop', '~rock', '~breaks']}),
+      seat('bass', ['tri.oct-2.vol2', 'square.oct-2.crush30'], {clip: ['~octaves', '~eighths', '~gallop']}),
+      seat('arp', ['chip', 'square.vol-2'], {clip: ['1234123412341234', '1313242413132424', '~up'], in: 'gibkp'}),
+      seat('lead', ['chip.vib8', 'pulse', 'square'], {write: 'hook', in: 'gbp'}),
+      seat('echo', ['blip.vol-3'], {write: 'sparse', in: 'p', chance: .5})
+    ],
+    chords: ['I,V,vi,IV', 'I,IV,V,IV', 'i,bVII,bVI,V', 'vi,IV,I,V', 'I,iii,IV,V'],
+    bridge: ['IV,V,iii,vi', 'bVI,bVII,I,I']
+  },
+  gamelan: {
+    name: 'Bronze', about: 'Paired bronze, bowls and kalimba in a five-note scale, struck in interlocking patterns.',
+    tempo: [72, 108], modes: ['pelog', 'hira', 'insen', 'yo', 'ryukyu'], tonics: ['D', 'E', 'A', 'C', 'G'], space: 'hall', human: 16,
+    seats: [
+      seat('one', ['gamelan', 'steelpan'], {clip: ['K1.3.2.5.3.5.2.3.', 'K1231.231.3212.31', 'K5.3.5.2.3.1.2.3.'], in: 'gibkp'}),
+      seat('two', ['gamelan.oct1.vol-3', 'kalimba', 'glock.vol-5'], {clip: ['K.3.5.3.1.5.1.3.5', 'K..5...3...2...1.', 'K.2.1.2.3.2.5.3.2'], in: 'gbp'}),
+      seat('gong', ['bowls.oct-1', 'bells.oct-1.vol-3'], {clip: ['K1-------,--------,5-------,--------', 'K1-------,--------'], in: 'gibkp'}),
+      seat('tune', ['koto', 'shakuhachi', 'ocarina', 'sitar.vol-2'], {write: 'sparse', in: 'bp'}),
+      seat('drone', ['drone.vol-3', 'hum.vol-2'], {clip: ['~drone'], in: 'kp', chance: .6}),
+      seat('drums', ['perc.vol-2'], {clip: ['~taiko', '~ticks'], in: 'p', chance: .5}),
+      seat('air', ['insects', 'brook', 'rain'], {clip: ['x'], in: 'gibkp', chance: .5})
+    ],
+    chords: ['isus2', 'isus2,isus2,ivsus2,ivsus2'],
+    bridge: ['ivsus2', 'vsus2,vsus2,isus2,isus2']
+  }
+});
+
+/** Styles in the order a menu should show them. The first is the default. */
+export const styleNames = Object.freeze(Object.keys(styles));

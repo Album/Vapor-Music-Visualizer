@@ -1,0 +1,451 @@
+import {biquad, clamp, dbToGain, gainToDb, section} from './dsp.mjs';
+import {engines, patches, renderNote, shapePatch, shapers} from './patches.mjs';
+import {createCloud, createEcho, createInserts, createMaster, createSpace, insertNames, spaces} from './fx.mjs';
+import {effectTables, settings} from './describe.mjs';
+import {lanes} from '../track/catalog.mjs';
+
+// The mixer turns a performance (track/perform.mjs) into stereo audio. It
+// renders each note once, keeps it, and sums the notes a block at a time
+// through each part's effects, the shared space, echo and cloud, and the
+// master. Nothing here touches Web Audio, so the same code runs in a worker,
+// in Node and in a test, and always produces the same samples.
+//
+// Balance is automatic. The mixer predicts how loud each part will read on a
+// meter while it plays (from a few reference notes laid along the part's own
+// timeline), sets it to the level that suits its role, and trims the sum so
+// every score plays back at the same loudness. A composer who cannot hear the
+// result still gets a mix where nothing dominates, and moves a part with `vol`.
+
+/** Loudness each role sits at, in dB relative to full scale, before the master. */
+export const roleLevels = Object.freeze({drums: -17, bass: -21, melody: -21, chords: -23.5, arp: -22.5, texture: -38});
+// Sustained and bright families read louder than their meter says; they sit a little further back.
+export const familyTrims = Object.freeze({pad: -3, bowed: -2, brass: -2.5, voice: -2, lead: -1.5, winds: -1, bass: 0, keys: 0,
+  mallets: 0, plucked: 0, pluck: 0, drums: 0, field: 0});
+
+/** Where each kit piece sits against the kick, and across the stereo field. */
+export const kitMix = Object.freeze({
+  k: [0, 0], s: [-1, 0], c: [-3, .05], r: [-7, -.1], h: [-9, -.22], o: [-9, -.22], p: [-12, -.22],
+  lt: [-5, .35], mt: [-5, .05], ht: [-5, -.3], rd: [-9, .3], rb: [-10, .3], cr: [-8, -.35],
+  sh: [-15, .4], tb: [-13, -.4], cb: [-11, .2], cl: [-10, -.3], wb: [-10, .3], tr: [-15, .45],
+  cgl: [-7, .25], cgh: [-7, .15], bgl: [-8, -.2], bgh: [-8, -.3], gu: [-13, -.4], sn: [-8, .1], tk: [-3, 0],
+  rise: [-12, 0], fall: [-12, 0], imp: [-5, 0], rev: [-11, 0], nz: [-11, 0]
+});
+const keySpread = {keys: .3, mallets: .38, plucked: .22, pluck: .3};
+export const programmeLevel = -17.5;        // where the dry sum of all parts is set before the master; finished mixes land near -15 LUFS
+const reference = -18;                      // every patch is trimmed so one firm note measures this
+
+// The loudest stretch of a note, K-weighted. Pitched notes are judged over 400 ms, the span the ear
+// integrates loudness over, so a pluck and a held pad that measure the same also sound the same;
+// kit pieces are compared with each other over 100 ms.
+function noteLoudness(out, rate, seconds = .4) {
+  const [L, R] = Array.isArray(out) ? out : [out, out];
+  const shelf = [section(biquad('highshelf', 1500, rate, .707, 4)), section(biquad('highshelf', 1500, rate, .707, 4))];
+  const high = [section(biquad('highpass', 60, rate, .5)), section(biquad('highpass', 60, rate, .5))];
+  const window = Math.round(rate * seconds);
+  let best = 1e-12, sum = 0, count = 0;
+  for (let i = 0; i < L.length; i++) {
+    const l = high[0].run(shelf[0].run(L[i])), r = high[1].run(shelf[1].run(R[i]));
+    sum += (l * l + r * r) * .5;
+    if (++count === window) { best = Math.max(best, sum / count); sum = 0; count = 0; }
+  }
+  best = Math.max(best, sum / window);
+  return 10 * Math.log10(best);
+}
+
+// A note left to ring ignores its written length only on engines (and house voices) that decay on their own.
+const patchRings = patch => patch.engine === 'modal' || patch.engine === 'string' || patch.engine === 'piano'
+  || (patch.engine === 'house' && engines.house.rings(patch.voice));
+
+/**
+ * A cache of synthesized notes that forgets the ones used longest ago once it holds `megabytes` of sound.
+ * Shared between renderers (pass it as `cache`) so that a note is synthesized once however often a score changes.
+ */
+export function noteCache(megabytes = 192) {
+  const notes = new Map(), limit = megabytes * 1048576;
+  let bytes = 0;
+  const size = pcm => pcm.L.byteLength + (pcm.R?.byteLength ?? 0);
+  return {
+    get(key) {
+      const pcm = notes.get(key);
+      if (pcm) { notes.delete(key); notes.set(key, pcm); }       // most recently used last
+      return pcm;
+    },
+    set(key, pcm) {
+      if (notes.has(key)) { bytes -= size(notes.get(key)); notes.delete(key); }
+      notes.set(key, pcm); bytes += size(pcm);
+      for (const [oldest, old] of notes) {
+        if (bytes <= limit || oldest === key) break;
+        notes.delete(oldest); bytes -= size(old);
+      }
+    },
+    values: () => notes.values(),
+    clear() { notes.clear(); bytes = 0; },
+    get size() { return notes.size; },
+    get bytes() { return bytes; }
+  };
+}
+
+/**
+ * A renderer for one performance.
+ *   rate    sample rate (44100)
+ *   from    where to begin, in seconds; notes already sounding at that moment are picked up mid-flight
+ *   solo    render only this part index (for stems and metering)
+ *   cache   a Map shared between renderers so a note is only ever synthesized once
+ */
+export function createRenderer(performance, {rate = 44100, tail = 4, solo = null, from = 0, cache = new Map()} = {}) {
+  const {track, sections, events} = performance;
+  const total = Math.ceil((performance.seconds + tail) * rate);
+  const trims = new Map(), laneShapes = new Map(), hop = .1;
+
+  // ---- parts: patch, effect words, level
+  const tables = effectTables(performance);
+  const parts = performance.parts.map((part, index) => {
+    const base = patches[part.inst], perSection = tables[index];
+    const patchFor = sections.map(sec => {
+      const scene = Object.entries(sec.params[part.id] ?? {}).filter(([name]) => shapers[name]);
+      return shapePatch(part.inst, [...[...part.params].filter(([name]) => shapers[name]), ...scene]);
+    });
+    return {...part, base, perSection, patchFor, voices: [], next: 0, active: [], inserts: createInserts(rate, 11 + part.index * 7),
+      L: null, R: null, gain: 1, meter: 0};
+  });
+
+  // ---- notes
+  function noteKey(patch, e, rr) {
+    // A note left to ring is the same sound whatever its written length, on the voices that ring; the others hold it as written.
+    const vel = Math.max(1, Math.round(e.vel * 12)), dur = e.ring && patchRings(patch) ? 0 : Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+    return [patch.engine, patch === patches[patch.id] ? patch.id : JSON.stringify(patch), e.lane ?? e.pitch, vel, dur, e.glideFrom ?? '', rr, rate].join('|');
+  }
+  function note(patch, e, rr) {
+    const key = noteKey(patch, e, rr);
+    let pcm = cache.get(key);
+    if (!pcm) {
+      const vel = Math.max(1, Math.round(e.vel * 12)) / 12;
+      const dur = e.ring && patchRings(patch) ? e.d : 1.03 ** Math.round(Math.log(Math.max(.02, e.d)) / Math.log(1.03));
+      const out = renderNote(patch, {pitch: e.pitch, hz: 440 * 2 ** ((e.pitch - 69) / 12), vel, dur, ring: e.ring, glideFrom: e.glideFrom,
+        lane: e.lane, seed: 1009 + e.pitch * 31 + rr * 7919}, rate);
+      pcm = Array.isArray(out) ? {L: out[0], R: out[1]} : {L: out, R: null};
+      cache.set(key, pcm);
+    }
+    return pcm;
+  }
+  // One firm note at the instrument's home pitch sets its trim.
+  function trim(part, patch, lane) {
+    const key = part.inst + '|' + (lane ?? '') + '|' + (patch === part.base ? '' : JSON.stringify(patch));
+    if (!trims.has(key)) {
+      const pitch = lane ? lanes[lane].gm : part.center ?? 60;
+      const out = renderNote(patch, {pitch, hz: 440 * 2 ** ((pitch - 69) / 12), vel: .8, dur: lane ? .5 : .9, lane, seed: 1009}, rate);
+      trims.set(key, reference - noteLoudness(out, rate, lane ? .1 : .4));
+      if (lane) laneShapes.set(key, hopEnergy(out));
+    }
+    return trims.get(key);
+  }
+
+  // ---- loudness before sound. To set levels the mixer needs to know how loud each part will be
+  // while it plays, before rendering it. It measures a few reference notes per part (low, middle and
+  // high in the range the part uses; short and long), keeps each as K-weighted energy in 100 ms hops,
+  // lays those along the part's timeline note by note, and reads the result the way a loudness meter
+  // would (400 ms windows, gated), so sparse ringing lines and dense sustained ones are judged alike.
+  function hopEnergy(out) {
+    const [L, R] = Array.isArray(out) ? out : [out, out], size = Math.round(hop * rate);
+    const shelf = [section(biquad('highshelf', 1681, rate, .707, 4)), section(biquad('highshelf', 1681, rate, .707, 4))];
+    const high = [section(biquad('highpass', 38, rate, .5)), section(biquad('highpass', 38, rate, .5))];
+    const hops = new Float64Array(Math.ceil(L.length / size));
+    for (let i = 0; i < L.length; i++) { const l = high[0].run(shelf[0].run(L[i])), r = high[1].run(shelf[1].run(R[i])); hops[(i / size) | 0] += (l * l + r * r) / rate; }
+    return hops;
+  }
+  const total_ = hops => { let sum = 0; for (const h of hops) sum += h; return sum; };
+  const profiles = new Map();
+  function profile(part, patch, pitch, ring) {
+    const key = part.inst + '|' + pitch + '|' + (ring ? 'r' : '') + '|' + (patch === part.base ? '' : JSON.stringify(patch));
+    if (!profiles.has(key)) {
+      const hz = 440 * 2 ** ((pitch - 69) / 12);
+      if (ring) {
+        // A note left to ring sounds the same however long it was written.
+        const shape = hopEnergy(renderNote(patch, {pitch, hz, vel: .8, dur: .5, ring: true, seed: 1009}, rate)), energy = total_(shape);
+        profiles.set(key, {short: energy, long: energy, shape, ring: true});
+      } else {
+        const [short, long] = [.15, 1].map(dur => hopEnergy(renderNote(patch, {pitch, hz, vel: .8, dur, seed: 1009}, rate)));
+        profiles.set(key, {short: total_(short), long: total_(long), shortShape: short, shape: long});
+      }
+    }
+    return profiles.get(key);
+  }
+  /** Lay one note's energy along a timeline of hops. */
+  function deposit(timeline, at, shape, energy, held) {
+    // The held part of the note follows the reference's first second (repeating its last hop for longer notes); then its release.
+    const hold = held === null ? shape.length : Math.max(1, Math.round(held / hop)), release = held === null ? 0 : Math.max(0, shape.length - 10), count = hold + release;
+    if (held === null) {
+      const sum = total_(shape);
+      if (!(sum > 0)) return;
+      const first = Math.floor(at / hop), scale = energy / sum;
+      for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += shape[j] * scale;
+      return;
+    }
+    // `energy` is that of the note's first eight seconds at most; a longer note carries on at the level it had reached.
+    const measured = Math.min(hold, 80);
+    let sum = 0;
+    for (let j = 0; j < measured + release; j++) sum += shape[j < measured ? Math.min(9, j) : 10 + j - measured] ?? 0;
+    if (!(sum > 0)) return;
+    const first = Math.floor(at / hop), scale = energy / sum;
+    for (let j = 0; j < count && first + j < timeline.length; j++) timeline[first + j] += (shape[j < hold ? Math.min(9, j) : 10 + j - hold] ?? 0) * scale;
+  }
+  /** Gated loudness of a timeline of hop energies, as a meter would read it. */
+  function gated(timeline) {
+    const powers = [];
+    for (let i = 0; i + 4 <= timeline.length; i++) powers.push((timeline[i] + timeline[i + 1] + timeline[i + 2] + timeline[i + 3]) / (4 * hop));
+    const lufs = power => -0.691 + 10 * Math.log10(Math.max(1e-12, power));
+    const loud = powers.filter(power => lufs(power) > -60);
+    if (!loud.length) return -Infinity;
+    const mean = list => list.reduce((x, y) => x + y, 0) / list.length;
+    const gate = lufs(mean(loud)) - 10;
+    return lufs(mean(loud.filter(power => lufs(power) > gate)));
+  }
+  const hopCount = Math.ceil((performance.seconds + tail) / hop) + 4;
+
+  // ---- the stage. Kick, snare, bass and the first melody hold the centre; the instruments that
+  // accompany are placed alternately left and right of it, as a band would stand, unless the score pans them.
+  {
+    const sides = [-.3, .3, -.5, .5, -.16, .16], seconds = [.22, -.22, .38, -.38];
+    let side = 0, melody = 0;
+    for (const part of parts) {
+      part.seat = 0;
+      if (part.params.has('pan') || part.kind !== 'pitched' || part.family === 'pad' || part.family === 'bass') continue;
+      if (part.role === 'chords' || part.role === 'arp') part.seat = sides[side++ % sides.length];
+      else if (part.role === 'melody' && melody++ > 0) part.seat = seconds[(melody - 2) % seconds.length];
+    }
+  }
+
+  // ---- seat every event as a voice
+  const kicks = [];
+  const byPart = parts.map(() => []);
+  for (const e of events) byPart[e.part].push(e);
+  parts.forEach((part, index) => {
+    const list = byPart[index];
+    if (!list.length) return;
+    // Level. A kit is anchored on its kick and a texture on one reference; a pitched part is set
+    // so that its loudness while it plays lands on the target for its role, however many notes that takes.
+    const percussive = part.base.engine === 'string' || part.base.engine === 'modal' || part.base.engine === 'piano';
+    const role = part.family === 'pad' && part.role !== 'bass' ? 'chords' : part.role;
+    part.target = (roleLevels[role] ?? -23) + (familyTrims[part.family] ?? 0);
+    if (part.kind === 'kit' || part.kind === 'field') part.gain = dbToGain(part.target - reference);
+    else {
+      let low = 127, high = 0;
+      for (const e of list) { if (e.pitch < low) low = e.pitch; if (e.pitch > high) high = e.pitch; }
+      const anchors = high - low < 5 ? [Math.round((low + high) / 2)] : [low, Math.round((low + high) / 2), high];
+      const timeline = part.timeline = new Float64Array(hopCount);
+      for (const e of list) {
+        const patch = part.patchFor[e.section] ?? part.base;
+        // Blend the two reference pitches either side of this note.
+        let i = 0;
+        while (i < anchors.length - 2 && e.pitch > anchors[i + 1]) i++;
+        const rings = !!(e.ring && patchRings(patch));
+        const a = profile(part, patch, anchors[i], rings), b = anchors.length > 1 ? profile(part, patch, anchors[i + 1], rings) : a;
+        const w = anchors.length > 1 ? clamp((e.pitch - anchors[i]) / (anchors[i + 1] - anchors[i]), 0, 1) : 0;
+        const energyAt = p => p.ring ? p.long : e.d <= 1 ? Math.max(p.short * .5, p.short + (p.long - p.short) * (e.d - .15) / .85)
+          : p.long + (Math.min(e.d, 8) - 1) * (p.shape[9] ?? 0) / hop;
+        const chosen = w < .5 ? a : b, brief = !rings && e.d < .35;
+        deposit(timeline, e.t, brief ? chosen.shortShape : chosen.shape, (e.vel / .8) ** 1.6 * (energyAt(a) * (1 - w) + energyAt(b) * w), rings || brief ? null : e.d);
+      }
+      part.loudness = gated(timeline);
+      part.gain = dbToGain(clamp(part.target - part.loudness, -40, 30));
+    }
+    list.forEach((e, n) => {
+      const patch = part.patchFor[e.section] ?? part.base;
+      const start = Math.round(e.t * rate);
+      if (part.kind === 'kit') {
+        let [level, pan] = kitMix[e.lane] ?? [-10, 0];
+        // With brushes the cymbals and the snare carry the time; the bass drum is only felt.
+        if (patch.style === 'brush') level += e.lane === 'k' ? -4 : ['rd', 'rb', 'p', 'h', 's'].includes(e.lane) ? 5 : 0;
+        const gain = dbToGain(trim(part, patch, e.lane) + level) * clamp(e.vel / .8, .05, 1.4) ** 1.4;
+        part.voices.push({e, patch, rr: n % 3, start, gain, pan, lane: e.lane});
+        const shape = laneShapes.get(part.inst + '|' + e.lane + '|' + (patch === part.base ? '' : JSON.stringify(patch)));
+        if (shape && !part.hidden) {
+          part.timeline ??= new Float64Array(hopCount);
+          const first = Math.floor(e.t / hop), g = gain * gain;
+          for (let j = 0; j < shape.length && first + j < hopCount; j++) part.timeline[first + j] += shape[j] * g;
+        }
+        if (e.lane === 'k') kicks.push(e.t);
+      } else if (part.kind === 'field') {
+        part.voices.push({e, patch, rr: 0, start, gain: dbToGain(trim(part, patch)) * e.vel / .7, pan: 0, loop: Math.round(e.d * rate)});
+      } else {
+        const spread = keySpread[part.family] ?? 0;
+        const pan = clamp((spread ? clamp((e.pitch - (part.center ?? 60)) / 26, -1, 1) * spread : 0) + part.seat, -1, 1);
+        const rr = percussive ? n % 3 : 0;
+        part.voices.push({e, patch, rr, start, gain: 1, pan});
+      }
+    });
+    part.voices.sort((a, b) => a.start - b.start);
+  });
+  kicks.sort((a, b) => a - b);
+
+  // ---- the programme. With every part's loudness known, so is the whole mix's; one trim before the
+  // master brings every score, sparse or dense, to the same playback level.
+  const programme = new Float64Array(hopCount);
+  for (const part of parts) {
+    if (!part.timeline || (solo !== null && part.index !== solo)) continue;
+    const g = (part.gain * dbToGain(clamp(Number(part.params.get('vol')?.[0]) || 0, -60, 18))) ** 2;
+    for (let i = 0; i < hopCount; i++) programme[i] += part.timeline[i] * g;
+  }
+  const estimate = gated(programme);
+  const programmeTrim = solo === null && Number.isFinite(estimate) ? dbToGain(clamp(programmeLevel - estimate, -9, 6)) : 1;
+
+  // ---- buses
+  const space = createSpace(rate, settings(track.space, spaces));
+  const echo = createEcho(rate, settings(track.echo));
+  const cloud = createCloud(rate, settings(track.cloud), track.seed + 3);
+  const master = createMaster(rate, settings(track.master));
+  const echoToSpace = clamp((echo.settings.rev ?? 25) / 100, 0, 1), cloudToSpace = clamp((cloud.settings.rev ?? 45) / 100, 0, 1);
+
+  const max = 512;
+  const buffers = () => [new Float32Array(max), new Float32Array(max)];
+  const [mixL, mixR] = buffers(), [revL, revR] = buffers(), [dlyL, dlyR] = buffers(), [grnL, grnR] = buffers(), [busL, busR] = buffers();
+  for (const part of parts) [part.L, part.R] = buffers();
+
+  const boundaries = sections.map(sec => Math.round(sec.start * rate));
+  let position = Math.max(0, Math.min(total, Math.round(from * rate))), sectionIndex = 0, kickIndex = 0;
+  if (position) for (const part of parts) {
+    // Skip what is over; keep what is still ringing.
+    while (part.next < part.voices.length) {
+      const voice = part.voices[part.next];
+      if (voice.start >= position || voice.start + ((voice.loop ?? 0) + (voice.e.d + 9) * rate) > position) break;
+      part.next++;
+    }
+  }
+  const ctx = {time: 0, beat: 0, beatStep: 0, beatsPerBar: 4, secondsPerBeat: .5, sinceKick: () => -1};
+
+  function block(outL, outR, offset, n) {
+    if (!sections.length) { position += n; return; }      // a score with no scene that plays is silence
+    const time = position / rate;
+    while (sectionIndex < sections.length - 1 && position >= boundaries[sectionIndex + 1]) sectionIndex++;
+    while (sectionIndex > 0 && position < boundaries[sectionIndex]) sectionIndex--;
+    const sec = sections[sectionIndex], spb = 60 / sec.tempo;
+    ctx.time = time; ctx.beat = sec.startBeat + (time - sec.start) / spb; ctx.beatStep = 1 / (spb * rate);
+    ctx.beatsPerBar = sec.beatsPerBar; ctx.secondsPerBeat = spb;
+    while (kickIndex < kicks.length - 1 && kicks[kickIndex + 1] <= time) kickIndex++;
+    while (kickIndex > 0 && kicks[kickIndex] > time) kickIndex--;
+    const lastKick = kicks.length && kicks[kickIndex] <= time ? kicks[kickIndex] : -10, nextKick = kicks[kickIndex + 1] ?? Infinity;
+    ctx.sinceKick = i => { const t = time + i / rate; return t >= nextKick ? t - nextKick : t - lastKick; };
+    const inScene = clamp((time - sec.start) / Math.max(.01, sec.end - sec.start), 0, 1), inTrack = clamp(time / Math.max(.01, performance.seconds), 0, 1);
+
+    mixL.fill(0, 0, n); mixR.fill(0, 0, n); revL.fill(0, 0, n); revR.fill(0, 0, n);
+    dlyL.fill(0, 0, n); dlyR.fill(0, 0, n); grnL.fill(0, 0, n); grnR.fill(0, 0, n);
+
+    for (const part of parts) {
+      if (solo !== null && part.index !== solo) continue;
+      // Start the voices that begin inside this block.
+      while (part.next < part.voices.length && part.voices[part.next].start < position + n) {
+        const voice = part.voices[part.next++];
+        if (voice.start + (voice.loop ?? 0) + (voice.e.d + 9) * rate < position) continue;
+        voice.pcm = note(voice.patch, voice.e, voice.rr);
+        voice.at = Math.max(0, position - voice.start);
+        voice.fade = 1; voice.choke = 0;
+        if (voice.lane && lanes[voice.lane].choke && voice.lane !== 'o')
+          for (const other of part.active) if (other.lane === 'o') other.choke = Math.exp(-1 / (.02 * rate));
+        part.active.push(voice);
+      }
+      if (!part.active.length && part.meter < 1e-5) { part.meter = 0; continue; }
+      const L = part.L, R = part.R;
+      L.fill(0, 0, n); R.fill(0, 0, n);
+      for (let v = part.active.length - 1; v >= 0; v--) {
+        const voice = part.active[v], {pcm} = voice;
+        const from = Math.max(0, voice.start - position), gl = voice.gain * Math.cos((voice.pan + 1) * Math.PI / 4) * 1.414,
+          gr = voice.gain * Math.sin((voice.pan + 1) * Math.PI / 4) * 1.414;
+        let done = false;
+        if (voice.loop) {
+          const length = pcm.L.length, fadeIn = rate * .6, fadeOut = rate * .9;
+          for (let i = from; i < n; i++) {
+            const age = voice.at++;
+            if (age >= voice.loop + fadeOut) { done = true; break; }
+            const env = Math.min(1, age / fadeIn) * (age > voice.loop ? 1 - (age - voice.loop) / fadeOut : 1);
+            L[i] += pcm.L[age % length] * gl * env; R[i] += pcm.R[age % length] * gr * env;
+          }
+        } else {
+          const src = pcm.L, srcR = pcm.R ?? pcm.L, end = Math.max(from, Math.min(n, from + src.length - voice.at));
+          let at = voice.at;
+          if (voice.choke) {
+            for (let i = from; i < end; i++, at++) { voice.fade *= voice.choke; L[i] += src[at] * gl * voice.fade; R[i] += srcR[at] * gr * voice.fade; }
+            if (voice.fade < 1e-4) done = true;
+          } else for (let i = from; i < end; i++, at++) { L[i] += src[at] * gl; R[i] += srcR[at] * gr; }
+          voice.at = at;
+          if (at >= src.length) done = true;
+        }
+        if (done) { part.active[v] = part.active.at(-1); part.active.pop(); }
+      }
+      const table = part.perSection[sectionIndex];
+      const value = name => {
+        const entry = table.get(name);
+        if (!entry) return null;
+        const x = entry.scope === 'scene' ? inScene : inTrack;
+        return entry.ramp.map(r => r === null ? undefined : r.length > 1 ? r[0] + (r[1] - r[0]) * x : r[0]);
+      };
+      part.inserts.process(L, R, n, value, ctx);
+      const gain = part.gain * dbToGain(clamp(value('vol')?.[0] ?? 0, -60, 18));
+      const send = name => clamp((value(name)?.[0] ?? 0) / 100, 0, 1.5);
+      const rev = send('rev'), dly = send('dly'), grain = send('grain');
+      let peak = 0;
+      for (let i = 0; i < n; i++) {
+        const l = L[i] * gain, r = R[i] * gain;
+        mixL[i] += l; mixR[i] += r;
+        if (rev) { revL[i] += l * rev; revR[i] += r * rev; }
+        if (dly) { dlyL[i] += l * dly; dlyR[i] += r * dly; }
+        if (grain) { grnL[i] += l * grain; grnR[i] += r * grain; }
+        const a = l < 0 ? -l : l;
+        if (a > peak) peak = a;
+      }
+      part.meter = Math.max(peak, part.meter * .9 ** (n / 256));
+    }
+    // Echo and cloud return to the mix and also feed the room, so repeats sit inside the same space.
+    busL.fill(0, 0, n); busR.fill(0, 0, n);
+    echo.process(dlyL, dlyR, busL, busR, n, ctx);
+    for (let i = 0; i < n; i++) { mixL[i] += busL[i]; mixR[i] += busR[i]; revL[i] += busL[i] * echoToSpace; revR[i] += busR[i] * echoToSpace; }
+    busL.fill(0, 0, n); busR.fill(0, 0, n);
+    cloud.process(grnL, grnR, busL, busR, n);
+    for (let i = 0; i < n; i++) { mixL[i] += busL[i]; mixR[i] += busR[i]; revL[i] += busL[i] * cloudToSpace; revR[i] += busR[i] * cloudToSpace; }
+    space.process(revL, revR, mixL, mixR, n, ctx);
+    // `into:fade` lets a scene die away over its second half.
+    if (sec.into?.split('.').includes('fade') && inScene > .5) {
+      const a = 2 - 2 * inScene, b = Math.max(0, a - 2 * n / rate / Math.max(.01, sec.end - sec.start));
+      for (let i = 0; i < n; i++) { const g = (a + (b - a) * i / n) ** 2; mixL[i] *= g; mixR[i] *= g; }
+    } else if (sectionIndex > 0 && time >= performance.seconds && sections.at(-1).into?.split('.').includes('fade')) { mixL.fill(0, 0, n); mixR.fill(0, 0, n); }
+    // Whatever a score asks for, the output stays finite.
+    for (let i = 0; i < n; i++) if (!(Math.abs(mixL[i]) < 64) || !(Math.abs(mixR[i]) < 64)) { mixL[i] = 0; mixR[i] = 0; }
+    if (programmeTrim !== 1) for (let i = 0; i < n; i++) { mixL[i] *= programmeTrim; mixR[i] *= programmeTrim; }
+    master.process(mixL, mixR, n, ctx);
+    outL.set(mixL.subarray(0, n), offset); outR.set(mixR.subarray(0, n), offset);
+    position += n;
+  }
+
+  return {
+    rate, length: total, seconds: total / rate, parts, performance, estimate, trim: gainToDb(programmeTrim),
+    get position() { return position; },
+    /** The next `frames` samples as [left, right], or null once the track and its tail are over. */
+    render(frames = rate) {
+      const count = Math.min(frames, total - position);
+      if (count <= 0) return null;
+      const L = new Float32Array(count), R = new Float32Array(count);
+      for (let done = 0; done < count;) {
+        // Blocks never straddle a scene boundary, so a scene's settings begin exactly on its downbeat.
+        let n = Math.min(256, count - done);
+        const edge = boundaries.find(sample => sample > position);
+        if (edge !== undefined && edge - position < n) n = edge - position;
+        block(L, R, done, n); done += n;
+      }
+      return [L, R];
+    },
+    /** Each part's current level, 0–1, for meters and visuals. */
+    levels: () => parts.map(part => part.meter),
+    cacheBytes: () => { let bytes = 0; for (const pcm of cache.values()) bytes += pcm.L.byteLength + (pcm.R?.byteLength ?? 0); return bytes; }
+  };
+}
+
+/** Render a whole performance at once. Returns {left, right, rate}. */
+export function renderAll(performance, options) {
+  const renderer = createRenderer(performance, options);
+  const left = new Float32Array(renderer.length), right = new Float32Array(renderer.length);
+  for (let at = 0; at < renderer.length;) {
+    const chunk = renderer.render(renderer.rate);
+    if (!chunk) break;
+    left.set(chunk[0], at); right.set(chunk[1], at); at += chunk[0].length;
+  }
+  return {left, right, rate: renderer.rate, renderer};
+}
