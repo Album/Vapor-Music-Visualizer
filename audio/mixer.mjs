@@ -213,6 +213,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   const [mixL, mixR] = buffers(), [revL, revR] = buffers(), [dlyL, dlyR] = buffers(), [grnL, grnR] = buffers(), [busL, busR] = buffers();
   for (const part of parts) [part.L, part.R] = buffers();
 
+  const boundaries = sections.map(sec => Math.round(sec.start * rate));
   let position = Math.max(0, Math.min(total, Math.round(from * rate))), sectionIndex = 0, kickIndex = 0;
   if (position) for (const part of parts) {
     // Skip what is over; keep what is still ringing.
@@ -226,8 +227,8 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
 
   function block(outL, outR, offset, n) {
     const time = position / rate;
-    while (sectionIndex < sections.length - 1 && time >= sections[sectionIndex].end) sectionIndex++;
-    while (sectionIndex > 0 && time < sections[sectionIndex].start) sectionIndex--;
+    while (sectionIndex < sections.length - 1 && position >= boundaries[sectionIndex + 1]) sectionIndex++;
+    while (sectionIndex > 0 && position < boundaries[sectionIndex]) sectionIndex--;
     const sec = sections[sectionIndex], spb = 60 / sec.tempo;
     ctx.time = time; ctx.beat = sec.startBeat + (time - sec.start) / spb; ctx.beatStep = 1 / (spb * rate);
     ctx.beatsPerBar = sec.beatsPerBar; ctx.secondsPerBeat = spb;
@@ -311,7 +312,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
     busL.fill(0, 0, n); busR.fill(0, 0, n);
     cloud.process(grnL, grnR, busL, busR, n);
     for (let i = 0; i < n; i++) { mixL[i] += busL[i]; mixR[i] += busR[i]; revL[i] += busL[i] * cloudToSpace; revR[i] += busR[i] * cloudToSpace; }
-    space.process(revL, revR, mixL, mixR, n);
+    space.process(revL, revR, mixL, mixR, n, ctx);
     // `into:fade` lets a scene die away over its second half.
     if (sec.into?.split('.').includes('fade') && inScene > .5) {
       const a = 2 - 2 * inScene, b = Math.max(0, a - 2 * n / rate / Math.max(.01, sec.end - sec.start));
@@ -330,7 +331,13 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
       const count = Math.min(frames, total - position);
       if (count <= 0) return null;
       const L = new Float32Array(count), R = new Float32Array(count);
-      for (let done = 0; done < count;) { const n = Math.min(256, count - done); block(L, R, done, n); done += n; }
+      for (let done = 0; done < count;) {
+        // Blocks never straddle a scene boundary, so a scene's settings begin exactly on its downbeat.
+        let n = Math.min(256, count - done);
+        const edge = boundaries.find(sample => sample > position);
+        if (edge !== undefined && edge - position < n) n = edge - position;
+        block(L, R, done, n); done += n;
+      }
       return [L, R];
     },
     /** Each part's current level, 0–1, for meters and visuals. */

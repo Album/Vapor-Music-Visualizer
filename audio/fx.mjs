@@ -330,7 +330,8 @@ export function createSpace(rate, settings = {}) {
   return {
     settings: s,
     /** Adds the room's answer to `inL`/`inR` into `outL`/`outR`. */
-    process(inL, inR, outL, outR, n) {
+    process(inL, inR, outL, outR, n, ctx) {
+      if (ctx) phase = ctx.time * .31 % 1;
       for (let i = 0; i < n; i++) {
         pre[0].write(inL[i] + upL * shimGain); pre[1].write(inR[i] + upR * shimGain);
         let l = pre[0].tap(preDelay), r = pre[1].tap(preDelay);
@@ -380,6 +381,7 @@ export function createEcho(rate, settings = {}) {
     process(inL, inR, outL, outR, n, ctx) {
       const target = clamp(beats * ctx.secondsPerBeat * rate, 32, rate * 2.9);
       if (!delay) delay = target;
+      phase = ctx.time * .37 % 1;
       for (let i = 0; i < n; i++) {
         delay += (target - delay) * .0004;               // a tempo change bends the repeats like tape
         phase += .37 / rate;
