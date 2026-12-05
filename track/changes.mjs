@@ -1,0 +1,61 @@
+import {resolveScene, sceneWords} from './parse.mjs';
+import {instrument, lane as laneId, lanes} from './catalog.mjs';
+import {parseKey, keyLabel} from './theory.mjs';
+
+// What changes from one scene to the next, in words. A player shows this at
+// the boundary before it arrives; an editor shows it as the summary of an edit.
+
+const silent = value => value === undefined || value === '.' || value === '';
+
+/** The flat field map of a scene: `chords`, `bass`, `drums.k`, `pad.lp` → text. */
+export function sceneFields(track, name) {
+  const fields = new Map();
+  for (const [key, field] of resolveScene(track, name)) fields.set(key, field.value);
+  return fields;
+}
+
+/**
+ * Differences between two scenes of a track (by name). Each entry is
+ * {part, kind, text}: kind is enter | leave | notes | sound | harmony | key | tempo | energy | into,
+ * and `part` is the part id it concerns, or null for the whole band.
+ */
+export function sceneChanges(track, fromName, toName) {
+  if (fromName === toName) return [];
+  const from = fromName ? sceneFields(track, fromName) : new Map(), to = sceneFields(track, toName);
+  const kits = new Set(track.parts.filter(p => instrument(p.inst)?.kind === 'kit').map(p => p.id));
+  const changes = [], keys = new Set([...from.keys(), ...to.keys()]);
+  for (const key of keys) {
+    const before = from.get(key), after = to.get(key);
+    if (before === after || (silent(before) && silent(after))) continue;
+    const [target, sub] = key.split('.');
+    if (sub === undefined && sceneWords.includes(target)) {
+      if (target === 'chords') changes.push({part: null, kind: 'harmony', text: 'chords ' + (after ?? '').replace(/,/g, ' · ').replace(/\./g, ' ')});
+      else if (target === 'key') { let label = after; try { label = keyLabel(after ? parseKey(after) : track.key); } catch { /* keep the text */ } changes.push({part: null, kind: 'key', text: 'key ' + label}); }
+      else if (target === 'tempo') changes.push({part: null, kind: 'tempo', text: 'tempo ' + after});
+      else if (target === 'energy') changes.push({part: null, kind: 'energy', text: Number(after ?? 100) > Number(before ?? 100) ? 'louder' : 'softer'});
+      else if (target === 'into' && after && after !== 'none') changes.push({part: null, kind: 'into', text: 'ends with ' + after.replace(/\./g, ' + ')});
+      continue;
+    }
+    if (sub === undefined) {
+      if (silent(before)) changes.push({part: target, kind: 'enter', text: target + ' enters'});
+      else if (silent(after)) changes.push({part: target, kind: 'leave', text: target + ' drops out'});
+      else changes.push({part: target, kind: 'notes', text: target + ' ' + (after.startsWith('~') ? 'plays ' + after : 'changes pattern')});
+    } else if (kits.has(target) && laneId(sub)) {
+      const name = lanes[laneId(sub)].name.toLowerCase();
+      if (silent(before)) changes.push({part: target, kind: 'enter', text: name + ' enters'});
+      else if (silent(after)) changes.push({part: target, kind: 'leave', text: name + ' drops out'});
+      else changes.push({part: target, kind: 'notes', text: name + ' changes'});
+    } else {
+      const ramp = (after ?? '').split('~');
+      changes.push({part: target, kind: 'sound', text: target + ' ' + sub + ' ' + (silent(after) ? 'resets' : ramp.length > 1 ? ramp[0] + '→' + ramp[1] : after)});
+    }
+  }
+  // Enter and leave of a whole part subsume its lane and sound changes.
+  const whole = new Set(changes.filter(c => c.kind === 'enter' || c.kind === 'leave').filter(c => c.text.startsWith(c.part + ' ')).map(c => c.part));
+  return changes.filter(c => !(whole.has(c.part) && !c.text.startsWith(c.part + ' ') ) && !(whole.has(c.part) && (c.kind === 'sound' || c.kind === 'notes')));
+}
+
+/** The changes at each boundary of the form: entry i describes moving into form[i]. */
+export function formChanges(track) {
+  return track.form.map((name, i) => sceneChanges(track, i ? track.form[i - 1] : null, name));
+}

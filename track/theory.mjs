@@ -202,11 +202,17 @@ function chordScale(root, tones, key) {
 /** Chord-frame degree → semitones above the chord root. Degrees past 7 continue upward. */
 export const chordDegreeSemitones = (chord, degree) => degreeSemitones(chord.scale, degree);
 
-export function displayChord(chord) {
+export function displayChord(chord, flat = true) {
   const quality = chord.quality.replace(/^maj|^M(?=\d)/, 'maj').replace(/m7b5|h7|h/, 'ø7').replace(/dim|o(?=7|$)/, '°')
-    .replace(/aug/, '+').replace(/b(?=\d)/g, '♭').replace(/s(?=\d)/g, '♯');
-  const bass = chord.bass !== chord.root ? '/' + displayPitchClass(chord.bass) : '';
-  return displayPitchClass(chord.root) + quality + bass;
+    .replace(/aug/, '+').replace(/b(?=\d)/g, '♭').replace(/(?<![a-z])s(?=\d)/g, '♯');
+  const bass = chord.bass !== chord.root ? '/' + displayPitchClass(chord.bass, flat) : '';
+  return displayPitchClass(chord.root, flat) + quality + bass;
+}
+
+/** Whether a key reads more naturally with flats (F, Bb, D minor…) than sharps (G, D, E minor…). */
+export function prefersFlats(key) {
+  const offset = {maj: 0, dor: 2, phr: 4, lyd: 5, mix: 7, min: 9, loc: 11, hm: 9, mm: 9, mpent: 9, blues: 9, phd: 4}[key.scale] ?? 0;
+  return ![7, 2, 9, 4, 11, 6].includes(mod(key.tonic - offset, 12));
 }
 
 // ---------------------------------------------------------------------------
@@ -219,7 +225,8 @@ export {voicingStyles};
 function voicingClasses(chord, style, count) {
   const t = chord.tones, pc = n => mod(chord.root + n, 12);
   const third = t[3] ?? t[11] ?? t[9], fifth = t[5], seventh = t[7] ?? t[13];
-  const colours = [t[9], t[13] !== seventh ? t[13] : undefined, t[11] !== third ? t[11] : undefined, t[10]]
+  // The highest extension is the one the symbol was written for: the 13 of a 13 chord, the 9 of a 9.
+  const colours = [t[13] !== seventh ? t[13] : undefined, t[11] !== third ? t[11] : undefined, t[9], t[10]]
     .filter(n => n !== undefined);
   let order;
   switch (style) {
@@ -234,7 +241,8 @@ function voicingClasses(chord, style, count) {
       break;
     }
     case 'cluster': order = [third, t[9] ?? chord.scale[1], seventh ?? fifth, 0, fifth].filter(n => n !== undefined); break;
-    default: order = [third, seventh, 0, fifth, ...colours].filter(n => n !== undefined);
+    // Third and seventh name the chord, then its highest colour, then the root; the fifth is the first to go.
+    default: order = [third, seventh, colours[0], 0, ...colours.slice(1), fifth].filter(n => n !== undefined);
   }
   const classes = [];
   for (const n of order) {

@@ -101,8 +101,9 @@ function makeComp(rate, {attack = .008, release = .14} = {}) {
 function makeChorus(rate) {
   const lines = [delayLine(rate * .05), delayLine(rate * .05)];
   let phase = 0;
-  return (L, R, n, amount) => {
+  return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), wet = .62 * a, depth = (1.2 + 2.6 * a) * rate / 1000, step = .55 / rate;
+    phase = ctx.time * .55 % 1;                          // every sweep is locked to track time, so a seek lands mid-sweep exactly
     for (let i = 0; i < n; i++) {
       lines[0].write(L[i]); lines[1].write(R[i]);
       phase += step;
@@ -116,8 +117,9 @@ function makeChorus(rate) {
 function makePhaser(rate) {
   const state = [new Float32Array(6), new Float32Array(6)], feedback = [0, 0];
   let phase = 0;
-  return (L, R, n, amount) => {
+  return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), wet = .5 * Math.min(1, a * 1.6), fb = .25 + .5 * a, step = (.12 + .5 * a) / rate;
+    phase = ctx.time * step * rate % 1;
     for (let i = 0; i < n; i++) {
       phase += step;
       if (phase >= 1) phase -= 1;
@@ -137,8 +139,9 @@ function makePhaser(rate) {
 function makeFlanger(rate) {
   const lines = [delayLine(rate * .02), delayLine(rate * .02)], feedback = [0, 0];
   let phase = 0;
-  return (L, R, n, amount) => {
+  return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), wet = .5 * Math.min(1, a * 1.5), fb = .35 + .5 * a, step = .18 / rate;
+    phase = ctx.time * .18 % 1;
     for (let i = 0; i < n; i++) {
       phase += step;
       if (phase >= 1) phase -= 1;
@@ -155,9 +158,10 @@ function makeFlanger(rate) {
 function makeRotary(rate) {
   const lines = [delayLine(rate * .01), delayLine(rate * .01)];
   let phase = 0, drum = 0;
-  return (L, R, n, amount) => {
+  return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), fast = a > .6, hornStep = (fast ? 6.6 : .85) / rate, drumStep = (fast ? 5.7 : .7) / rate;
     const depth = (.15 + .35 * a) * rate / 1000;
+    phase = ctx.time * hornStep * rate % 1; drum = ctx.time * drumStep * rate % 1;
     for (let i = 0; i < n; i++) {
       phase += hornStep; drum += drumStep;
       if (phase >= 1) phase -= 1;
@@ -174,8 +178,9 @@ function makeRotary(rate) {
 function makeWow(rate, seed = 5) {
   const lines = [delayLine(rate * .03), delayLine(rate * .03)], noise = noiseSource(seed);
   let slow = 0, fast = 0, wander = 0;
-  return (L, R, n, amount) => {
+  return (L, R, n, amount, ctx) => {
     const a = clamp(amount / 100, 0, 1), depth = a * a * 2.4 * rate / 1000 + a * .25 * rate / 1000;
+    if (ctx) { slow = ctx.time * .43 % 1; fast = ctx.time * 6.3 % 1; }
     for (let i = 0; i < n; i++) {
       slow += .43 / rate; fast += 6.3 / rate;
       if (slow >= 1) slow -= 1;
@@ -255,11 +260,11 @@ export function createInserts(rate, seed = 1) {
       if ((v = value('drive')) && v[0] > 0) get('drive', makeDrive)(L, R, n, v[0]);
       if ((v = value('crush')) && v[0] > 0) get('crush', makeCrush)(L, R, n, v[0]);
       if ((v = value('comp')) && v[0] > 0) get('comp', () => makeComp(rate))(L, R, n, v[0]);
-      if ((v = value('cho')) && v[0] > 0) get('cho', () => makeChorus(rate))(L, R, n, v[0]);
-      if ((v = value('pha')) && v[0] > 0) get('pha', () => makePhaser(rate))(L, R, n, v[0]);
-      if ((v = value('fla')) && v[0] > 0) get('fla', () => makeFlanger(rate))(L, R, n, v[0]);
-      if ((v = value('rotary')) && v[0] > 0) get('rotary', () => makeRotary(rate))(L, R, n, v[0]);
-      if ((v = value('wow')) && v[0] > 0) get('wow', () => makeWow(rate, seed))(L, R, n, v[0]);
+      if ((v = value('cho')) && v[0] > 0) get('cho', () => makeChorus(rate))(L, R, n, v[0], ctx);
+      if ((v = value('pha')) && v[0] > 0) get('pha', () => makePhaser(rate))(L, R, n, v[0], ctx);
+      if ((v = value('fla')) && v[0] > 0) get('fla', () => makeFlanger(rate))(L, R, n, v[0], ctx);
+      if ((v = value('rotary')) && v[0] > 0) get('rotary', () => makeRotary(rate))(L, R, n, v[0], ctx);
+      if ((v = value('wow')) && v[0] > 0) get('wow', () => makeWow(rate, seed))(L, R, n, v[0], ctx);
       if ((v = value('trem')) && v[0] > 0) get('trem', makeTremolo)(L, R, n, v[0], v[1], ctx);
       if ((v = value('stut')) && v[0] > 0) get('stut', () => makeStutter(rate))(L, R, n, v[0], v[1], ctx);
       if ((v = value('apan')) && v[0] > 0) get('apan', makeAutoPan)(L, R, n, v[0], v[1], ctx);
@@ -470,7 +475,7 @@ export function createMaster(rate, settings = {}) {
       if (low) low(L, R, n, s.low);
       if (air) air(L, R, n, s.air);
       if (tape) {
-        tapeWow(L, R, n, tape * 45);
+        tapeWow(L, R, n, tape * 45, null);
         tapeTop(L, R, n, 16000 - 9500 * tape);
         for (let i = 0; i < n; i++) { const h = hiss() * .0016 * tape; L[i] += h; R[i] += hiss() * .0016 * tape; }
       }

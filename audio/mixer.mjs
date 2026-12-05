@@ -60,7 +60,14 @@ function settings(params, types = {}) {
 }
 const numbers = args => args.map(a => { const parts = String(a).split('~').map(Number); return parts.every(Number.isFinite) ? parts : null; });
 
-export function createRenderer(performance, {rate = 44100, tail = 4, solo = null, cache = new Map()} = {}) {
+/**
+ * A renderer for one performance.
+ *   rate    sample rate (44100)
+ *   from    where to begin, in seconds; notes already sounding at that moment are picked up mid-flight
+ *   solo    render only this part index (for stems and metering)
+ *   cache   a Map shared between renderers so a note is only ever synthesized once
+ */
+export function createRenderer(performance, {rate = 44100, tail = 4, solo = null, from = 0, cache = new Map()} = {}) {
   const {track, sections, events} = performance;
   const total = Math.ceil((performance.seconds + tail) * rate);
   const trims = new Map();
@@ -206,15 +213,23 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
   const [mixL, mixR] = buffers(), [revL, revR] = buffers(), [dlyL, dlyR] = buffers(), [grnL, grnR] = buffers(), [busL, busR] = buffers();
   for (const part of parts) [part.L, part.R] = buffers();
 
-  let position = 0, sectionIndex = 0, kickIndex = 0;
-  const ctx = {beat: 0, beatStep: 0, beatsPerBar: 4, secondsPerBeat: .5, sinceKick: () => -1};
+  let position = Math.max(0, Math.min(total, Math.round(from * rate))), sectionIndex = 0, kickIndex = 0;
+  if (position) for (const part of parts) {
+    // Skip what is over; keep what is still ringing.
+    while (part.next < part.voices.length) {
+      const voice = part.voices[part.next];
+      if (voice.start >= position || voice.start + ((voice.loop ?? 0) + (voice.e.d + 9) * rate) > position) break;
+      part.next++;
+    }
+  }
+  const ctx = {time: 0, beat: 0, beatStep: 0, beatsPerBar: 4, secondsPerBeat: .5, sinceKick: () => -1};
 
   function block(outL, outR, offset, n) {
     const time = position / rate;
     while (sectionIndex < sections.length - 1 && time >= sections[sectionIndex].end) sectionIndex++;
     while (sectionIndex > 0 && time < sections[sectionIndex].start) sectionIndex--;
     const sec = sections[sectionIndex], spb = 60 / sec.tempo;
-    ctx.beat = sec.startBeat + (time - sec.start) / spb; ctx.beatStep = 1 / (spb * rate);
+    ctx.time = time; ctx.beat = sec.startBeat + (time - sec.start) / spb; ctx.beatStep = 1 / (spb * rate);
     ctx.beatsPerBar = sec.beatsPerBar; ctx.secondsPerBeat = spb;
     while (kickIndex < kicks.length - 1 && kicks[kickIndex + 1] <= time) kickIndex++;
     while (kickIndex > 0 && kicks[kickIndex] > time) kickIndex--;
@@ -230,7 +245,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
       // Start the voices that begin inside this block.
       while (part.next < part.voices.length && part.voices[part.next].start < position + n) {
         const voice = part.voices[part.next++];
-        if (voice.start + (voice.loop ?? 0) < position - rate * 30) continue;
+        if (voice.start + (voice.loop ?? 0) + (voice.e.d + 9) * rate < position) continue;
         voice.pcm = note(voice.patch, voice.e, voice.rr);
         voice.at = Math.max(0, position - voice.start);
         voice.fade = 1; voice.choke = 0;
@@ -255,7 +270,7 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
             L[i] += pcm.L[age % length] * gl * env; R[i] += pcm.R[age % length] * gr * env;
           }
         } else {
-          const src = pcm.L, srcR = pcm.R ?? pcm.L, end = Math.min(n, from + src.length - voice.at);
+          const src = pcm.L, srcR = pcm.R ?? pcm.L, end = Math.max(from, Math.min(n, from + src.length - voice.at));
           let at = voice.at;
           if (voice.choke) {
             for (let i = from; i < end; i++, at++) { voice.fade *= voice.choke; L[i] += src[at] * gl * voice.fade; R[i] += srcR[at] * gr * voice.fade; }

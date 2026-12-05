@@ -1,0 +1,6 @@
+// The sound: every instrument as a patch, the effects, and the mixer that renders a performance.
+export {createRenderer, renderAll, roleLevels, familyTrims, kitMix} from './mixer.mjs';
+export {patches, engines, shapers, shapePatch, renderNote} from './patches.mjs';
+export {insertOrder, spaces, divisionBeats} from './fx.mjs';
+export {encodeWav} from './wav.mjs';
+export {loudness, balance, stats, spectrogram, report, bands} from './meter.mjs';

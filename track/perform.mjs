@@ -1,5 +1,5 @@
 import {parseChord, parseKey, degreeSemitones, chordDegreeSemitones, voiceChord, pitchClass, mod, clamp,
-  displayChord, keyLabel} from './theory.mjs';
+  displayChord, keyLabel, prefersFlats} from './theory.mjs';
 import {resolveScene, numberArg, sceneWords} from './parse.mjs';
 import {instrument as lookup, lane as laneId, lanes} from './catalog.mjs';
 import {readClip, readChords} from './clips.mjs';
@@ -72,6 +72,7 @@ function layout(track, parts, warn) {
       const part = parts.find(p => p.id === field.target);
       if (field.sub === null) { seat.clip = field.value; seat.lanes.clear(); }
       else if (part.entry.kind === 'kit' && laneId(field.sub)) seat.lanes.set(laneId(field.sub), field.value);
+      else if (field.value === '.') seat.params.delete(field.sub);          // `.` hands the setting back to the part
       else seat.params.set(field.sub, field.value.split('_'));
     }
     const chordBars = word('chords') ? readChords(word('chords')) : null;
@@ -359,7 +360,7 @@ export function perform(track) {
       startBar: sec.startBar, startBeat: sec.startBeat, beatsPerBar: sec.bq, tempo: sec.tempo, key: sec.key,
       keyLabel: keyLabel(sec.key), into: sec.into,
       chords: sec.spans.map(span => ({start: sec.start + span.start * 60 / sec.tempo, end: sec.start + span.end * 60 / sec.tempo,
-        symbol: span.chord.symbol, name: displayChord(span.chord), root: span.chord.root})),
+        symbol: span.chord.symbol, name: displayChord(span.chord, prefersFlats(sec.key)), root: span.chord.root})),
       params: Object.fromEntries(parts.filter(p => !p.hidden).map(p => [p.id, Object.fromEntries(sec.clips.get(p.id).params)])),
       playing: parts.filter(p => { const seat = sec.clips.get(p.id); return seat && (seat.clip || seat.lanes.size); }).map(p => p.id)})),
     events
