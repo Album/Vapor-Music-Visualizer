@@ -1,0 +1,292 @@
+import {parseChord, parseKey, degreeSemitones, chordDegreeSemitones, voiceChord, pitchClass, mod, clamp,
+  displayChord, keyLabel} from './theory.mjs';
+import {resolveScene, numberArg, sceneWords} from './parse.mjs';
+import {instrument as lookup, lane as laneId, lanes} from './catalog.mjs';
+import {readClip, readChords} from './clips.mjs';
+import {expandIdiom} from './idioms.mjs';
+
+// Performing turns the written score into sounding notes: it follows the form,
+// reads each clip against the key and the chord of the moment, voice-leads
+// the chord parts, swings and loosens the timing, and shapes the dynamics.
+// The same track and seed always perform the same notes.
+
+function hash(...keys) {
+  let state = 0x811c9dc5;
+  for (const key of keys) {
+    for (const c of String(key)) state = Math.imul(state ^ c.charCodeAt(0), 16777619) >>> 0;
+    state = Math.imul(state ^ 255, 16777619) >>> 0;
+  }
+  return state;
+}
+function random(...keys) {
+  let state = hash(...keys);
+  return () => {
+    let t = (state = (state + 0x6d2b79f5) >>> 0);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const nearest = (pc, target) => target + mod(pc - target + 6, 12) - 6;
+
+// How each family voices a chord when the part does not say.
+const voicingDefaults = {
+  keys: ['close', 4], plucked: ['full', 5], pad: ['open', 4], pluck: ['close', 4], voice: ['open', 4],
+  bowed: ['open', 4], brass: ['close', 3], lead: ['open', 4], mallets: ['close', 3], winds: ['close', 3], bass: ['power', 2]
+};
+
+function paramMap(params) {
+  const map = new Map();
+  for (const p of params) map.set(p.name, p.args);
+  return map;
+}
+
+/** The parts of a track with their catalog entries. Unknown instruments fall back to a piano and warn. */
+export function seatParts(track, warn = () => {}) {
+  return track.parts.map((part, index) => {
+    let entry = lookup(part.inst);
+    if (!entry) { warn('Unknown instrument “' + part.inst + '” for ' + part.id + '; a piano plays instead'); entry = lookup('piano'); }
+    return {index, id: part.id, inst: entry.id, entry, params: paramMap(part.params)};
+  });
+}
+
+function layout(track, parts, warn) {
+  const bq = track.meter[0] * 4 / track.meter[1];
+  const sections = [];
+  let seconds = 0, beats = 0, barNumber = 0;
+  track.form.forEach((name, index) => {
+    const fields = resolveScene(track, name);
+    const word = w => fields.get(w)?.value;
+    let key = track.key, tempo = track.tempo;
+    try { if (word('key')) key = parseKey(word('key')); } catch (error) { warn(error.message); }
+    if (word('tempo')) {
+      const value = Number(word('tempo'));
+      if (value >= 20 && value <= 300) tempo = value; else warn('Scene ' + name + ' has an unusable tempo');
+    }
+    // Sort this scene's fields by part. A whole-part clip resets lanes written before it.
+    const clips = new Map(parts.map(p => [p.id, {clip: null, lanes: new Map(), params: new Map()}]));
+    for (const field of fields.values()) {
+      if (field.sub === null && sceneWords.includes(field.target)) continue;
+      const seat = clips.get(field.target);
+      if (!seat) { warn('Scene ' + name + ' writes for a part that has no seat: ' + field.target); continue; }
+      const part = parts.find(p => p.id === field.target);
+      if (field.sub === null) { seat.clip = field.value; seat.lanes.clear(); }
+      else if (part.entry.kind === 'kit' && laneId(field.sub)) seat.lanes.set(laneId(field.sub), field.value);
+      else seat.params.set(field.sub, field.value.split('_'));
+    }
+    const chordBars = word('chords') ? readChords(word('chords')) : null;
+    let bars = Number(word('bars'));
+    if (!(bars >= 1 && bars <= 256)) {
+      bars = chordBars?.length ?? 0;
+      if (!bars) for (const seat of clips.values()) {
+        for (const text of [seat.clip, ...seat.lanes.values()]) if (text && !text.startsWith('~'))
+          bars = Math.max(bars, text.split(',').length);
+      }
+      bars ||= 4;
+    }
+    // Chord spans in beats from the scene start. `-` and an absent line keep sounding what came before.
+    const spans = [];
+    const home = parseChord(key.steps.includes(3) && !key.steps.includes(4) ? 'i' : 'I', key);
+    for (let bar = 0; bar < bars; bar++) {
+      const slots = chordBars ? chordBars[bar % chordBars.length] : [{symbol: '-', at: 0, span: 1}];
+      for (const slot of slots) {
+        const start = (bar + slot.at) * bq, end = start + slot.span * bq;
+        if (slot.symbol === '-') {
+          if (spans.length) spans.at(-1).end = end;
+          else spans.push({start, end, chord: home});
+          continue;
+        }
+        let chord;
+        try { chord = parseChord(slot.symbol, key); }
+        catch (error) { warn(error.message); chord = spans.at(-1)?.chord ?? home; }
+        spans.push({start, end, chord});
+      }
+    }
+    const length = bars * bq * 60 / tempo;
+    sections.push({index, name, key, tempo, bars, bq, start: seconds, end: seconds + length, startBeat: beats,
+      startBar: barNumber, spans, clips, into: word('into') ?? null, energy: numberArg(word('energy'), null)});
+    seconds += length; beats += bars * bq; barNumber += bars;
+  });
+  return sections;
+}
+
+export function perform(track) {
+  const warnings = [...track.warnings];
+  const warn = message => { if (!warnings.includes(message)) warnings.push(message); };
+  const parts = seatParts(track, warn);
+  const sections = layout(track, parts, warn);
+  const events = [];
+  const state = parts.map(() => ({hand: null}));
+  const swing = track.swing, straight = swing.amount === 50 || track.meter[1] === 8;
+
+  sections.forEach((section, s) => {
+    const {bq, tempo, spans} = section, beat = 60 / tempo;
+    const swung = at => {
+      if (straight) return at;
+      const unit = swing.grid === 8 ? 1 : .5, pair = Math.floor(at / unit + 1e-9), f = at / unit - pair, a = swing.amount / 100;
+      return (pair + (f < .5 - 1e-9 ? f * a / .5 : a + (f - .5) * (1 - a) / .5)) * unit;
+    };
+    const seconds = at => section.start + swung(at) * beat;
+    const spanAt = at => spans.find(span => at >= span.start - 1e-9 && at < span.end - 1e-9) ?? spans.at(-1);
+    const nextChord = span => spans[spans.indexOf(span) + 1]?.chord ?? sections[s + 1]?.spans[0]?.chord ?? span.chord;
+    const energy = section.energy === null ? 1 : clamp(.55 + .45 * section.energy / 100, .3, 1.1);
+
+    const bassPlays = parts.some(p => p.entry.role === 'bass' && section.clips.get(p.id).clip);
+    for (const part of parts) {
+      const seat = section.clips.get(part.id);
+      const params = new Map([...part.params, ...seat.params]);
+      const number = (name, fallback) => numberArg(params.get(name)?.[0], fallback);
+      const level = clamp(number('vel', 100) / 100, .1, 1.5) * energy;
+      const lag = number('lag', 0) / 1000;
+      const loose = clamp(number('human', track.human), 0, 100) / 100;
+      const push = (event, r, tight = 1) => {
+        const jitter = (r() - .5) * .022 * loose * tight;
+        event.t = Math.max(0, event.t + lag + jitter);
+        event.vel = clamp(event.vel * level * (1 + (r() - .5) * .16 * loose), .02, 1);
+        event.part = part.index; event.section = s;
+        events.push(event);
+      };
+
+      if (part.entry.kind === 'kit') {
+        let laneClips = seat.lanes;
+        if (seat.clip) {
+          const base = seat.clip.startsWith('~') ? expandIdiom(seat.clip.slice(1), 'kit', warn) : {k: seat.clip};
+          laneClips = new Map([...Object.entries(base ?? {}), ...seat.lanes]);
+        }
+        for (const [id, text] of laneClips) {
+          if (!text) continue;
+          const clip = readClip(text, 'drum', warn), r = random(track.seed, s, part.id, id);
+          // The kick keeps the grid; hats and ghosts carry the looseness.
+          const tight = id === 'k' ? .25 : id === 's' || id === 'c' ? .6 : 1;
+          for (let bar = 0; bar < section.bars; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
+            if (step.rest) continue;
+            const at = (bar + step.at) * bq, t = seconds(at), span = seconds(at + step.span * bq) - t;
+            const accent = step.at === 0 ? .04 : 0;
+            const hits = step.roll ?? 1;
+            for (let i = 0; i < hits; i++) push({t: t + i * span / hits, d: span / hits, beat: section.startBeat + at,
+              lane: id, pitch: lanes[id].gm, vel: (step.level + accent) * (hits > 1 ? .62 + .38 * (i + 1) / hits : 1)}, r, tight);
+            if (step.flam) push({t: t - .028, d: .028, beat: section.startBeat + at, lane: id, pitch: lanes[id].gm,
+              vel: step.level * .5}, r, tight);
+          }
+        }
+        continue;
+      }
+
+      let text = seat.clip;
+      if (!text) continue;
+      if (text.startsWith('~')) text = expandIdiom(text.slice(1), part.entry.role, warn);
+      if (!text) continue;
+      const clip = readClip(text, 'pitched', warn), r = random(track.seed, s, part.id);
+      const frame = part.entry.kind === 'field' ? 'F' : clip.frame ?? params.get('frame')?.[0]?.toUpperCase() ?? part.entry.frame;
+      const center = number('reg', part.entry.center ?? 60) + 12 * number('oct', 0);
+      const [defaultStyle, defaultCount] = voicingDefaults[part.entry.family] ?? ['close', 4];
+      // With a bass underneath, a keyboard leaves the root to it and plays thirds, sevenths and colours.
+      const rootless = part.entry.family === 'keys' && bassPlays && part.entry.frame === 'V';
+      const style = params.get('vo')?.[0] ?? (rootless ? 'rootless' : defaultStyle), count = clamp(number('n', defaultCount), 1, 8);
+      const gate = params.has('gate') ? clamp(number('gate', 100) / 100, .05, 1) : part.entry.gate;
+      const strumTime = number('strum', part.entry.family === 'plucked' ? 22 : 0) / 1000;
+      const memory = state[part.index];
+      const hands = new Map();
+      const handFor = span => {
+        if (!hands.has(span)) {
+          memory.hand = voiceChord(span.chord, {style, count, center, previous: memory.hand});
+          hands.set(span, memory.hand);
+        }
+        return hands.get(span);
+      };
+      const pitchOf = (note, span) => {
+        if (note.name) return 12 * (note.register + 1) + pitchClass(note.name) + note.alter + 12 * note.octave;
+        if (frame === 'F') return 60;
+        const shift = note.alter + 12 * note.octave;
+        if (frame === 'K') return nearest(section.key.tonic, center - 4) + degreeSemitones(section.key.steps, note.degree) + shift;
+        if (frame === 'R') {
+          const chord = note.next ? nextChord(span) : span.chord;
+          if (part.entry.role === 'bass' && note.degree === 1) return nearest(chord.bass, center - 3) + shift;
+          return nearest(chord.root, center - 3) + chordDegreeSemitones(chord, note.degree) + shift;
+        }
+        const hand = handFor(span), finger = note.degree - 1;
+        return hand[mod(finger, hand.length)] + 12 * Math.floor(finger / hand.length) + shift;
+      };
+      let open = [], last = null;
+      const strike = (pitch, at, step, note, order, size, span) => {
+        const t = seconds(at), strum = note.strum ?? (strumTime && size > 1 ? 1 : 0);
+        const delay = strum ? strumTime * (strum > 0 ? order : size - 1 - order) : 0;
+        const onBeat = Math.abs(at / (bq / track.meter[0]) - Math.round(at / (bq / track.meter[0]))) < 1e-6;
+        let vel = note.accent ? .93 : note.ghost ? .4 : .7;
+        vel += at % bq < 1e-6 ? .04 : onBeat ? .015 : -.01;
+        if (size > 1) vel *= order === size - 1 ? 1.03 : .94;
+        if (note.strum < 0) vel *= .88;
+        const event = {t: t + delay, d: 0, beat: section.startBeat + at, pitch: clamp(Math.round(pitch), 0, 127), vel,
+          end: at + step.span * bq, span, note, ring: gate === 0, short: note.short};
+        if (note.glide && last) { event.glideFrom = last.pitch; last.legato = true; }
+        return event;
+      };
+      const close = (list, at) => {
+        for (const event of list) {
+          const written = seconds(Math.min(at, event.end)) - event.t;
+          event.d = Math.max(.03, written * (event.short ? .45 : event.legato || event.ring ? 1 : gate));
+          const {end, span, note, short, legato, ...sounding} = event;
+          push(sounding, r, part.entry.role === 'bass' ? .4 : 1);
+        }
+      };
+      for (let bar = 0; bar < section.bars; bar++) for (const step of clip.bars[bar % clip.bars.length]) {
+        const at = (bar + step.at) * bq, span = spanAt(at);
+        if (step.rest) { close(open, at); open = []; continue; }
+        if (step.hold) {
+          if (!open.length) continue;
+          // A held chord follows the harmony: fingers that stay in the new chord tie over, the others move.
+          if (frame === 'V' && open[0].span !== span) {
+            const kept = [], moved = [];
+            const hand = handFor(span);
+            for (const event of open) {
+              if (event.note.all ? hand.includes(event.pitch) : pitchOf(event.note, span) === event.pitch) {
+                event.span = span; kept.push(event);
+              } else moved.push(event);
+            }
+            close(moved, at);
+            const targets = moved[0]?.note.all ? hand.filter(p => !kept.some(e => e.pitch === p))
+              : moved.map(e => pitchOf(e.note, span));
+            targets.forEach((pitch, i) => {
+              const event = strike(pitch, at, step, {...(moved[0]?.note ?? open[0].note), accent: false, ghost: true, strum: 0}, i, 1, span);
+              event.vel = (moved[i]?.vel ?? .6) * .86;
+              kept.push(event);
+            });
+            open = kept;
+          }
+          for (const event of open) event.end = at + step.span * bq;
+          continue;
+        }
+        close(open, at);
+        open = [];
+        for (const note of step.notes) {
+          if (note.all && frame !== 'F') {
+            let hand = frame === 'V' ? handFor(span) : voiceChord(span.chord, {style, count, center, previous: memory.hand});
+            if (frame !== 'V') memory.hand = hand;
+            // An upstroke catches only the upper strings.
+            if (note.strum < 0 && hand.length > 3) hand = hand.slice(-4);
+            const shift = note.alter + 12 * note.octave;
+            hand.forEach((pitch, i) => open.push(strike(pitch + shift, at, step, note, i, hand.length, span)));
+          } else open.push(strike(pitchOf(note, span), at, step, note, open.length, step.notes.length, span));
+        }
+        last = open.at(-1) ?? last;
+      }
+      close(open, section.bars * bq);
+    }
+  });
+
+  events.sort((a, b) => a.t - b.t || a.part - b.part || a.pitch - b.pitch);
+  const end = sections.at(-1)?.end ?? 0;
+  return {
+    track, warnings, seconds: end, beats: sections.reduce((n, sec) => n + sec.bars * sec.bq, 0),
+    parts: parts.map(({index, id, inst, entry, params}) => ({index, id, inst, name: entry.name, family: entry.family,
+      kind: entry.kind, role: entry.role, params})),
+    sections: sections.map(sec => ({index: sec.index, name: sec.name, start: sec.start, end: sec.end, bars: sec.bars,
+      startBar: sec.startBar, startBeat: sec.startBeat, beatsPerBar: sec.bq, tempo: sec.tempo, key: sec.key,
+      keyLabel: keyLabel(sec.key), into: sec.into,
+      chords: sec.spans.map(span => ({start: sec.start + span.start * 60 / sec.tempo, end: sec.start + span.end * 60 / sec.tempo,
+        symbol: span.chord.symbol, name: displayChord(span.chord), root: span.chord.root})),
+      params: Object.fromEntries(parts.map(p => [p.id, Object.fromEntries(sec.clips.get(p.id).params)])),
+      playing: parts.filter(p => { const seat = sec.clips.get(p.id); return seat.clip || seat.lanes.size; }).map(p => p.id)})),
+    events
+  };
+}

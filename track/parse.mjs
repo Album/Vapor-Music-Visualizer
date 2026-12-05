@@ -1,0 +1,220 @@
+import {parseKey} from './theory.mjs';
+
+// The open score is plain text in a URL path. Lines are separated by `/`.
+//
+//   /music/v19.Night-Bus/tempo=92/key=D.dor/swing=56
+//   /drums:kit808.rev8/bass:sub/keys:rhodes.cho30
+//   /A=chords:Dm9,G13,Cmaj9,A7b9;drums.k:x---x---x-x-x---;bass:1--1-.5-;keys:x--x--x-
+//   /B=A;chords:Fmaj7,Em7,Dm7,G7
+//   /form=A.A.B.A
+//
+// `word=value` sets something about the whole track, `name:instrument` seats a
+// part, and `Name=…` (capitalised) writes a scene. Reading is forgiving: a
+// line it cannot use becomes a warning and the rest of the score still plays.
+
+export const version = 19;
+
+const settingAliases = {t: 'tempo', bpm: 'tempo', k: 'key', m: 'meter', sw: 'swing', sh: 'shuffle', f: 'form',
+  hum: 'human', humanize: 'human', reverb: 'space', rev: 'space', delay: 'echo', dly: 'echo', mst: 'master',
+  autoplay: 'auto', ap: 'auto'};
+const fieldAliases = {h: 'chords', harmony: 'chords', len: 'bars', k: 'key', t: 'tempo', tr: 'into'};
+// Scene fields that describe the scene itself; a part may not use these names.
+export const sceneWords = ['chords', 'bars', 'key', 'tempo', 'into', 'energy'];
+export const reservedPartNames = new Set([...sceneWords, ...Object.keys(fieldAliases)]);
+
+const partName = /^[a-z][a-z0-9]*$/, sceneName = /^[A-Z][A-Za-z0-9]*$/;
+
+/** Split `rhodes.cho30.rev=hall.dly8d_35` into the instrument and its parameter list. */
+export function parseParams(text) {
+  const params = [];
+  for (const token of text.split('.')) {
+    if (!token) continue;
+    let match;
+    if ((match = /^([a-z][a-z0-9]*?)=(.*)$/i.exec(token))) params.push({name: match[1], args: match[2].split('_')});
+    else if ((match = /^([a-z]+?)(-?\d.*)$/i.exec(token))) params.push({name: match[1], args: match[2].split('_')});
+    else params.push({name: token, args: []});
+  }
+  return params;
+}
+export const formatParams = params => params.map(p => !p.args.length ? p.name
+  : p.name + (/^-?\d/.test(p.args[0]) ? '' : '=') + p.args.join('_')).join('.');
+
+/** A numeric argument, or a `from~to` ramp, read with a default. */
+export function numberArg(arg, fallback) {
+  if (arg === undefined || arg === '') return fallback;
+  const value = Number(String(arg).split('~')[0]);
+  return Number.isFinite(value) ? value : fallback;
+}
+export function rampArg(arg) {
+  if (typeof arg !== 'string' || !arg.includes('~')) return null;
+  const [from, to] = arg.split('~').map(Number);
+  return Number.isFinite(from) && Number.isFinite(to) ? [from, to] : null;
+}
+
+function pathText(input) {
+  let text = String(input).trim();
+  const at = text.search(/(^|\/)v\d+(\.|\/|$)/);
+  if (at < 0) throw new RangeError('A score begins with its version, such as v19.Title');
+  text = text.slice(text[at] === '/' ? at + 1 : at).replace(/[?#].*$/, '');
+  return text.split('/').filter(Boolean).map(segment => {
+    try { return decodeURIComponent(segment); } catch { return segment; }
+  });
+}
+
+/** True when a path or URL holds an open text score (edition 19 or later). */
+export function isOpenScore(input) {
+  const match = /(?:^|\/)v(\d+)(?:\.|\/|$)/.exec(String(input));
+  return !!match && Number(match[1]) >= version;
+}
+
+export function parseTrack(input) {
+  const lines = pathText(input);
+  const head = /^v(\d+)(?:\.(.*))?$/.exec(lines.shift());
+  if (!head || Number(head[1]) < version) throw new RangeError('This reader opens text scores from v' + version);
+  const track = {
+    version: Number(head[1]), title: (head[2] ?? '').replace(/[-_]+/g, ' ').trim(),
+    tempo: 100, key: parseKey('C'), meter: [4, 4], swing: {grid: 8, amount: 50}, human: 12, seed: 1,
+    space: [], echo: [], master: [], auto: [], by: '',
+    parts: [], scenes: [], form: [], extras: [], warnings: []
+  };
+  const warn = message => track.warnings.push(message);
+  for (const line of lines) {
+    const equals = line.indexOf('='), colon = line.indexOf(':');
+    try {
+      if (colon > 0 && (equals < 0 || colon < equals) && partName.test(line.slice(0, colon))) {
+        readPart(track, line.slice(0, colon), line.slice(colon + 1), warn);
+      } else if (equals > 0 && sceneName.test(line.slice(0, equals))) {
+        readScene(track, line.slice(0, equals), line.slice(equals + 1), warn);
+      } else if (equals > 0) {
+        readSetting(track, line.slice(0, equals), line.slice(equals + 1), warn, line);
+      } else warn('Skipped a line with no name: ' + line);
+    } catch (error) {
+      warn(error.message + ' (in “' + line + '”)');
+    }
+  }
+  if (!track.form.length) track.form = track.scenes.map(scene => scene.name);
+  track.form = track.form.filter(name => {
+    if (track.scenes.some(scene => scene.name === name)) return true;
+    warn('The form names a scene that is not written: ' + name);
+    return false;
+  });
+  return track;
+}
+
+function readSetting(track, rawName, value, warn, line) {
+  const name = settingAliases[rawName] ?? rawName;
+  switch (name) {
+    case 'tempo': {
+      const tempo = Number(value);
+      if (!(tempo >= 20 && tempo <= 300)) throw new RangeError('Tempo runs from 20 to 300');
+      track.tempo = tempo;
+      break;
+    }
+    case 'key': track.key = parseKey(value); break;
+    case 'meter': {
+      const match = /^(\d+)[.](\d+)$/.exec(value);
+      if (!match || !(match[1] >= 1 && match[1] <= 24) || ![2, 4, 8, 16].includes(Number(match[2])))
+        throw new RangeError('Write the meter as beats.unit, such as 3.4 or 6.8');
+      track.meter = [Number(match[1]), Number(match[2])];
+      break;
+    }
+    case 'swing': case 'shuffle': {
+      const amount = Number(value);
+      if (!(amount >= 50 && amount <= 80)) throw new RangeError('Swing runs from 50 (straight) to 80');
+      track.swing = {grid: name === 'swing' ? 8 : 16, amount};
+      break;
+    }
+    case 'human': track.human = Math.max(0, Math.min(100, Number(value) || 0)); break;
+    case 'seed': track.seed = (Number(value) >>> 0) || 1; break;
+    case 'form': track.form = value.split('.').filter(Boolean); break;
+    case 'space': case 'echo': case 'master': case 'auto': track[name] = parseParams(value); break;
+    case 'by': track.by = value.replace(/[-_]+/g, ' '); break;
+    default:
+      // Keep lines from a later version so a round trip does not lose them.
+      track.extras.push(line);
+      warn('Kept an unknown setting: ' + rawName);
+  }
+}
+
+function readPart(track, id, value, warn) {
+  if (reservedPartNames.has(id)) throw new RangeError('“' + id + '” is a scene word; name the part something else');
+  const [inst, ...rest] = value.split('.');
+  if (!inst) throw new RangeError('A part needs an instrument');
+  const part = {id, inst, params: parseParams(rest.join('.'))};
+  const existing = track.parts.findIndex(p => p.id === id);
+  if (existing >= 0) { track.parts[existing] = part; warn('Part “' + id + '” was written twice; the later line wins'); }
+  else track.parts.push(part);
+}
+
+function readScene(track, name, value, warn) {
+  const scene = {name, base: null, fields: []};
+  value.split(';').forEach((field, index) => {
+    if (!field) return;
+    const colon = field.indexOf(':');
+    if (colon < 0) {
+      if (index === 0 && sceneName.test(field)) scene.base = field;
+      else warn('Skipped “' + field + '” in scene ' + name);
+      return;
+    }
+    let target = field.slice(0, colon), sub = null;
+    const dot = target.indexOf('.');
+    if (dot > 0) { sub = target.slice(dot + 1); target = target.slice(0, dot); }
+    target = sub === null ? (fieldAliases[target] ?? target) : target;
+    scene.fields.push({target, sub, value: field.slice(colon + 1)});
+  });
+  const existing = track.scenes.findIndex(s => s.name === name);
+  if (existing >= 0) { track.scenes[existing] = scene; warn('Scene ' + name + ' was written twice; the later line wins'); }
+  else track.scenes.push(scene);
+}
+
+/** A scene's effective fields after following its `Base;` chain. Later fields replace earlier ones. */
+export function resolveScene(track, name, seen = new Set()) {
+  const scene = track.scenes.find(s => s.name === name);
+  if (!scene) throw new RangeError('Unknown scene: ' + name);
+  const fields = new Map();
+  if (scene.base && !seen.has(scene.base) && track.scenes.some(s => s.name === scene.base)) {
+    for (const [key, field] of resolveScene(track, scene.base, new Set([...seen, name]))) fields.set(key, field);
+  }
+  for (const field of scene.fields) {
+    const key = field.sub === null ? field.target : field.target + '.' + field.sub;
+    // Reinsert so the map keeps writing order: a whole-part clip written
+    // after an inherited lane resets that lane when the scene is performed.
+    fields.delete(key);
+    fields.set(key, field);
+  }
+  return fields;
+}
+
+export function formatTrack(track, {prefix = ''} = {}) {
+  const lines = ['v' + (track.version ?? version) + (track.title ? '.' + track.title.trim().replace(/[^A-Za-z0-9]+/g, '-') : '')];
+  const defaults = {tempo: 100, human: 12, seed: 1};
+  if (track.tempo !== defaults.tempo) lines.push('tempo=' + track.tempo);
+  const key = formatKeyText(track.key);
+  if (key !== 'C') lines.push('key=' + key);
+  if (track.meter[0] !== 4 || track.meter[1] !== 4) lines.push('meter=' + track.meter.join('.'));
+  if (track.swing.amount !== 50) lines.push((track.swing.grid === 16 ? 'shuffle=' : 'swing=') + track.swing.amount);
+  if (track.human !== defaults.human) lines.push('human=' + track.human);
+  if (track.seed !== defaults.seed) lines.push('seed=' + track.seed);
+  for (const name of ['space', 'echo', 'master', 'auto']) if (track[name]?.length) lines.push(name + '=' + formatParams(track[name]));
+  if (track.by) lines.push('by=' + track.by.trim().replace(/[^A-Za-z0-9]+/g, '-'));
+  lines.push(...track.extras);
+  for (const part of track.parts) lines.push(part.id + ':' + [part.inst, formatParams(part.params)].filter(Boolean).join('.'));
+  for (const scene of track.scenes) {
+    const fields = scene.fields.map(f => (f.sub === null ? f.target : f.target + '.' + f.sub) + ':' + f.value);
+    lines.push(scene.name + '=' + [scene.base, ...fields].filter(Boolean).join(';'));
+  }
+  const order = track.scenes.map(s => s.name);
+  if (track.form.length && (track.form.length !== order.length || track.form.some((name, i) => name !== order[i])))
+    lines.push('form=' + track.form.join('.'));
+  return prefix + lines.join('/');
+}
+function formatKeyText(key) {
+  const names = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Fs', 'G', 'Ab', 'A', 'Bb', 'B'];
+  const tonic = names[key.tonic];
+  if (key.scale === 'maj') return tonic;
+  if (key.scale === 'min') return tonic + 'm';
+  return tonic + '.' + key.scale;
+}
+
+/** The address of a track on vapor.town. */
+export const trackPath = track => formatTrack(track, {prefix: '/music/'});
