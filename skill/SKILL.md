@@ -19,46 +19,49 @@ v19.Title-Words / tempo=120 / key=Am / part:instrument.words / Scene=field;field
 
 (Written here with spaces around `/` for reading. A real score has none.)
 
-- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4`, `swing=50..80` (eighths) or `shuffle=50..80` (sixteenths), `human=0..100`, `space=hall` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `form=Intro.A.A.B` (order of scenes).
+- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4`, `swing=50..80` (eighths) or `shuffle=50..80` (sixteenths), `human=0..100`, `space=hall` or `space=hall.decay34` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `master=tape25.glue40` (finish: `tape` `glue` `sat` `air` `low` `wide`), `form=Intro.A.A.B` (order of scenes; a name may repeat), `auto=off` (the piece ends where you end it; otherwise the listener's browser keeps composing after your last scene).
 - **Part** `name:instrument` with optional dot-words: `keys:epiano.cho30.rev20`. The name is yours, lowercase.
 - **Scene** `Name=field;field;…`, capitalized name. Fields:
-  - `chords:Am9,Fmaj7,C,G` one chord per bar. `C.G` splits a bar. Roman numerals work: `i9,bVII13`. Bass note: `C_E`.
+  - `chords:Am9,Fmaj7,C,G` one chord per bar; the scene lasts as many bars as it has chords. `C.G` splits a bar. Roman numerals work: `i9,bVII13`. Bass note: `C_E`.
   - `part:clip` what a part plays. A part not mentioned is silent.
   - `drums.k:x---x---` one lane of a kit.
-  - `part.word:value` an effect for this scene; `pad.lp:400~9000` sweeps.
-  - `bars:8`, `key:Fm`, `tempo:140`, `energy:60`, `into:fill`.
-  - Start with another scene's name to inherit it and write only the differences: `B=A;chords:F,G,Am,Am`.
+  - `part.word:value` an effect for this scene; `pad.lp:400~9000` sweeps across the scene. On the part line the same sweep runs across the whole piece: `bass:acid.lp400~9000`.
+  - `bars:8` (repeat the chords and clips to this length), `key:Fm` and `tempo:140` (this scene only), `energy:60`, `into:fill`.
+  - Start with another scene's name to inherit all of it, its ending too, and write only the differences: `B=A;chords:F,G,Am,Am`. `part:.` silences a part, `into:.` removes the ending.
 
-**Clips.** Bars separated by `,`. Each bar is steps that divide it evenly: 8 steps are eighth notes, 16 sixteenths, 12 triplets. `-` holds, `.` rests. A clip shorter than the scene repeats.
+**Clips.** Bars separated by `,`. Each bar is steps that divide the whole bar evenly: in 4/4, 8 steps are eighth notes, 16 sixteenths, 12 triplets; in 3/4, 6 are eighths. `-` holds, `.` rests. A clip shorter than the scene repeats.
 
-- Chord parts (keys, guitar, pad, voice, pluck): `x` = the whole chord, `1 2 3 4` = single notes of it from the bottom.
-- Bass: digits are degrees above the chord root: `1` root, `5` fifth, `8` octave.
-- Melody (lead, winds, brass, strings, mallets): digits are degrees of the key.
+What a digit means depends on the instrument; the palette below says which each is.
+
+- **chords** instruments: `1 2 3 4` are single notes of the chord from the bottom.
+- **bass** instruments: digits are degrees above the chord root: `1` root, `5` fifth, `8` octave.
+- **melody** instruments: digits are degrees of the key's scale. In a minor key `3` is already the minor third, and in `D.phd` `2` is already E flat; `b` and `s` step outside the scale.
+- `x` is the whole chord on any of them, so `strings:x` or `choir:x` is a pad. On a field sound (`rain`, `vinyl`) `x` plays it for the scene.
 - Force a reading with a first letter: `K` key degrees, `R` root degrees, `V` chord notes.
 - Before a note: `u`/`d` octave up/down, `s`/`b` sharp/flat, `a` accent, `g` ghost, `q` short, `p` glide, `n` take it from the next chord. Exact notes: `Eb4`. Together: `1+5`.
 - Drums: `x` hit, `X` accent, `o` ghost, `1`–`9` loudness, `r` roll.
 - `~name` is a ready-made pattern: `drums:~house`, `bass:~walk`, `arp:~phase5`.
 
-Chord qualities: (major) `m 7 maj7 m7 6 69 9 maj9 m9 11 13 dim dim7 m7b5 aug sus sus2 5 add9 alt` and `b5 s5 b9 s9 s11 b13`. Sharps are `s`: `Fs`, `Cs7`.
+Chords are a root and a quality with nothing between: `C` (major), `Dm9`, `G13sus`, `Bbmaj7s11`. Qualities: `m` `7` `maj7` `m7` `6` `69` `9` `maj9` `m9` `11` `13` `dim` `dim7` `m7b5` `aug` `sus` `sus2` `5` `add9` `alt`, then any of `b5` `s5` `b9` `s9` `s11` `b13`. Sharps are `s`: `Fs`, `Cs7`.
 
 ## The palette
 
 <!-- palette:start -->
-**Instruments** (family: ids)
+**Instruments** (family: how they read digits, then ids)
 
-- keys: `piano` `upright` `epiano` `wurli` `dx` `clav` `harpsi` `organ` `church` `accordion` `celesta` `toypiano`
-- mallets: `vibes` `marimba` `xylo` `glock` `kalimba` `musicbox` `bells` `steelpan` `bowls` `gamelan`
-- plucked: `nylon` `steel` `clean` `jazzgtr` `muted` `crunch` `shoegaze` `harp` `koto` `sitar` `banjo` `pizz`
-- bass: `ubass` `fingerbass` `pickbass` `fretless` `slap` `sub` `b808` `reese` `acid` `moog` `fmbass` `pluckbass` `contour`
-- bowed: `violin` `viola` `cello` `contrabass` `strings` `trem`
-- brass: `trumpet` `mutetrumpet` `trombone` `horn` `tuba` `brass`
-- winds: `flute` `clarinet` `oboe` `bassoon` `sax` `altosax` `panflute` `shakuhachi` `ocarina` `whistle` `harmonica`
-- voice: `choir` `oohs` `voice` `chop` `hum` `vocoder`
-- lead: `saw` `square` `pulse` `sine` `tri` `supersaw` `sync` `fmlead` `chip` `glide`
-- pad: `warm` `stringpad` `glass` `choirpad` `sweep` `airpad` `shimmer` `poly` `drone`
-- pluck: `pluck` `sinepluck` `pulsepluck` `bell` `glasspluck` `stab` `celestial` `blip`
-- drums: `kit` `brushes` `k808` `k909` `k80s` `klofi` `perc`
-- field: `surf` `rain` `wind` `brook` `birds` `insects` `fire` `vinyl` `hiss`
+- keys: chords `piano` `upright` `epiano` `wurli` `dx` `clav` `harpsi` `organ` `church` `accordion`; melody `celesta` `toypiano`
+- mallets: melody `vibes` `marimba` `xylo` `glock` `kalimba` `musicbox` `bells` `steelpan` `bowls` `gamelan`
+- plucked: chords `nylon` `steel` `clean` `jazzgtr` `muted` `crunch` `shoegaze` `harp` `banjo` `pizz`; melody `koto` `sitar`
+- bass: bass `ubass` `fingerbass` `pickbass` `fretless` `slap` `sub` `b808` `reese` `acid` `moog` `fmbass` `pluckbass` `contour`
+- bowed: melody `violin` `viola` `cello`; bass `contrabass`; chords `strings` `trem`
+- brass: melody `trumpet` `mutetrumpet` `trombone` `horn`; bass `tuba`; chords `brass`
+- winds: melody `flute` `clarinet` `oboe` `bassoon` `sax` `altosax` `panflute` `shakuhachi` `ocarina` `whistle` `harmonica`
+- voice: chords `choir` `oohs` `hum` `vocoder`; melody `voice` `chop`
+- lead: melody `saw` `square` `pulse` `sine` `tri` `sync` `fmlead` `chip` `glide`; chords `supersaw`
+- pad: chords `warm` `stringpad` `glass` `choirpad` `sweep` `airpad` `shimmer` `poly`; bass `drone`
+- pluck: chords `pluck` `sinepluck` `pulsepluck` `bell` `glasspluck` `stab` `celestial` `blip`
+- drums: lanes `kit` `brushes` `k808` `k909` `k80s` `klofi` `perc`
+- field: texture `surf` `rain` `wind` `brook` `birds` `insects` `fire` `vinyl` `hiss`
 
 **Effects on a part** (number after the word): `hp` `lp` `lo` `mid` `hi` `tone` `drive` `crush` `comp` `cho` `pha` `fla` `rotary` `wow` `trem` `stut` `apan` `duck` `wide` `pan` `vol` `rev` `dly` `grain`. The common ones: `lp`/`hp` filter Hz, `drive`, `crush`, `cho` chorus, `pha` phaser, `trem`, `duck` (pump with the kick), `pan` -100..100, `vol` dB, and the sends `rev` (room), `dly` (echo), `grain` (cloud).
 
@@ -82,8 +85,8 @@ Chord qualities: (major) `m 7 maj7 m7 6 69 9 maj9 m9 11 13 dim dim7 m7b5 aug sus
 1. Pick a feeling, then a tempo, a key and **three to six parts**: time (kit), bottom (bass), bed (pad or keys), motion (pluck, arp or guitar), voice (one melody). One part per job. Not every piece needs all five.
 2. Write **one scene that grooves on a loop**: four chords with colour (9ths, maj7s, 13s, sus), a drum idiom, a bass locked to the kick, one or two more parts.
 3. Make the other scenes **by inheritance**: an intro and a break with parts removed (`drums:.`), a B with new chords that lead back, a peak with one added line or `arp.oct:1`.
-4. Give it a **shape** with `form=` (try `Intro.A.A.B.A.Break.Peak.B.Peak.Out`) and end each scene on purpose: `into:fill`, `into:build`, `into:rise`, `into:fade`.
-5. Keep it **under about 1200 characters**. Idioms and inheritance are how.
+4. Give it a **shape** with `form=` (try `Intro.A.A.B.A.Break.Peak.B.Peak.Out`) and end each scene on purpose: `into:fill`, `into:build`, `into:rise`, `into:fade`. A number makes it longer: `into:build2` rolls for two bars.
+5. Write **a whole piece, two to three minutes**: ten to twenty scenes in `form=`, repeating some (`A.A.B.A`). That fits in 700–1200 characters; idioms and inheritance are how.
 
 Taste, in order of importance:
 

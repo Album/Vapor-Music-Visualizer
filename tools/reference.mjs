@@ -22,6 +22,8 @@ const familyAbout = {
   drums: 'Kits. Written as lanes of steps, or `~idiom`.',
   field: 'Recorded-world textures that loop quietly: `air:rain` then `air:x` in a scene.'
 };
+// How an instrument reads a clip's digits. The reference and the skill both print it from here, so neither can say a section reads melodies when it reads chords.
+const reading = i => i.kind === 'kit' ? 'lanes' : i.kind === 'field' ? 'texture' : {V: 'chords', R: 'bass', K: 'melody'}[i.frame];
 const out = [];
 const table = (head, rows) => { out.push('| ' + head.join(' | ') + ' |', '|' + head.map(() => '---').join('|') + '|', ...rows.map(r => '| ' + r.join(' | ') + ' |'), ''); };
 
@@ -30,7 +32,7 @@ out.push(`## Instruments (${instruments.length})`, '');
 for (const family of families) {
   const list = instruments.filter(i => i.family === family);
   out.push(`### ${family}`, '', familyAbout[family], '');
-  table(['id', 'instrument'], list.map(i => ['`' + i.id + '`', i.name]));
+  table(['id', 'instrument', 'digits are'], list.map(i => ['`' + i.id + '`', i.name, {chords: 'notes of the chord', bass: 'degrees above the chord root', melody: 'degrees of the key', lanes: 'loudness of a hit', texture: '—'}[reading(i)]]));
 }
 out.push('## Drum lanes', '', 'A kit part is written lane by lane: `drums.k:x---x---x---x---`. Step characters: `x` hit, `X` accent, `o` ghost, `1`–`9` exact loudness, `r` double, `t` triple, `f` flam, `-` or `.` nothing.', '');
 table(['lane', 'sound'], Object.entries(lanes).map(([id, l]) => ['`' + id + '`', l.name]));
@@ -65,8 +67,11 @@ table(['style', 'what it is'], Object.entries(styles).map(([id, s]) => ['`' + id
 
 // The same palette, compactly, inside the composing skill.
 const palette = [];
-palette.push('**Instruments** (family: ids)', '');
-for (const family of families) palette.push('- ' + family + ': ' + instruments.filter(i => i.family === family).map(i => '`' + i.id + '`').join(' '));
+palette.push('**Instruments** (family: how they read digits, then ids)', '');
+for (const family of families) {
+  const list = instruments.filter(i => i.family === family), kinds = [...new Set(list.map(reading))];
+  palette.push('- ' + family + ': ' + kinds.map(kind => kind + ' ' + list.filter(i => reading(i) === kind).map(i => '`' + i.id + '`').join(' ')).join('; '));
+}
 palette.push('', '**Effects on a part** (number after the word): ' + insertOrder.map(e => '`' + e.name + '`').join(' ')
   + '. The common ones: `lp`/`hp` filter Hz, `drive`, `crush`, `cho` chorus, `pha` phaser, `trem`, `duck` (pump with the kick), `pan` -100..100, `vol` dB, and the sends `rev` (room), `dly` (echo), `grain` (cloud).');
 palette.push('', '**Sound design** (synth leads, basses, pads and plucks have all of these; other instruments fewer, and the check says which): ' + Object.keys(shapers).map(n => '`' + n + '`').join(' ') + '. **Playing**: ' + Object.keys(performWords).map(n => '`' + n + '`').join(' ') + ' (`oct1` up an octave, `vo=` ' + theory.voicingStyles.join(' ') + ').');

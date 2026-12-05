@@ -8,211 +8,211 @@ Generated from the code by `node tools/reference.mjs`. For how the pieces fit to
 
 Struck and blown keyboards. Read chords: `x` plays the voiced chord.
 
-| id | instrument |
-|---|---|
-| `piano` | Grand piano |
-| `upright` | Felt upright |
-| `epiano` | Tine electric piano |
-| `wurli` | Reed electric piano |
-| `dx` | FM electric piano |
-| `clav` | Clavinet |
-| `harpsi` | Harpsichord |
-| `organ` | Drawbar organ |
-| `church` | Pipe organ |
-| `accordion` | Accordion |
-| `celesta` | Celesta |
-| `toypiano` | Toy piano |
+| id | instrument | digits are |
+|---|---|---|
+| `piano` | Grand piano | notes of the chord |
+| `upright` | Felt upright | notes of the chord |
+| `epiano` | Tine electric piano | notes of the chord |
+| `wurli` | Reed electric piano | notes of the chord |
+| `dx` | FM electric piano | notes of the chord |
+| `clav` | Clavinet | notes of the chord |
+| `harpsi` | Harpsichord | notes of the chord |
+| `organ` | Drawbar organ | notes of the chord |
+| `church` | Pipe organ | notes of the chord |
+| `accordion` | Accordion | notes of the chord |
+| `celesta` | Celesta | degrees of the key |
+| `toypiano` | Toy piano | degrees of the key |
 
 ### mallets
 
 Struck bars and bells. They ring by themselves; read melodies in the key.
 
-| id | instrument |
-|---|---|
-| `vibes` | Vibraphone |
-| `marimba` | Marimba |
-| `xylo` | Xylophone |
-| `glock` | Glockenspiel |
-| `kalimba` | Kalimba |
-| `musicbox` | Music box |
-| `bells` | Tubular bells |
-| `steelpan` | Steel pan |
-| `bowls` | Singing bowls |
-| `gamelan` | Bronze gamelan |
+| id | instrument | digits are |
+|---|---|---|
+| `vibes` | Vibraphone | degrees of the key |
+| `marimba` | Marimba | degrees of the key |
+| `xylo` | Xylophone | degrees of the key |
+| `glock` | Glockenspiel | degrees of the key |
+| `kalimba` | Kalimba | degrees of the key |
+| `musicbox` | Music box | degrees of the key |
+| `bells` | Tubular bells | degrees of the key |
+| `steelpan` | Steel pan | degrees of the key |
+| `bowls` | Singing bowls | degrees of the key |
+| `gamelan` | Bronze gamelan | degrees of the key |
 
 ### plucked
 
 Guitars, harps and other plucked strings. Read chords; `D` and `U` strum.
 
-| id | instrument |
-|---|---|
-| `nylon` | Nylon guitar |
-| `steel` | Steel-string guitar |
-| `clean` | Clean electric guitar |
-| `jazzgtr` | Hollow-body guitar |
-| `muted` | Palm-muted guitar |
-| `crunch` | Overdriven guitar |
-| `shoegaze` | Shoegaze guitar |
-| `harp` | Concert harp |
-| `koto` | Koto |
-| `sitar` | Sitar |
-| `banjo` | Banjo |
-| `pizz` | Pizzicato strings |
+| id | instrument | digits are |
+|---|---|---|
+| `nylon` | Nylon guitar | notes of the chord |
+| `steel` | Steel-string guitar | notes of the chord |
+| `clean` | Clean electric guitar | notes of the chord |
+| `jazzgtr` | Hollow-body guitar | notes of the chord |
+| `muted` | Palm-muted guitar | notes of the chord |
+| `crunch` | Overdriven guitar | notes of the chord |
+| `shoegaze` | Shoegaze guitar | notes of the chord |
+| `harp` | Concert harp | notes of the chord |
+| `koto` | Koto | degrees of the key |
+| `sitar` | Sitar | degrees of the key |
+| `banjo` | Banjo | notes of the chord |
+| `pizz` | Pizzicato strings | notes of the chord |
 
 ### bass
 
 Everything that holds the bottom. Digits are degrees above the chord root.
 
-| id | instrument |
-|---|---|
-| `ubass` | Upright bass |
-| `fingerbass` | Finger bass |
-| `pickbass` | Picked bass |
-| `fretless` | Fretless bass |
-| `slap` | Slap bass |
-| `sub` | Sine sub |
-| `b808` | 808 bass |
-| `reese` | Reese bass |
-| `acid` | Acid bass |
-| `moog` | Ladder bass |
-| `fmbass` | FM bass |
-| `pluckbass` | Muted synth bass |
-| `contour` | Contour bass |
+| id | instrument | digits are |
+|---|---|---|
+| `ubass` | Upright bass | degrees above the chord root |
+| `fingerbass` | Finger bass | degrees above the chord root |
+| `pickbass` | Picked bass | degrees above the chord root |
+| `fretless` | Fretless bass | degrees above the chord root |
+| `slap` | Slap bass | degrees above the chord root |
+| `sub` | Sine sub | degrees above the chord root |
+| `b808` | 808 bass | degrees above the chord root |
+| `reese` | Reese bass | degrees above the chord root |
+| `acid` | Acid bass | degrees above the chord root |
+| `moog` | Ladder bass | degrees above the chord root |
+| `fmbass` | FM bass | degrees above the chord root |
+| `pluckbass` | Muted synth bass | degrees above the chord root |
+| `contour` | Contour bass | degrees above the chord root |
 
 ### bowed
 
 Solo strings and sections. Sustained; read melodies in the key.
 
-| id | instrument |
-|---|---|
-| `violin` | Violin |
-| `viola` | Viola |
-| `cello` | Cello |
-| `contrabass` | Contrabass |
-| `strings` | String section |
-| `trem` | Tremolo strings |
+| id | instrument | digits are |
+|---|---|---|
+| `violin` | Violin | degrees of the key |
+| `viola` | Viola | degrees of the key |
+| `cello` | Cello | degrees of the key |
+| `contrabass` | Contrabass | degrees above the chord root |
+| `strings` | String section | notes of the chord |
+| `trem` | Tremolo strings | notes of the chord |
 
 ### brass
 
 Lip-blown horns. Read melodies in the key.
 
-| id | instrument |
-|---|---|
-| `trumpet` | Trumpet |
-| `mutetrumpet` | Muted trumpet |
-| `trombone` | Trombone |
-| `horn` | French horn |
-| `tuba` | Tuba |
-| `brass` | Brass section |
+| id | instrument | digits are |
+|---|---|---|
+| `trumpet` | Trumpet | degrees of the key |
+| `mutetrumpet` | Muted trumpet | degrees of the key |
+| `trombone` | Trombone | degrees of the key |
+| `horn` | French horn | degrees of the key |
+| `tuba` | Tuba | degrees above the chord root |
+| `brass` | Brass section | notes of the chord |
 
 ### winds
 
 Reeds, flutes and whistles. Read melodies in the key.
 
-| id | instrument |
-|---|---|
-| `flute` | Flute |
-| `clarinet` | Clarinet |
-| `oboe` | Oboe |
-| `bassoon` | Bassoon |
-| `sax` | Tenor saxophone |
-| `altosax` | Alto saxophone |
-| `panflute` | Pan flute |
-| `shakuhachi` | Shakuhachi |
-| `ocarina` | Ocarina |
-| `whistle` | Tin whistle |
-| `harmonica` | Harmonica |
+| id | instrument | digits are |
+|---|---|---|
+| `flute` | Flute | degrees of the key |
+| `clarinet` | Clarinet | degrees of the key |
+| `oboe` | Oboe | degrees of the key |
+| `bassoon` | Bassoon | degrees of the key |
+| `sax` | Tenor saxophone | degrees of the key |
+| `altosax` | Alto saxophone | degrees of the key |
+| `panflute` | Pan flute | degrees of the key |
+| `shakuhachi` | Shakuhachi | degrees of the key |
+| `ocarina` | Ocarina | degrees of the key |
+| `whistle` | Tin whistle | degrees of the key |
+| `harmonica` | Harmonica | degrees of the key |
 
 ### voice
 
 Sung and synthesized voices. `vowel=` chooses what they sing.
 
-| id | instrument |
-|---|---|
-| `choir` | Choir aahs |
-| `oohs` | Choir oohs |
-| `voice` | Solo voice |
-| `chop` | Vocal chops |
-| `hum` | Humming |
-| `vocoder` | Vocoder |
+| id | instrument | digits are |
+|---|---|---|
+| `choir` | Choir aahs | notes of the chord |
+| `oohs` | Choir oohs | notes of the chord |
+| `voice` | Solo voice | degrees of the key |
+| `chop` | Vocal chops | degrees of the key |
+| `hum` | Humming | notes of the chord |
+| `vocoder` | Vocoder | notes of the chord |
 
 ### lead
 
 Monophonic synth voices for melodies and riffs.
 
-| id | instrument |
-|---|---|
-| `saw` | Saw lead |
-| `square` | Square lead |
-| `pulse` | Pulse-width lead |
-| `sine` | Sine lead |
-| `tri` | Triangle lead |
-| `supersaw` | Supersaw |
-| `sync` | Sync lead |
-| `fmlead` | FM lead |
-| `chip` | Chip lead |
-| `glide` | Glide lead |
+| id | instrument | digits are |
+|---|---|---|
+| `saw` | Saw lead | degrees of the key |
+| `square` | Square lead | degrees of the key |
+| `pulse` | Pulse-width lead | degrees of the key |
+| `sine` | Sine lead | degrees of the key |
+| `tri` | Triangle lead | degrees of the key |
+| `supersaw` | Supersaw | notes of the chord |
+| `sync` | Sync lead | degrees of the key |
+| `fmlead` | FM lead | degrees of the key |
+| `chip` | Chip lead | degrees of the key |
+| `glide` | Glide lead | degrees of the key |
 
 ### pad
 
 Sustained synth beds. Read chords.
 
-| id | instrument |
-|---|---|
-| `warm` | Warm pad |
-| `stringpad` | String-machine pad |
-| `glass` | Glass pad |
-| `choirpad` | Choir pad |
-| `sweep` | Sweep pad |
-| `airpad` | Air pad |
-| `shimmer` | Shimmer pad |
-| `poly` | Chorus poly synth |
-| `drone` | Analog drone |
+| id | instrument | digits are |
+|---|---|---|
+| `warm` | Warm pad | notes of the chord |
+| `stringpad` | String-machine pad | notes of the chord |
+| `glass` | Glass pad | notes of the chord |
+| `choirpad` | Choir pad | notes of the chord |
+| `sweep` | Sweep pad | notes of the chord |
+| `airpad` | Air pad | notes of the chord |
+| `shimmer` | Shimmer pad | notes of the chord |
+| `poly` | Chorus poly synth | notes of the chord |
+| `drone` | Analog drone | degrees above the chord root |
 
 ### pluck
 
 Short synth notes for arpeggios and sequences. Digits pick notes of the voiced chord.
 
-| id | instrument |
-|---|---|
-| `pluck` | Synth pluck |
-| `sinepluck` | Sine pluck |
-| `pulsepluck` | Pulse pluck |
-| `bell` | FM bell |
-| `glasspluck` | Glass pluck |
-| `stab` | Chord stab |
-| `celestial` | Celestial harp |
-| `blip` | Sequencer blip |
+| id | instrument | digits are |
+|---|---|---|
+| `pluck` | Synth pluck | notes of the chord |
+| `sinepluck` | Sine pluck | notes of the chord |
+| `pulsepluck` | Pulse pluck | notes of the chord |
+| `bell` | FM bell | notes of the chord |
+| `glasspluck` | Glass pluck | notes of the chord |
+| `stab` | Chord stab | notes of the chord |
+| `celestial` | Celestial harp | notes of the chord |
+| `blip` | Sequencer blip | notes of the chord |
 
 ### drums
 
 Kits. Written as lanes of steps, or `~idiom`.
 
-| id | instrument |
-|---|---|
-| `kit` | Studio kit |
-| `brushes` | Brush kit |
-| `k808` | 808 kit |
-| `k909` | 909 kit |
-| `k80s` | Eighties machine kit |
-| `klofi` | Dusty kit |
-| `perc` | Hand percussion |
+| id | instrument | digits are |
+|---|---|---|
+| `kit` | Studio kit | loudness of a hit |
+| `brushes` | Brush kit | loudness of a hit |
+| `k808` | 808 kit | loudness of a hit |
+| `k909` | 909 kit | loudness of a hit |
+| `k80s` | Eighties machine kit | loudness of a hit |
+| `klofi` | Dusty kit | loudness of a hit |
+| `perc` | Hand percussion | loudness of a hit |
 
 ### field
 
 Recorded-world textures that loop quietly: `air:rain` then `air:x` in a scene.
 
-| id | instrument |
-|---|---|
-| `surf` | Surf |
-| `rain` | Rain |
-| `wind` | Wind |
-| `brook` | Brook |
-| `birds` | Birds |
-| `insects` | Night insects |
-| `fire` | Fire |
-| `vinyl` | Vinyl crackle |
-| `hiss` | Tape hiss |
+| id | instrument | digits are |
+|---|---|---|
+| `surf` | Surf | — |
+| `rain` | Rain | — |
+| `wind` | Wind | — |
+| `brook` | Brook | — |
+| `birds` | Birds | — |
+| `insects` | Night insects | — |
+| `fire` | Fire | — |
+| `vinyl` | Vinyl crackle | — |
+| `hiss` | Tape hiss | — |
 
 ## Drum lanes
 

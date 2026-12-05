@@ -73,7 +73,7 @@ The fields of a scene:
 | `chords` | `chords:Am9,Fmaj7,C,G` | one chord a bar; this also sets how many bars the scene has |
 | a part's name | `keys:.x-.x-.x` | what that part plays (a *clip*); a part not named is silent |
 | `part.lane` | `drums.k:x---x---x---x---` | one lane of a drum kit |
-| `part.word` | `pad.lp:400~9000` | an effect or setting for this scene only; `a~b` sweeps across the scene |
+| `part.word` | `pad.lp:400~9000` | an effect or setting for this scene only; `a~b` sweeps across the scene (written on the part's own line, across the whole piece) |
 | `bars` | `bars:8` | play the scene's chords and clips round until it has lasted this many whole bars, 1–256 |
 | `key` | `key:Fm` | this scene's key; scenes built on it keep it, and `key:.` returns to the track's |
 | `tempo` | `tempo:140` | this scene's tempo, in the same way |
@@ -122,9 +122,11 @@ A whole bar of `.` or of one note can be written once: `x` holds the chord for t
 
 **What a note is** depends on what the part reads, which follows from its instrument:
 
-- **Chord parts** (keys, guitars, pads, voices, arpeggios): `x` plays the whole chord, voiced for the instrument and led smoothly from the chord before. Digits pick single notes of that voicing from the bottom up, so `1234` climbs it and `1232` rocks. `X` is an accented chord and `o` a soft one. On guitars `D` and `U` are down and up strums.
+- **Chord parts** (keyboards, guitars, pads, plucks, and the sections: `strings`, `brass`, `choir`): `x` plays the whole chord, voiced for the instrument and led smoothly from the chord before. Digits pick single notes of that voicing from the bottom up, so `1234` climbs it and `1232` rocks. `X` is an accented chord and `o` a soft one. On guitars `D` and `U` are down and up strums.
 - **Bass parts**: digits are degrees above the chord's root. `1` is the root, `5` the fifth, `3` the third, `7` the seventh, `8` the octave. `1-------,1-----5-` is a held root, then a root with a fifth pickup.
-- **Melody parts** (leads, winds, brass, strings, mallets): digits are degrees of the key. In A minor `1` is A, `3` is C, `5` is E.
+- **Melody parts** (leads, winds, solo strings and brass, mallets, `voice`): digits are degrees of the key's scale. In A minor `1` is A, `3` is C, `5` is E: the minor third is already `3`, and `b` or `s` before a digit steps outside the scale.
+
+The [reference](reference.md) says which way each instrument reads. `x` plays the whole chord on any pitched instrument, so a melody instrument can hold a pad (`flute:x`), and on a field sound it plays the texture for the scene.
 
 Any part can read any way: begin the clip with `K` (key degrees), `R` (root degrees) or `V` (voicing notes). `keys:K5-3-2-1-` makes a keyboard play a melody.
 
