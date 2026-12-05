@@ -20,7 +20,7 @@ const motionRate = {pedal: .19, fifth: .36, colour: .26};
 const clip = Float32Array.from({length: 1025}, (_, i) => Math.tanh(1.35 * (i / 512 - 1)) / 1.35);
 const frequency = pitch => 440 * 2 ** ((pitch - 69) / 12);
 export const droneModeGain = (mode, edition) => mode === 2 && edition >= 13 ? .91 : scale[mode] ?? 0;
-export const hasShore = bar => bar.edition >= 13 && bar.atmosphere === 3 &&
+export const hasShore = bar => bar.edition >= 13 && bar.edition <= 15 && bar.atmosphere === 3 &&
   Number.isInteger(bar.shoreSeed) && bar.shoreSeed >= 0 && bar.shoreSeed <= 0xffffffff;
 
 export function droneFilterRange(note) {
