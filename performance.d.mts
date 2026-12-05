@@ -67,6 +67,8 @@ export interface PerformanceNote extends PerformanceGestures {
   taps?: [number, number, number, number?][];
   droneRole?: 'pedal' | 'fifth' | 'colour';
   motifRole?: 'subject' | 'answer' | 'cadence' | 'bass';
+  popRole?: 'melody' | 'answer' | 'comp' | 'pad' | 'bass' | 'bass anticipation' | 'clock' | 'hocket' | 'kit' | 'kit answer';
+  bassTie?: boolean;
   motifIndex?: number;
   bedEnvelope?: [number, number][];
   bassBodyDb?: number;
