@@ -31,7 +31,8 @@ const wordAliases = table({chorus: 'cho', reverb: 'rev', verb: 'rev', delay: 'dl
   sustain: 'sus', release: 'rel', detune: 'det', unison: 'uni', vibrato: 'vib', glide: 'port', portamento: 'port', velocity: 'vel', octave: 'oct',
   voicing: 'vo', voices: 'n', grains: 'grain', stutter: 'stut', autopan: 'apan', bass: 'lo', treble: 'hi'});
 
-const partName = /^[a-z][a-z0-9]*$/, sceneName = /^[A-Z][A-Za-z0-9]*$/;
+// A part begins with a lowercase letter and a scene with a capital; after that either may use both (`hornA`, `Break2`).
+const partName = /^[a-z][A-Za-z0-9]*$/, sceneName = /^[A-Z][A-Za-z0-9]*$/;
 
 /** Split `rhodes.cho30.rev=hall.dly8d_35` into the instrument and its parameter list. */
 export function parseParams(text) {
@@ -103,7 +104,7 @@ export function parseTrack(input) {
       } else if (equals > 0) {
         readSetting(track, line.slice(0, equals), line.slice(equals + 1), warn, line);
       } else if (colon > 0 && (equals < 0 || colon < equals)) {
-        warn('Skipped “' + line + '”: a part is written name:instrument with a lowercase name, such as keys:piano');
+        warn('Skipped “' + line + '”: a part is written name:instrument and its name starts with a lowercase letter, such as keys:piano');
       } else warn('Skipped “' + line + '”: write a setting as name=value, a part as name:instrument, a scene as Name=…');
     } catch (error) {
       warn(error.message + ' (in “' + line + '”)');

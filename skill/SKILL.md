@@ -19,25 +19,25 @@ v19.Title-Words / tempo=120 / key=Am / part:instrument.words / Scene=field;field
 
 (Written here with spaces around `/` for reading. A real score has none.)
 
-- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4`, `swing=50..80` (eighths) or `shuffle=50..80` (sixteenths), `human=0..100`, `space=hall` or `space=hall.decay34` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `master=tape25.glue40` (finish: `tape` `glue` `sat` `air` `low` `wide`), `form=Intro.A.A.B` (order of scenes; a name may repeat), `auto=off` (the piece ends where you end it; otherwise the listener's browser keeps composing after your last scene).
-- **Part** `name:instrument` with optional dot-words: `keys:epiano.cho30.rev20`. The name is yours, lowercase.
+- **Setting** `name=value`: `tempo=20..300`, `key=C` `key=Cm` `key=D.dor` (scales below), `meter=3.4` or `6.8` (4.4 if left out), `swing=50..80` (eighths) or `shuffle=50..80` (sixteenths), `human=0..100`, `space=hall` or `space=hall.decay34` (rooms below), `echo=8d.fb40` (time `4 8 8d 8t 16`), `master=tape25.glue40` (finish: `tape` `glue` `sat` `air` `low` `wide`), `form=Intro.A.A.B` (order of scenes; a name may repeat), `auto=off` (the piece ends where you end it; otherwise the listener's browser keeps composing after your last scene).
+- **Part** `name:instrument` with optional dot-words: `keys:epiano.cho30.rev20`. The name is yours, lowercase letters and digits. Declare every part once, before the scenes; scenes then say what it plays.
 - **Scene** `Name=field;field;…`, capitalized name. Fields:
   - `chords:Am9,Fmaj7,C,G` one chord per bar; the scene lasts as many bars as it has chords. `C.G` splits a bar. Roman numerals work: `i9,bVII13`. Bass note: `C_E`.
   - `part:clip` what a part plays. A part not mentioned is silent.
-  - `drums.k:x---x---` one lane of a kit.
+  - `drums.k:x---x---` one lane of the kit part named `drums`.
   - `part.word:value` an effect for this scene; `pad.lp:400~9000` sweeps across the scene. On the part line the same sweep runs across the whole piece: `bass:acid.lp400~9000`.
   - `bars:8` (repeat the chords and clips to this length), `key:Fm` and `tempo:140` (this scene only), `energy:60`, `into:fill`.
   - Start with another scene's name to inherit all of it, its ending too, and write only the differences: `B=A;chords:F,G,Am,Am`. `part:.` silences a part, `into:.` removes the ending.
 
-**Clips.** Bars separated by `,`. Each bar is steps that divide the whole bar evenly: in 4/4, 8 steps are eighth notes, 16 sixteenths, 12 triplets; in 3/4, 6 are eighths. `-` holds, `.` rests. A clip shorter than the scene repeats.
+**Clips.** Bars separated by `,`. Each bar is steps that divide the whole bar evenly: in 4/4, 8 steps are eighth notes, 16 sixteenths, 12 triplets; in 3/4 and 6/8, 6 are eighths. `-` holds, `.` rests. A clip shorter than the scene repeats.
 
 What a digit means depends on the instrument; the palette below says which each is.
 
-- **chords** instruments: `1 2 3 4` are single notes of the chord from the bottom.
+- **chords** instruments: `1 2 3 4` are single notes of the chord from the bottom; past its top note the digits carry on an octave higher.
 - **bass** instruments: digits are degrees above the chord root: `1` root, `5` fifth, `8` octave.
 - **melody** instruments: digits are degrees of the key's scale. In a minor key `3` is already the minor third, and in `D.phd` `2` is already E flat; `b` and `s` step outside the scale.
 - `x` is the whole chord on any of them, so `strings:x` or `choir:x` is a pad. On a field sound (`rain`, `vinyl`) `x` plays it for the scene.
-- Force a reading with a first letter: `K` key degrees, `R` root degrees, `V` chord notes.
+- Force a reading for a whole clip with its first letter: `K` key degrees, `R` root degrees, `V` chord notes.
 - Before a note: `u`/`d` octave up/down, `s`/`b` sharp/flat, `a` accent, `g` ghost, `q` short, `p` glide, `n` take it from the next chord. Exact notes: `Eb4`. Together: `1+5`.
 - Drums: `x` hit, `X` accent, `o` ghost, `1`–`9` loudness, `r` roll.
 - `~name` is a ready-made pattern: `drums:~house`, `bass:~walk`, `arp:~phase5`.
@@ -86,7 +86,7 @@ Chords are a root and a quality with nothing between: `C` (major), `Dm9`, `G13su
 2. Write **one scene that grooves on a loop**: four chords with colour (9ths, maj7s, 13s, sus), a drum idiom, a bass locked to the kick, one or two more parts.
 3. Make the other scenes **by inheritance**: an intro and a break with parts removed (`drums:.`), a B with new chords that lead back, a peak with one added line or `arp.oct:1`.
 4. Give it a **shape** with `form=` (try `Intro.A.A.B.A.Break.Peak.B.Peak.Out`) and end each scene on purpose: `into:fill`, `into:build`, `into:rise`, `into:fade`. A number makes it longer: `into:build2` rolls for two bars.
-5. Write **a whole piece, two to three minutes**: ten to twenty scenes in `form=`, repeating some (`A.A.B.A`). That fits in 700–1200 characters; idioms and inheritance are how.
+5. Write **a whole piece, two to three minutes**. At 120 bpm four bars last eight seconds, so that is about sixteen four-bar scenes in `form=`, most of them repeats (`A.A.B.A`), or fewer scenes of eight chords. It fits in 700–1200 characters; idioms and inheritance are how.
 
 Taste, in order of importance:
 
@@ -140,7 +140,7 @@ To edit someone's link, change only what was asked and keep the rest of the text
 
 ## Mistakes to avoid
 
-- Uppercase part names or lowercase scene names (parts `keys`, scenes `A`).
+- A part name that starts with a capital or a scene name that does not (parts `keys`, scenes `A`).
 - A bar whose steps do not divide evenly: count them. `1--5-1--` is eight.
 - Spaces, `#`, `|`, quotes or line breaks inside the score.
 - Every scene written out in full. Inherit.

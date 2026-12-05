@@ -293,3 +293,12 @@ test('evolving never reuses a scene name, never writes a warning, and says so wh
     }
   }
 });
+
+test('a part name may carry capitals after its first letter', () => {
+  const text = 'v19.T/hornA:trumpet/hornB:sax/A=chords:C;hornA:K1-3-;hornB:K5-3-;hornA.vib:20';
+  const {warnings, performance} = check(text);
+  assert.deepEqual(warnings, []);
+  assert.deepEqual(performance.parts.map(part => part.id), ['hornA', 'hornB']);
+  assert.equal(formatTrack(parseTrack(text)), text);
+  assert.ok(check('v19.T/Horn:trumpet/A=chords:C').warnings.some(w => /starts with a lowercase letter/.test(w)));
+});

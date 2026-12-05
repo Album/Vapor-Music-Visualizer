@@ -48,7 +48,7 @@ keys:epiano.cho30.rev25
 lead:saw.cut900.res40.oct1.vol-3
 ```
 
-The name is lowercase letters and digits. It is how scenes refer to the part, so short names (`drums`, `bass`, `keys`, `arp`, `pad`, `lead`) keep a score small. There are about 120 instruments in thirteen families; the [reference](reference.md) lists them all.
+The name begins with a lowercase letter; letters and digits follow. It is how scenes refer to the part, so short names (`drums`, `bass`, `keys`, `arp`, `pad`, `lead`) keep a score small. There are about 120 instruments in thirteen families; the [reference](reference.md) lists them all.
 
 Words after the instrument are separated by dots. A word is a name with a number (`cho30`, `vol-3`), with two numbers joined by `_` (`lp800_40`: cutoff, then resonance), or with a value after `=` (`vowel=ai`). There are three kinds, and the reference lists each:
 
