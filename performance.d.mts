@@ -8,7 +8,7 @@ export type InstrumentId =
   | 'sine-sub' | 'rubber-bass' | 'pulse-lead' | 'sync-lead' | 'fm-keys' | 'drawbar-keys'
   | 'glass-pluck' | 'pwm-strings' | 'air-pad' | 'grain-cloud' | 'solo-voice' | 'vocal-chop'
   | 'poly-brass' | 'shoegaze-guitar' | 'pulse-pluck' | 'sine-pluck' | 'analog-drone'
-  | 'celestial-harp' | 'muted-synth-bass';
+  | 'celestial-harp' | 'muted-synth-bass' | 'acoustic-strum' | 'electric-strum' | 'glide-synth';
 export interface Instrument {
   readonly tone: number;
   readonly id: InstrumentId;
@@ -36,7 +36,20 @@ export interface PatchDescriptor extends PatchDefinition {
   readonly midi: {readonly instrument: InstrumentId; readonly program: number};
 }
 export function definePatch(input: PatchDefinition): PatchDescriptor;
-export interface PerformanceNote {
+export interface GrainSend {motion: 'repeat' | 'lift' | 'reverse'; amount: number; seed: number}
+export interface EnvironmentGesture {
+  kind: 'wind' | 'brook' | 'insects' | 'surf'; at: number; length: number;
+  seed: number; pan: number; level: number;
+}
+export interface PerformanceGestures {
+  strumDirection?: 'down' | 'up';
+  course?: number;
+  fret?: number;
+  pickup?: string;
+  bend?: [number, number][];
+  grain?: GrainSend;
+}
+export interface PerformanceNote extends PerformanceGestures {
   voice: number;
   tone: number;
   pitch: number;
@@ -52,10 +65,10 @@ export interface PerformanceNote {
   drive?: number;
   taps?: [number, number, number, number?][];
   droneRole?: 'pedal' | 'fifth' | 'colour';
-  bend?: [number, number][];
   [gesture: string]: unknown;
 }
 export type Meter = [number, number];
+export type WritingFamily = 'phase' | 'nocturne' | 'breakbeat' | 'dialogue' | 'chorale' | 'counterpoint' | 'drone';
 export interface Key {pc: number; minor: boolean}
 export interface Bar {
   edition?: number;
@@ -71,9 +84,12 @@ export interface Bar {
   meter: Meter;
   palette: (number | null)[];
   notes: PerformanceNote[];
+  environment?: EnvironmentGesture;
+  writing?: WritingFamily;
+  arrangement?: string;
   [annotation: string]: unknown;
 }
-export interface NoteInput {
+export interface NoteInput extends PerformanceGestures {
   instrument?: InstrumentId | number | PatchDescriptor;
   tone?: number;
   voice: number;
@@ -101,6 +117,7 @@ export interface BarInput {
   position?: number;
   title?: string;
   edition?: number;
+  environment?: EnvironmentGesture;
   [annotation: string]: unknown;
 }
 export const instruments: readonly Instrument[];

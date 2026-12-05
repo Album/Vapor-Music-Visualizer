@@ -7,6 +7,13 @@ const ceilings = {bass: 0.053, bows: 0.052, plucks: 0.105, keys: 0.13, pad: 0.09
 const blockSeconds = 0.08;
 export {blockSeconds, ceilings, patchTrim, section};
 
+export function zoneBlock(n, age) {
+  let position = age * n.rate;
+  if (n.loopEnd && position >= n.loopEnd)
+    position = n.loopStart + (position - n.loopStart) % (n.loopEnd - n.loopStart);
+  return Math.floor(position / blockSeconds);
+}
+
 function section(note, tone) {
   if (note.voice === 6) return;
   if (tone.role === 'bass' || note.voice === 3 || note.voice === 13) return 'bass';

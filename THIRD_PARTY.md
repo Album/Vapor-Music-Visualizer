@@ -2,6 +2,8 @@
 
 Vapor Music’s composition and sound engine code is licensed under MIT. The synthesizers generate their sound procedurally.
 
+The environmental voices are original implementations. The wind, freshwater, insect and shore events are synthesized from seeded noise and oscillators.
+
 ## Local conductor
 
 The optional conductor uses Andrej Karpathy’s TinyLlamas stories260K model and tok512 vocabulary. The publisher marks the model repository MIT. The assets are pinned by SHA-256 and acquired separately. The MIT notice for the reference inference implementation is included in the package. [Pinned model card and files](https://huggingface.co/karpathy/tinyllamas/tree/0bd21da7698eaf29a0d7de3992de8a46ef624add/stories260K) · [Reference architecture](https://github.com/karpathy/llama2.c) · [License notice](licenses/tinyllamas.txt)

@@ -1,6 +1,7 @@
 // Performance instructions in quarter notes and cents. Both renderers consume
 // these exact gestures, including the tempo and position of each tape head.
 import {isBowed, bowRelease} from './bowed.mjs';
+import {strummed} from './strummed-strings.mjs';
 import {choirRelease} from './choir.mjs';
 import {clamp, stringFamilies, timbres} from './forms.mjs';
 export const roomSeconds = 2.25;
@@ -80,6 +81,7 @@ export const usesPedal = (bar, index) =>
   ['Afterglow', 'Bridge', 'Overlap'].includes(bar.layer) || index % 4 < 2;
 export const chokeTime = 0.014;
 export function chokeGroup(n) {
+  if (n.course !== undefined && strummed(timbres[n.tone]?.family)) return 'strum/' + n.voice + '/' + n.course;
   if (n.course !== undefined && timbres[n.tone]?.family === 'shoegazeGuitar')
     return 'guitar/' + n.voice + '/' + n.course;
   if (n.monoSynth) return 'mono-synth/' + n.voice;
@@ -92,7 +94,7 @@ export function chokeGroup(n) {
   return null;
 }
 export function bendAt(curve, phase) {
-  if (!curve) return 0;
+  if (!curve?.length) return 0;
   for (let i = 1; i < curve.length; i++) {
     const [t, c] = curve[i],
       [previous, from] = curve[i - 1];
@@ -101,6 +103,7 @@ export function bendAt(curve, phase) {
   return curve.at(-1)[1];
 }
 export function portamentoVoice(n, patch = timbres[n.tone]) {
+  if (patch?.id === 'glide-synth') return n.voice === 1 && n.pitch >= 52 && n.pitch <= 79;
   return n.pitch <= 65 && (n.voice === 3 && patch?.id === 'rubber-bass' ||
     n.voice === 1 && (patch?.id === 'pulse-lead' || patch?.id === 'sync-lead'));
 }
@@ -191,6 +194,7 @@ export function dress(bar, index, rotation = 0) {
   }
 }
 export function releaseFor(n) {
+  if (n.technique === 'mute' && strummed(timbres[n.tone]?.family)) return .042;
   const patchRelease = timbres[n.tone]?.release;
   if (n.voice !== 6 && patchRelease !== undefined) return patchRelease;
   const group = groupOf(n);

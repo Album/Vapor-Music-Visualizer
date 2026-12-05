@@ -14,12 +14,15 @@ import {isBowed} from './bowed.mjs';
 import {parts} from './seats.mjs';
 import {resonator, sampleRate} from './resonators.mjs';
 import {heldLevel, pianoStringBank} from './pedaling.mjs';
-import {studioZone} from './studio-patches.mjs';
+import {ribbonCents, studioZone} from './studio-patches.mjs';
+import {strummed, strumZone} from './strummed-strings.mjs';
 import {guitarPedalFor, guitarZone} from './guitar-pickup.mjs';
 import {atmosphericGuitar, guitarAmp, reverseRoom} from './guitar-amp.mjs';
 import {createMixLeveler} from './mix-levels.mjs';
 import {createEnsembleLeveler} from './ensemble-mix.mjs';
 import {createAnalogDrone, hasShore} from './analog-drone.mjs';
+import {createEnvironment} from './environment.mjs';
+import {createGrainDelay} from './granular-delay.mjs';
 
 const droneNote = (bar, n) => bar.edition >= 12 && n.voice === 14 && timbres[n.tone]?.family === 'analogDrone';
 
@@ -59,6 +62,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
   };
   const buses = parts.slice(0,14).map((p) => panner(p.pan, mix));
   let pianoBank, leveler, ensemble, drone;
+  let environment, grains;
   function levelerFor(edition) {
     if (edition >= 9) return ensemble ??= createEnsembleLeveler(ctx);
     if (edition >= 7) return leveler ??= createMixLeveler(ctx);
@@ -106,9 +110,9 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     return guitars.get(key);
   }
   function output(n, bar, family) {
-    // These seats also host acoustic strings. An electronic pluck gets the
-    // same pan and room sends without driving the acoustic soundboard.
-    if (bar.edition >= 11 && family === 'studioSynth' && (n.voice === 2 || n.voice === 4)) {
+    // Electronic plucks and guitar zones with a rendered pickup or body
+    // use the seat's pan and sends without a second acoustic soundboard.
+    if (bar.edition >= 11 && (family === 'studioSynth' || strummed(family)) && (n.voice === 2 || n.voice === 4)) {
       if (!electronicBuses.has(n.voice)) electronicBuses.set(n.voice, panner(parts[n.voice].pan, mix));
       return electronicBuses.get(n.voice);
     }
@@ -225,6 +229,7 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
         key: JSON.stringify([n.patch, n.pitch, n.velocity, frames, controls])};
     }
     const family = n.voice === 6 ? 'kit' : timbres[n.tone].family;
+    if (strummed(family)) return strumZone(n, timbres[n.tone], n.length * 60 / bar.qpm);
     if (family === 'shoegazeGuitar') return guitarZone(n, n.length * 60 / bar.qpm);
     if (family === 'syllable' || family === 'studioSynth')
       return studioZone(timbres[n.tone], n, n.length * 60 / bar.qpm);
@@ -374,6 +379,10 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     if (samples.delete(z.key)) samples.set(z.key, buffer);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
+    if (z.loop) {
+      source.loop = true;
+      [source.loopStart, source.loopEnd] = z.loop;
+    }
     source.playbackRate.value = 2 ** ((pitch - z.root) / 12);
     return source;
   }
@@ -382,11 +391,12 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     const z = zone(n, bar),
       source = sampleSource(z, n.pitch, prepared);
     const atmospheric = bar.edition >= 10 && z.family === 'shoegazeGuitar';
-    const length = Math.max(0.018, seconds),
-      release = releaseFor(n);
+    const release = releaseFor(n);
+    const length = Math.max(.018, strummed(z.family) ? Math.min(seconds, z.gate - release) : seconds);
     const playBend = !(bar.edition >= 10) || (n.technique === 'portamento' && portamentoVoice(n));
     if (n.bend && playBend)
-      for (const [i, [phase, cents]] of n.bend.entries()) {
+      for (const [i, [phase, written]] of n.bend.entries()) {
+        const cents = timbres[n.tone]?.id === 'glide-synth' ? ribbonCents(written) : written;
         if (!i) source.detune.setValueAtTime(cents, when);
         else source.detune.linearRampToValueAtTime(cents, when + phase * length);
       }
@@ -515,6 +525,11 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     send(n.room ?? 0.19, room);
     if (!atmospheric) send(n.drive ?? 0.025, saturate);
     for (const tap of n.taps ?? []) send(tap[1], tape(bar.qpm, tap, end));
+    if (bar.edition >= 16 && n.grain?.amount > 0) {
+      grains ??= createGrainDelay(ctx, mix);
+      const capture = grains.write(sendSource, n.grain, bar.qpm, when, end - when, n.voice === 6);
+      if (capture) sends.push(capture);
+    }
     if (n.voice === 6 && n.pitch === 36) {
       if (n.mix) {
         subDip.gain.setTargetAtTime(0.62, when, 0.006);
@@ -554,6 +569,9 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     diagnostics() {
       return {
         ...(drone?.diagnostics() ?? {droneVoices:0,droneOscillators:0,droneRoom:0}),
+        environmentBuffers: environment?.buffers ?? 0,
+        environmentVoices: environment?.voices ?? 0,
+        grainHeads: grains?.headCount ?? 0,
         workerZones: renderedZones,
         fallbackZones: synchronousZones,
         cacheMiB: sampleBytes / 1048576,
@@ -566,9 +584,14 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     async prepare(bars, waitMs = 800, opening = false) {
       if (closed) throw new DOMException('Instrument closed', 'AbortError');
       drone?.retire();
+      if (grains && grains.end < ctx.currentTime) { grains.close(); grains = null; }
       const missing = new Map(), guitarParts = new Set();
       const needed = bars.map((bar) => {
         const keys = new Set();
+        if (bar.edition >= 16 && bar.environment) {
+          environment ??= createEnvironment(ctx, mix);
+          environment.prepare(bar.environment);
+        }
         let hasDrone = false;
         for (const note of bar.notes) {
           if (droneNote(bar, note)) {
@@ -643,6 +666,8 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
       ringing.clear();
       drone?.close();
       drone = null;
+      environment?.close(); environment = null;
+      grains?.close(); grains = null;
       leveler?.close();
       ensemble?.close();
       for (const h of heads.values()) retire(h);
@@ -684,6 +709,11 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
         drone ??= createAnalogDrone(ctx, mix);
       drone?.bar(bar, start, drones, leveler?.backingRms);
       if (useNativeBacking) leveler?.schedule(start, drone?.backingPower);
+      if (bar.edition >= 16 && bar.environment) {
+        environment ??= createEnvironment(ctx, mix);
+        environment.play(bar.environment, bar, start, t =>
+          Math.hypot(leveler?.backingRms(t) ?? 0, Math.sqrt(drone?.backingPower(t).full ?? 0)));
+      }
       preparedBars.delete(bar);
       while (sampleBytes > 24 * 1024 * 1024) {
         const oldest = samples.keys().next().value;

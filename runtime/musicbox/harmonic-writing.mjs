@@ -16,22 +16,25 @@ const qualities = {
   'Ger+6': [0, 4, 7, 10], '6': [0, 4, 7, 9], m6: [0, 3, 7, 9],
   add9: [0, 4, 7, 14], 'm(add9)': [0, 3, 7, 14], sus4: [0, 5, 7, 12]
 };
-function languageOrder(seed, block) {
+const modernRotation = ['Baroque', 'Modal jazz', 'Romantic', 'Impressionist',
+  'Modal jazz', 'Romantic', 'Impressionist', 'Modal jazz'];
+function languageOrder(seed, block, vocabulary = languages) {
   const r = randomFor(seed, 'harmonic languages', block);
-  const order = [...languages];
+  const order = [...vocabulary];
   for (let i = order.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
     [order[i], order[j]] = [order[j], order[i]];
   }
   return order;
 }
-export function harmonicDesign(seed, index) {
-  const block = Math.floor((index - 1) / languages.length);
-  const order = languageOrder(seed, block);
-  if (block && order[0] === languageOrder(seed, block - 1).at(-1))
+export function harmonicDesign(seed, index, edition) {
+  const vocabulary = edition >= 16 ? modernRotation : languages;
+  const block = Math.floor((index - 1) / vocabulary.length);
+  const order = languageOrder(seed, block, vocabulary);
+  if (block && order[0] === languageOrder(seed, block - 1, vocabulary).at(-1))
     [order[0], order[1]] = [order[1], order[0]];
   const r = randomFor(seed, 'harmonic motion', index);
-  return {language: order[(index - 1) % order.length], rest: pick([6, 8, 12], r), alternate: r() < 0.5};
+  return {language: order[(index - 1) % vocabulary.length], rest: pick([6, 8, 12], r), alternate: r() < 0.5};
 }
 function sonority(degree, root, quality, hand, role, extra) {
   return {degree, root, quality, hand, role, ...extra};
@@ -135,20 +138,55 @@ function noteName(key, degree, offset) {
   return letters[letter] + (accidental > 0 ? '♯' : '♭').repeat(Math.abs(accidental));
 }
 const writers = {'Modal jazz': modal, Romantic: romantic, Impressionist: impressionist, Baroque: baroque};
-function reading(m, form, level) {
+function diatonic(key, degree, seventh, role, language) {
+  const scale = key.minor ? minor : major;
+  const root = scale[degree], dominant = degree === 4;
+  const third = dominant ? 4 : mod(scale[(degree+2)%7]-root,12);
+  const quality = seventh ? (third===3 ? 'm7' : dominant ? '7' : 'maj7') : third===3 ? 'm' : '';
+  const hand = [root-5, root, root+third];
+  if (seventh) hand.push(root+(quality==='maj7' ? 11 : 10));
+  return sonority(degree,root,quality,hand,role,{language, color:role});
+}
+
+// A tonal answer has its own dominant; the lower voice does not just copy
+// the subject over eight bars of unrelated harmony. Return to the tonic after
+// the prepared dominant suspension, leaving the original harmonic writers free
+// to retain their own, much longer periods in the other ensembles.
+function writingHarmony(m, form, level, family) {
+  const step = form.local % 8;
+  if (family === 'counterpoint') {
+    const degrees = level >= 2 ? [0,4,5,1,3,1,4,0] : [0,4,0,0,3,3,4,0];
+    const functions = ['Subject on tonic','Dominant answer','First episode','Sequential reply',
+      'Subdominant entry','Predominant','Suspending dominant','Tonic cadence'];
+    return diatonic(m.key,degrees[step],level >= 3 && [3,5,6].includes(step),functions[step],'Tonal counterpoint');
+  }
+  if (family === 'breakbeat' && level >= 2 && form.local < m.design.sectionBars-4) {
+    const period = m.writing.offbeat===0 ? 12 : 8;
+    const away = form.local % period >= period-2;
+    const degree = away ? (m.writing.colour < .5 ? 3 : 5) : 0;
+    return diatonic(m.key,degree,level>=3 && (away || level===4),
+      away ? 'Two-bar turnaround' : 'Groove pedal','Pedal groove');
+  }
+  if (family==='dialogue' && level>=2 && m.writing.colour>.52 &&
+      form.local < m.design.sectionBars-4 && (step===1 || step===5))
+    return diatonic(m.key,step===1 ? 3 : 5,level>=3,'Harmonic answer',m.harmony.language);
+}
+function reading(m, form, level, family) {
+  const selected = family && writingHarmony(m,form,level,family);
+  if (selected) return selected;
   const writer = writers[m.harmony.language];
   return level === undefined ? writer(m.key, form, m.design.sectionBars, m.harmony) : guideSonority(m, form, level, writer);
 }
 function tonicRegister(key) {
   return 60 + (key.pc > 6 ? key.pc - 12 : key.pc);
 }
-export function harmonicBassAt(m, form, level) {
-  const s = reading(m, form, level);
+export function harmonicBassAt(m, form, level, family) {
+  const s = reading(m, form, level, family);
   return tonicRegister(m.key) + (s.bass ?? s.root);
 }
-export function harmonicAt(m, form, level) {
+export function harmonicAt(m, form, level, family) {
   const {key, harmony} = m;
-  let s = reading(m, form, level);
+  let s = reading(m, form, level, family);
   const prepared = 65 + mod(key.pc - 65, 12);
   if (level !== undefined && s.suspension && !m.keyboardLast?.includes(prepared))
     s = {...s, quality: '7', role: 'Dominant seventh', suspension: undefined};
@@ -175,7 +213,7 @@ export function harmonicAt(m, form, level) {
   const name = s.quality.endsWith('+6')
     ? s.quality : noteName(key, s.degree, s.root) + s.quality + slash;
   return {name, degree: s.degree, bass: base + bassOffset, chord, hand, tones, scale, suspension, level,
-    info: {language: level < 2 ? 'Tonal' : harmony.language, function: s.role, color: s.color ?? s.role, bass: mod(base + bassOffset, 12)}};
+    info: {language: level < 2 ? 'Tonal' : (s.language ?? harmony.language), function: s.role, color: s.color ?? s.role, bass: mod(base + bassOffset, 12)}};
 }
 export function inRange(classes, lo, hi) {
   const pitches = [];

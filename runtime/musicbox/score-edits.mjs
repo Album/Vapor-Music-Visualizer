@@ -19,7 +19,8 @@ const gesture = (n) =>
     n.ringBeats,
     n.syllable,
     n.chop,
-    n.guitarMode
+    n.guitarMode,
+    n.strumDirection
   ]);
 const routing = [
   ['pickup', 'pickup'],
@@ -31,7 +32,8 @@ const routing = [
   ['ringRatio', 'ring mod'],
   ['tremolo', 'tremolo'],
   ['mix', 'level'],
-  ['pocket', 'tone EQ']
+  ['pocket', 'tone EQ'],
+  ['grain', 'granular delay']
 ];
 const processing = (n) => JSON.stringify(routing.map(([key]) => n[key]));
 const effectChanges = (a, b) =>
@@ -50,6 +52,7 @@ function changes(a, b) {
   if (a.velocity !== b.velocity) labels.push(b.velocity > a.velocity ? 'louder' : 'softer');
   if (gesture(a) !== gesture(b)) {
     if (a.technique !== b.technique) labels.push(b.technique ?? 'ordinary attack');
+    else if (a.strumDirection !== b.strumDirection) labels.push(b.strumDirection ? b.strumDirection + 'stroke' : 'single pluck');
     else if (a.pedalDepth !== b.pedalDepth || a.pedal !== b.pedal) labels.push('pedal changed');
     else if (a.tone !== b.tone) labels.push('instrument changed');
     else if (a.syllable !== b.syllable) labels.push('syllable ' + b.syllable);
@@ -117,6 +120,11 @@ export function performEntry(score, entry) {
     : null;
   const before = draft.playEntry({...entry, plan: rule});
   const pair = score.playEntry(entry);
-  pair.forEach((bar, i) => comparisons.set(bar, compareNotes(before[i].notes, bar.notes)));
+  pair.forEach((bar, i) => {
+    const changes = compareNotes(before[i].notes, bar.notes);
+    if (bar.edition >= 16 && JSON.stringify(bar.environment) !== JSON.stringify(before[i].environment))
+      changes.environment = {before: before[i].environment?.kind, after: bar.environment?.kind};
+    comparisons.set(bar, changes);
+  });
   return pair;
 }

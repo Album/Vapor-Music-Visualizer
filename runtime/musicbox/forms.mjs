@@ -1,3 +1,4 @@
+import {expressivePatches} from './strummed-strings.mjs';
 import {electronicPlucks, studioPatches, balladPatches} from './studio-patches.mjs';
 import {shoegazeGuitar} from './guitar-pickup.mjs';
 // Durations in the rhythm table are fractions of a bar, in twelfths.
@@ -136,7 +137,8 @@ export const timbres = [
   shoegazeGuitar,
   ...electronicPlucks,
   {id: 'analog-drone', name: 'Analog drone', family: 'analogDrone', role: 'pad', group: 7, program: 89, release: .62},
-  ...balladPatches
+  ...balladPatches,
+  ...expressivePatches
 ];
 // Melody, reply, anchor, bass, offset player, mallet and acoustic kit.
 export const palettes = [

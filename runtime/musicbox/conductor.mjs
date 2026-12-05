@@ -1,3 +1,4 @@
+import {developmentWords} from './writing-words.mjs';
 import {readVocabulary, tinyStories} from '../painter/tiny-stories.mjs';
 import {interplayWords} from './phrase-direction.mjs';
 import {
@@ -72,7 +73,8 @@ export function createConductor(model, tokens) {
     vowelDirections,
     timingWords,
     rhythmWords,
-    interplayWords
+    interplayWords,
+    developmentWords
   ]) {
     const base = scores(options, feed(neutral, 0), neutral.length);
     options.forEach((w, i) => priors.set(w, base[i]));
@@ -99,6 +101,12 @@ export function createConductor(model, tokens) {
         ballad: ' A low note hummed. She plucked the strings and let them ring.',
         pulse: ' Her left hand kept a tune. Her right hand played in the gaps.',
         ambient: ' One bell rang over a soft, long sound.',
+        phase: ' Two small patterns crossed, and met again.',
+        nocturne: ' The harp sounded softly across a long night.',
+        breakbeat: ' The drum jumped ahead, then the low note answered.',
+        dialogue: ' One friend asked a question, and the other answered.',
+        chorale: ' Three long notes moved slowly beside each other.',
+        counterpoint: ' One sang a little tune. Another began the same tune lower.',
         drone: ' A low sound rose very slowly.'
       }[cue.character] ?? '') : '') +
       ({
@@ -172,7 +180,9 @@ export function createConductor(model, tokens) {
             timing: select(timingWords, '. Their feet felt')
           }
         : {}),
-      ...(cue.edition >= 15 ? {interplay: select(interplayWords, '. The two friends could', 'interplay')} : {})
+      ...(cue.edition >= 15 ? {interplay: select(interplayWords, '. The two friends could', 'interplay')} : {}),
+      ...(cue.edition >= 16 ? {writing: 'auto',
+        development: select(developmentWords, '. To tell the story again, they could', 'development')} : {})
     };
   }
   conduct.title = ({scene, feel, material, cards, seed}) => {

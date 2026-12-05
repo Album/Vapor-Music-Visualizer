@@ -3,7 +3,7 @@
 Vapor Music composes instrumental scores and synthesizes their performances. Its two ESM entry points work independently. The score engine runs in Node.js 20+ and modern browsers. The sound engine plays generated scores, handwritten measures or an incoming stream through Web Audio. The package has zero runtime dependencies. [Listen to the player](https://vapor.town/music)
 
 ```sh
-npm install https://github.com/hraness/vapor-music/releases/download/v1.0.0/vapor-music-1.0.0.tgz
+npm install vapor-music@1.1.0
 npx vapor-music midi --seed 14 --bars 16 --out ballad.mid
 ```
 
@@ -26,9 +26,11 @@ const path = await addressOf(composer.take());
 const sameBars = replay(await readAddress(path));
 ```
 
-Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 15. Set `edition` to 1–15 to work with an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
+Seeds are unsigned 32-bit integers. Each call writes two measures. Changes take effect at that phrase boundary. Set `skip: true` to write a transition into the next movement. The four numeric guides run from 0 to 4. Blend moves from Chamber to Club, Harmony from plain to rich, Density from sparse to full, and Atmosphere through Off, Light pad, Pad, Ambient and Drone. The default edition is 16. Set `edition` to 1–15 to replay an earlier grammar. The low-level `Score` constructor retains its historical edition-1 default.
 
 `take()` captures the current movement's origin, guides and performed phrase decisions. After a movement transition the next pair starts a fresh bookmark. `addressOf` writes the versioned, SHA-256-checked path. `readAddress` verifies it, and `replay` reconstructs its performed bars. Previously saved model decisions and rule decisions replay offline. Use `Score.fromAddress(take)` and `playEntry(entry)` to step through an existing performance.
+
+Edition 16 can open with interlocking phased arpeggios, a harp nocturne, broken-beat variations, antiphonal exchanges, a slow chorale or a two-part invention. A movement returns to its opening material and develops it over later phrases. The guides influence the choice. Drone sustains its pedal, fifth and colour voices. Inspect `bar.writing` for the writing family and `bar.arrangement` for its display name.
 
 A phrase rule can change part of the closed musical grammar. Its random stream is derived from the cue, independently of the composer's other random choices. Return a partial plan using the exported `Plan` type. Keep custom rules deterministic by using the supplied random function.
 
@@ -41,6 +43,21 @@ const score = createScore({
   }
 });
 ```
+
+Rules can request a writing family using `writing` (`auto`, `phase`, `nocturne`, `breakbeat`, `dialogue`, `chorale` or `counterpoint`). The `development` choices are `return`, `mirror`, `climb` and `pause`. The composer also exports the invention writer for use in other instruments or composition tools. Its subject stores scale steps and onsets as fractions of a measure. Its answer, countersubject, episodes and cadences follow an eight-measure cycle.
+
+```js
+import {counterpointSubject, composeCounterpoint, inspectCounterpoint} from 'vapor-music/score';
+
+const subject = counterpointSubject(21);
+const phrase = composeCounterpoint({
+  subject, key: {pc: 0, minor: false}, chord: [60, 64, 67], position: 6
+});
+const reading = inspectCounterpoint(phrase);
+console.log(reading.suspensions, reading.parallelPerfects); // 1, 0
+```
+
+The analyzer reads sounding intervals, including notes held over a new attack. It counts crossing, spacing, parallel and exposed perfect intervals, unresolved dissonances, independent attacks and resolved suspensions. Pass `upperVoice` and `lowerVoice` to inspect a different pair of seats.
 
 ## Write an original performed phrase
 
@@ -95,7 +112,7 @@ await transport.play();
 // transport.pause(); await transport.play(); transport.close();
 ```
 
-The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `instruments` catalog has 53 stable named and numeric timbres covering percussion, keyboards, strings, winds, guitar, bass, synthesizers and historical voices. `instrument('sine-pluck')` looks up its stock tone and General MIDI program. `voices` lists the fifteen seats and zero-based MIDI channels. Fresh stock compositions are instrumental. The drum kit uses seat 6 and General MIDI percussion pitches. The analog drone uses seat 14 and one of the roles `pedal`, `fifth` or `colour`.
+The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `instruments` catalog has 56 stable named and numeric timbres covering percussion, keyboards, strings, winds, guitar, bass, synthesizers and historical voices. `instrument('sine-pluck')` looks up its stock tone and General MIDI program. `voices` lists the fifteen seats and zero-based MIDI channels. Fresh stock compositions are instrumental. The drum kit uses seat 6 and General MIDI percussion pitches. The analog drone uses seat 14 and one of the roles `pedal`, `fifth` or `colour`.
 
 | Field | Unit or meaning |
 | --- | --- |
@@ -104,7 +121,13 @@ The same `Bar[]` plays through Web Audio or exports through `midiFile`. The `ins
 | `at`, `length` | Onset from the start of the bar and key-down duration, in quarter notes |
 | `pitch`, `velocity` | MIDI note 0–127 and strike velocity 1–127 |
 | `mix`, `room`, `taps` | Relative level, room send, optional quarter-note tape heads |
+| `course`, `fret`, `strumDirection` | Guitar string numbered from the lowest at 0, fret numbered from open at 0, and upstroke or downstroke |
+| `bend` | Pairs of fractional note duration and pitch offset in cents. The glide synth approaches the destination pitch through this curve |
+| `grain` | Optional delay gesture with a 32-bit seed, amount from 0 to 1 and motion `repeat`, `lift` or `reverse` |
+| `environment` | Optional bar event for `wind`, `brook`, `insects` or `surf`, with onset and length in quarter notes, a 32-bit seed, stereo pan from −1 to 1 and level from 0 to 1 |
 | `palette` | One stock tone per seat in each measure. Vacant seats contain `null` |
+
+An acoustic strum uses damped strings and body resonances. The clean electric has a pickup and amp response. Each stroke contains individual notes with distinct onset, pitch, string and velocity. The glide synth connects a repeating middle-register line. MIDI preserves the guitar strokes and synth bends. Granular delay and environmental synthesis play through the sound engine and are preserved in the performance JSON and signed score. The delay takes its input from the actual played instrument or drum. Four moving heads can repeat, pitch or reverse short pieces of the attack. The wind, water and insect voices are generated from noise and oscillators.
 
 `createTransport` takes an iterable or async iterable of bars. `play()` resolves when it schedules the first bar. `pause()` silences its graph and the next play resumes from the start of the interrupted measure. A finite source reaches `ended` and its tails can ring until `close()`. Closing releases the timer, voices and source iterator. The caller owns the audio context.
 

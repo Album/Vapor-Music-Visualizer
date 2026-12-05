@@ -1,4 +1,4 @@
-import {blockSeconds} from './mix-levels.mjs';
+import {blockSeconds, zoneBlock} from './mix-levels.mjs';
 
 // Estimate the part of a generated zone that projects through other players.
 // These two Butterworth sections measure the 800–4000 Hz presence region.
@@ -92,7 +92,7 @@ export function shapeHeldVoices(notes, holds, levels, at, time, native) {
   let total = 0, band = 0;
   for (const n of notes) {
     if (!n.currentPower) continue;
-    const i = Math.floor((time - n.start) * n.rate / blockSeconds);
+    const i = zoneBlock(n, time - n.start);
     const full = n.currentPower * levels[n.seat] ** 2;
     const edge = full * (n.presence?.[i] ?? 0) / Math.max(1e-12, n.power[i] ?? 0);
     const patch = patches.get(n.patch) ?? {full: 0, edge: 0, held: false};

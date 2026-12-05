@@ -8,7 +8,7 @@ export interface SoundOptions {
 export interface InstrumentDiagnostics {
   workerZones: number; fallbackZones: number; cacheMiB: number; activeSources: number;
   tapeHeads: number; guitarAmps: number; chokeGroups: number; droneVoices: number; droneOscillators: number;
-  droneRoom: number;
+  droneRoom: number; environmentBuffers: number; environmentVoices: number; grainHeads: number;
 }
 export interface SoundEngine {
   prepare(bars: Bar[], waitMs?: number, opening?: boolean): Promise<void>;

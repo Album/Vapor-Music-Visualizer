@@ -1,7 +1,7 @@
-import type {Bar} from './performance.mjs';
+import type {Bar, Key, PerformanceNote} from './performance.mjs';
 export * from './performance.mjs';
 
-export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15;
+export type Edition = 1|2|3|4|5|6|7|8|9|10|11|12|13|14|15|16;
 export type Guide = 0|1|2|3|4;
 export type Mood = 'Still' | 'Wandering' | 'Bright';
 export type Tuning = 'auto' | 'open-b' | 'dadgad' | 'open-g';
@@ -24,6 +24,8 @@ export interface Plan {
   timing?: 'straight'|'gentle'|'loose';
   rhythm?: 'step'|'skip'|'circle'|'float';
   interplay?: 'hold'|'follow'|'turn'|'meet';
+  writing?: 'auto'|'phase'|'nocturne'|'breakbeat'|'dialogue'|'chorale'|'counterpoint';
+  development?: 'return'|'mirror'|'climb'|'pause';
 }
 export interface Cue {
   seed: number; mood: Mood; edition?: Edition; scene: string; section: string; process: string;
@@ -70,7 +72,7 @@ export class Score {
   setAtmosphere(guide: Guide): void;
   opening(): unknown[] | null;
 }
-export const currentEdition: 15;
+export const currentEdition: 16;
 export function createScore(options: ScoreOptions): Composer;
 export function fallbackPlan(seed: number, edition?: Edition): Plan;
 export function addressOf(take: Take): Promise<string>;
@@ -82,3 +84,19 @@ export type ModelSource = {model: ModelBytes; tokenizer: ModelBytes} | {
   baseURL: string | {readonly href: string};
 };
 export function loadConductor(source: ModelSource): Promise<Conductor>;
+
+export interface CounterpointSubject {degrees: number[]; onsets: number[]}
+export interface CounterpointReading {
+  contrary: number; oblique: number; similar: number; parallelPerfects: number; directPerfects: number;
+  crossed: number; wide: number; outOfRange: number; overlapping: number; strongDissonances: number;
+  suspensions: number; independentAttacks: number;
+}
+export function counterpointSubject(seed: number): CounterpointSubject;
+export function composeCounterpoint(options: {
+  subject: CounterpointSubject; key: Key; chord: number[]; beats?: number; position?: number;
+  density?: Guide; development?: Plan['development']; previous?: PerformanceNote[];
+  tones?: [number, number]; scale?: number[];
+}): PerformanceNote[];
+export function inspectCounterpoint(notes: PerformanceNote[], options?: {
+  upperVoice?: number; lowerVoice?: number;
+}): CounterpointReading;
