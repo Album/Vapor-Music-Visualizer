@@ -46,8 +46,9 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
       const w = i / b[0].length;
       b[0][i] = a[0][i] * (1 - w) + b[0][i] * w; b[1][i] = a[1][i] * (1 - w) + b[1][i] * w;
     }
+    const seconds = b[0].length / rate;                 // read before posting: a transferred buffer is empty afterwards
     post({type: 'chunk', id, at, left: b[0], right: b[1], levels: next.levels()}, [b[0].buffer, b[1].buffer]);
-    at += b[0].length / rate;
+    at += seconds;
   }
   function pump() {
     scheduled = false;
@@ -59,9 +60,9 @@ export function createStream(post, {rate = 44100, ahead = 6, slice = .25, warm =
       const want = pending ? Math.min(Math.round(slice * rate), Math.max(1, Math.round((pending.seam - at) * rate))) : Math.round(slice * rate);
       const chunk = renderer.render(want);
       if (!chunk) { ended = true; post({type: 'end', id, at}); return; }
-      const [left, right] = chunk;
+      const [left, right] = chunk, seconds = left.length / rate;
       post({type: 'chunk', id, at, left, right, levels: renderer.levels()}, [left.buffer, right.buffer]);
-      at += left.length / rate;
+      at += seconds;
     } catch (error) { ended = true; post({type: 'error', id, message: String(error?.message ?? error)}); return; }
     schedule();
   }

@@ -65,7 +65,8 @@ test('rendering in slices, or from the middle, gives the same audio as rendering
 test('the stream carries on into a grown score without a gap', () => {
   const text = generate({style: 'club', seed: 5}), grown = evolve(text).text;
   const queue = [], out = [];
-  const stream = createStream(m => out.push(m), {defer: fn => queue.push(fn), ahead: 1e9});
+  // Post the way a worker does: the listed buffers are moved, and the sender's views of them are left empty.
+  const stream = createStream((m, transfer) => out.push(structuredClone(m, {transfer})), {defer: fn => queue.push(fn), ahead: 1e9});
   const drain = (limit = 1e9) => { let n = 0; while (queue.length && n++ < limit) queue.shift()(); };
   stream.handle({type: 'load', id: 1, text, from: 0});
   drain(100);
