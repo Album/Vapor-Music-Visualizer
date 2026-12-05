@@ -6,6 +6,8 @@ import {tunings} from '../runtime/musicbox/tuning.mjs';
 import {chordGrip} from '../runtime/musicbox/expressive-gestures.mjs';
 import {strumZone} from '../runtime/musicbox/strummed-strings.mjs';
 import {resonator, sampleRate} from '../runtime/musicbox/resonators.mjs';
+import {studioZone} from '../runtime/musicbox/studio-patches.mjs';
+import {blockSeconds, zoneBlock} from '../runtime/musicbox/mix-levels.mjs';
 import {chokeGroup, releaseFor} from '../runtime/musicbox/production.mjs';
 import {parts} from '../runtime/musicbox/seats.mjs';
 
@@ -51,6 +53,7 @@ test('the performing player can hear an actual downstroke, upstroke, chord and s
   const ambient = phrase(3,3,25).at(-1);
   assert.ok(notesFor(ambient,'acoustic-strum').length>=3);
   assert.ok(ambient.notes.some(n=>n.droneRole));
+  assert.deepEqual(ambient.notes.filter(n=>n.writingRole==='ambient arpeggio').map(n=>n.pitch),[58,65,61]);
   const reply=notesFor(ambient,'glide-synth');
   assert.deepEqual(reply.map(n=>n.pitch),[65,61,58,61]);
   assert.ok(reply.every(n=>n.voice===1 && n.monoSynth && n.pitch>=55 && n.pitch<=76));
@@ -102,6 +105,31 @@ test('the generated bridge, pickup, stroke and palm damper make measurable chang
   }
   const octaveRelative=s=>20*Math.log10(harmonic(s,2)/harmonic(s,1));
   assert.ok(octaveRelative(el)>octaveRelative(ac)+4);
+});
+
+test('very slow legal scores use a decayed guitar tail and a bounded, continuous Ribbon sustain', () => {
+  const note={voice:4,instrument:'electric-strum',pitch:55,velocity:63,length:128,at:0,
+    course:2,fret:0,technique:'strum',strumDirection:'up',pickup:'neck'};
+  const bar=createBar({edition:16,qpm:4,meter:[32,1],notes:[note]});
+  const seconds=bar.beats*60/bar.qpm;
+  assert.equal(seconds,1920);
+  for(const id of ['acoustic-strum','electric-strum']) {
+    const z=strumZone(bar.notes[0],patch(id),seconds);
+    assert.ok(z.gate<=9.8);
+    const s=resonator(z.family,z.root,z.firm,z.open,z.touch,z.pickup,'center',z.gate,z.variant);
+    const tail=s.subarray(Math.floor((z.gate-.3)*sampleRate));
+    assert.ok(Math.sqrt(tail.reduce((sum,x)=>sum+x*x,0)/tail.length)<.00008);
+  }
+  const z=studioZone(patch('glide-synth'),{...note,pitch:67,bend:[[0,500],[.6,0]]},seconds);
+  const [start,end]=z.loop.map(t=>Math.round(t*sampleRate));
+  assert.ok(z.gate<2 && end<z.gate*sampleRate);
+  const s=resonator(z.family,z.root,z.firm,false,'legato','body','center',z.gate,z.variant);
+  assert.ok(Math.abs(s[end-1]-s[start-1])<1e-6);
+  const reading={rate:1.02,loopStart:z.loop[0],loopEnd:z.loop[1]};
+  for (const t of [8.1,17,350,1919.85]) {
+    const block=zoneBlock(reading,t);
+    assert.ok(block>=Math.floor(z.loop[0]/blockSeconds) && block<=Math.floor(z.loop[1]/blockSeconds));
+  }
 });
 
 function channelEvents(bytes, channel) {

@@ -6,7 +6,7 @@ import {parts} from './seats.mjs';
 import {bendAt, portamentoVoice} from './production.mjs';
 import {guitarExpression} from './guitar-midi.mjs';
 import {ensemblePatchGain} from './ensemble-mix.mjs';
-import {chopSlices, vocalGate} from './studio-patches.mjs';
+import {chopSlices, ribbonCents, vocalGate} from './studio-patches.mjs';
 import {atmosphereStops} from './guide-preferences.mjs';
 import {droneModeGain} from './analog-drone.mjs';
 
@@ -137,7 +137,7 @@ export function midiFile(bars) {
       previous = value;
     }
     const ticks = n.length * ppq;
-    const inTicks = n.bend.map(([phase, cents]) => [Math.round(phase * ticks), cents]);
+    const inTicks = n.bend.map(([phase, cents]) => [Math.round(phase * ticks), range === 12 ? ribbonCents(cents) : cents]);
     const instants = new Set(inTicks.map(([tick]) => on + tick));
     const step = bar.edition >= 10 ? 3 : 12;
     for (let tick = on; tick < off; tick += step) instants.add(tick);

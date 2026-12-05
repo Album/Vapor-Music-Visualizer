@@ -1,3 +1,4 @@
+import {rate} from './modal.mjs';
 // Group is the existing UI instrument group. Keep each edition's programs
 // together so historical numeric timbre IDs stay fixed in forms.mjs.
 function studioPatch([id, name, role, group, program, release]) {
@@ -57,11 +58,21 @@ export function chopSlices(mode, gate) {
 const vowels = ['oo', 'oh', 'ah', 'eh', 'ee'];
 const classicDurations = [0.24, 0.48, 0.85, 1.5, 2.5, 4, 6, 9];
 
+export const ribbonCents = cents => Math.min(1200, Math.max(-1200, cents));
+
+// At a long key hold the attack plays once. Keep an integral number of
+// fundamental cycles in the body loop and match its detuned layer at the seam.
+export function ribbonLoopFrames(frequency) {
+  const start = Math.round(.78 * rate);
+  const cycles = Math.max(1, Math.round(.76 * frequency));
+  return [start, start + Math.round(cycles * rate / frequency)];
+}
+
 export function studioZone(patch, note, seconds) {
   const singing = patch.family === 'syllable';
   const root = singing ? note.pitch : Math.round(note.pitch / 3) * 3;
   const firm = note.velocity >= 78;
-  let variant = patch.id, gate;
+  let variant = patch.id, gate, loop;
   if (singing) {
     const syllable = Object.hasOwn(syllableVowels, note.syllable) ? note.syllable : 'ah';
     const from = vowels.includes(note.vowels?.[0]) ? note.vowels[0] : syllableVowels[syllable];
@@ -73,9 +84,15 @@ export function studioZone(patch, note, seconds) {
     // Key-off is scheduled at its exact score time. A shared buffer needs
     // enough material for the highest transposition in this note's zone.
     const carry = patch.id === 'muted-synth-bass' && note.bassTie ? 1 : 0;
-    const bend = patch.id === 'glide-synth' && note.bend ? Math.max(0, ...note.bend.map(point => point[1])) / 100 : 0;
+    const ribbon = patch.id === 'glide-synth';
+    const bend = ribbon && note.bend ? note.bend.reduce((highest, point) =>
+      Math.max(highest, ribbonCents(point[1]) / 100), 0) : 0;
     const needed = (seconds + patch.release + 0.025) * 2 ** ((note.pitch + bend - root) / 12) + carry;
-    gate = classicDurations.find((duration) => duration >= needed) ?? Math.ceil(needed);
+    if (ribbon && needed > 2.5) {
+      variant = 'glide-synth-loop';
+      gate = 1.75;
+      loop = ribbonLoopFrames(440 * 2 ** ((root - 69) / 12)).map(frame => frame / rate);
+    } else gate = classicDurations.find(duration => duration >= needed) ?? Math.ceil(needed);
   }
-  return {family: patch.family, root, firm, gate, variant, key: [patch.family, root, firm, gate, variant].join('/')};
+  return {family: patch.family, root, firm, gate, variant, ...(loop && {loop}), key: [patch.family, root, firm, gate, variant].join('/')};
 }

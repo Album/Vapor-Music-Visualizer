@@ -14,7 +14,7 @@ import {isBowed} from './bowed.mjs';
 import {parts} from './seats.mjs';
 import {resonator, sampleRate} from './resonators.mjs';
 import {heldLevel, pianoStringBank} from './pedaling.mjs';
-import {studioZone} from './studio-patches.mjs';
+import {ribbonCents, studioZone} from './studio-patches.mjs';
 import {strummed, strumZone} from './strummed-strings.mjs';
 import {guitarPedalFor, guitarZone} from './guitar-pickup.mjs';
 import {atmosphericGuitar, guitarAmp, reverseRoom} from './guitar-amp.mjs';
@@ -379,6 +379,10 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     if (samples.delete(z.key)) samples.set(z.key, buffer);
     const source = ctx.createBufferSource();
     source.buffer = buffer;
+    if (z.loop) {
+      source.loop = true;
+      [source.loopStart, source.loopEnd] = z.loop;
+    }
     source.playbackRate.value = 2 ** ((pitch - z.root) / 12);
     return source;
   }
@@ -387,11 +391,12 @@ export function makeInstrument(ctx, destination = ctx.destination, patches = {})
     const z = zone(n, bar),
       source = sampleSource(z, n.pitch, prepared);
     const atmospheric = bar.edition >= 10 && z.family === 'shoegazeGuitar';
-    const length = Math.max(0.018, seconds),
-      release = releaseFor(n);
+    const release = releaseFor(n);
+    const length = Math.max(.018, strummed(z.family) ? Math.min(seconds, z.gate - release) : seconds);
     const playBend = !(bar.edition >= 10) || (n.technique === 'portamento' && portamentoVoice(n));
     if (n.bend && playBend)
-      for (const [i, [phase, cents]] of n.bend.entries()) {
+      for (const [i, [phase, written]] of n.bend.entries()) {
+        const cents = timbres[n.tone]?.id === 'glide-synth' ? ribbonCents(written) : written;
         if (!i) source.detune.setValueAtTime(cents, when);
         else source.detune.linearRampToValueAtTime(cents, when + phase * length);
       }

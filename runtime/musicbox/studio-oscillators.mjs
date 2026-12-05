@@ -1,4 +1,5 @@
 import {rate} from './modal.mjs';
+import {ribbonLoopFrames} from './studio-patches.mjs';
 
 const tau = Math.PI * 2;
 const size = 4096;
@@ -222,6 +223,7 @@ export function studioOscillator(f, id, seconds, firm) {
       controls = (t) => [1 - Math.exp(-t / 0.046), 0];
       oscillator = grain;
       break;
+    case 'glide-synth-loop':
     case 'glide-synth':
       // A round ribbon-controller voice. The close pulse and low triangle
       // keep the moving pitch legible without the edge of a hard-sync lead.
@@ -263,6 +265,15 @@ export function studioOscillator(f, id, seconds, firm) {
       if (phase >= 1) phase -= 1;
       if (second >= 1) second -= 1;
       if (octave >= 1) octave -= 1;
+    }
+  }
+  if (id === 'glide-synth-loop') {
+    const [start, end] = ribbonLoopFrames(f);
+    const cross = Math.round(.12 * rate);
+    for (let i = 0; i < cross; i++) {
+      const blend = .5 - .5 * Math.cos(Math.PI * (i + 1) / cross);
+      const before = end - cross + i, after = start - cross + i;
+      output[before] += blend * (output[after] - output[before]);
     }
   }
   return output;

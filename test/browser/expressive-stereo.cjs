@@ -110,9 +110,25 @@ const {chromium, webkit} = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-c
         }
         return measured;
       }
+      async function longKeys() {
+        const chord=[48,52,55,60].map((pitch,i)=>({voice:4,instrument:'electric-strum',
+          at:0,length:128,pitch,velocity:60,course:i,fret:1,technique:'strum',strumDirection:'down'}));
+        const ribbon={voice:1,instrument:'glide-synth',at:0,length:128,pitch:67,velocity:65,
+          technique:'portamento',bend:[[0,-500],[.05,0]],room:0,drive:0,taps:[]};
+        const slow=createBar({edition:16,qpm:4,meter:[32,1],notes:[...chord,ribbon]});
+        const prep=createInstrument(new OfflineAudioContext(2,128,rate));
+        let memory;
+        try {await prep.prepare([slow],20000);memory=prep.diagnostics().cacheMiB;}
+        finally {prep.close();}
+        const held=createBar({edition:16,qpm:60,meter:[4,2],notes:[{...ribbon,length:6.5}]});
+        const {ch}=await render([held],[.09,8.09]);
+        const body=t=>db(power(ch,[[t,t+.25]]).rms);
+        return {memory,early:body(1.15),late:body(5.9),release:body(7.25),
+          pitch:dominantCents(ch,5.9,.12,67,-500)};
+      }
       const result=[];
       for(const [seed,atmosphere,measure,ids] of [
-        [4,1,2,['electric-strum']], [1,3,3,['acoustic-strum']], [3,3,25,['acoustic-strum','glide-synth']],
+        [4,1,2,['electric-strum']], [1,3,3,['acoustic-strum']], [3,3,25,['acoustic-strum','glide-synth','celestial-harp']],
         [3,1,22,['glide-synth']]
       ]) {
         const score=Score.fromAddress({seed,edition:16,harmony:3,blend:3,density:3,atmosphere});
@@ -147,6 +163,7 @@ const {chromium, webkit} = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-c
           rmsDb:db(master.rms),peakDb:db(master.peak**2),stems,
           worker:full.diagnostics.workerZones,fallback:full.diagnostics.fallbackZones,
           glide:seed===3 && atmosphere===1 ? await heardGlides(b) : undefined,
+          longKeys:seed===4 ? await longKeys() : undefined,
           file:record ? excerpt(full.ch,starts[0],starts.at(-1)+.42) : undefined});
       }
       return result;
@@ -161,6 +178,12 @@ const {chromium, webkit} = require(process.env.VAPOR_PLAYWRIGHT || 'playwright-c
     for(const r of results){
       assert.ok(fallback ? r.fallback>0 && r.worker===0 : r.worker>0);
       assert.ok(r.peakDb<0 && r.rmsDb>-48);
+      if(r.longKeys){
+        const {memory,early,late,release,pitch}=r.longKeys;
+        assert.ok(memory<5.3,'bounded cache for a 32-minute four-string chord and synth');
+        assert.ok(early>-45 && Math.abs(late-early)<2 && release<late-45,'sustain through its real key-off');
+        assert.ok(Math.abs(pitch)<15,'long sustain loop stays in tune');
+      }
       if (r.glide) for (const g of r.glide) {
         assert.ok(g.first/g.cents > .35 && g.first/g.cents < 1.15,'heard the departing pitch');
         assert.ok(Math.abs(g.settled)<=20,'heard the settled destination');

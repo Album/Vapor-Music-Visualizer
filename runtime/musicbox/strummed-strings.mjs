@@ -14,7 +14,9 @@ export function strumZone(n, patch, seconds) {
   const open = fret === 0, firm = n.velocity >= 62, touch = n.technique === 'mute' ? 'mute' : 'strum';
   const pickup = patch.family === 'acousticStrum' ? 'body' : n.pickup === 'neck' ? 'neck' : 'pair';
   const needed = seconds + patch.release + .035;
-  const gate = [.44, .84, 1.55, 2.65, 4.4, 6.2].find(d => d >= needed) ?? Math.ceil(needed);
+  // Even an open electric course has fallen more than 80 dB below
+  // the pick by 9.8 seconds. A finger holding the fret cannot replenish it.
+  const gate = [.44, .84, 1.55, 2.65, 4.4, 6.2].find(d => d >= needed) ?? 9.8;
   const variant = [course, fret, Number(up)].join('/');
   return {family: patch.family, root: n.pitch, firm, open, touch, pickup, gate, variant,
     key: [patch.id, n.pitch, firm, touch, pickup, gate, variant].join('/')};

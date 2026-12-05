@@ -1,6 +1,6 @@
 import {timbres} from './forms.mjs';
 import {guitarPedalFor} from './guitar-pickup.mjs';
-import {blockSeconds, ceilings, measureZone, patchTrim, section} from './mix-levels.mjs';
+import {ceilings, measureZone, patchTrim, section, zoneBlock} from './mix-levels.mjs';
 import {chokeGroup, chokeTime} from './production.mjs';
 import {presencePower, sustainedTone, clearToneTargets, shapeHeldVoices} from './sustained-tone.mjs';
 
@@ -46,7 +46,7 @@ function competingForegrounds(patches, melody) {
 function reading(n, t) {
   if (t < n.start || t >= n.end) return 0;
   const age = t - n.start;
-  const block = Math.floor(age * n.rate / blockSeconds);
+  const block = zoneBlock(n, age);
   const body = n.power[block] ?? 0;
   const release = t > n.lift ? Math.exp(-7 * (t - n.lift) / n.release) : 1;
   let gain = n.amplitude * release;
@@ -89,6 +89,7 @@ export function createEnsembleLeveler(ctx) {
     const entry = {seat, role, patch: n.voice === 6 ? -1 - n.pitch : n.tone,
       start, keyOff, lift, end, hold, presence: profile.presence,
       release: Math.max(.001, end - lift), rate: source.playbackRate.value,
+      ...(source.loop && {loopStart: source.loopStart, loopEnd: source.loopEnd}),
       amplitude: peak * trim * sends * amp, power: profile.power,
       pedal, swell: pedal ? pedal.rise(keyOff - start) : 0,
       lead: n.voice === 0 || n.voice === 1, brass: tone.id === 'poly-brass'};
