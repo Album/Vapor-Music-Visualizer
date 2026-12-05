@@ -55,9 +55,11 @@ function pathText(input) {
   let text = String(input).trim();
   const at = text.search(/(^|\/)v\d+(\.|\/|$)/);
   if (at < 0) throw new RangeError('A score begins with its version, such as v19.Title');
-  text = text.slice(text[at] === '/' ? at + 1 : at).replace(/[?#].*$/, '');
+  // A score has no fragment of its own, so a `#` is a sharp sign someone typed (F#m7); it reads as `s`.
+  text = text.slice(text[at] === '/' ? at + 1 : at).replace(/\?[^#]*/, '');
   return text.split('/').filter(Boolean).map(segment => {
-    try { return decodeURIComponent(segment); } catch { return segment; }
+    try { segment = decodeURIComponent(segment); } catch { /* keep the text as it came */ }
+    return segment.replace(/#|♯/g, 's').replace(/♭/g, 'b');
   });
 }
 

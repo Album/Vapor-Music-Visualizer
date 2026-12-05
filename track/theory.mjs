@@ -102,7 +102,8 @@ const numerals = {i: 0, ii: 2, iii: 4, iv: 5, v: 7, vi: 9, vii: 11};
  * chord degree in the bass.
  */
 export function parseChord(symbol, key = {tonic: 0, steps: scales.maj}) {
-  const match = /^(?:([A-G][bs]?)|([bs]?)(VII|III|II|IV|VI|I|V|vii|iii|ii|iv|vi|i|v))([^_]*)(?:_(.+))?$/.exec(symbol);
+  // `s` after a root letter is a sharp unless it begins `sus` (Dsus2 is D, Dssus2 is D sharp).
+  const match = /^(?:([A-G](?:b|s(?!us))?)|([bs]?)(VII|III|II|IV|VI|I|V|vii|iii|ii|iv|vi|i|v))([^_]*)(?:_(.+))?$/.exec(String(symbol).replace(/#/g, 's'));
   if (!match) throw new RangeError('Unknown chord: ' + symbol);
   let root, quality = match[4] ?? '';
   if (match[1]) root = pitchClass(match[1]);
@@ -116,9 +117,10 @@ export function parseChord(symbol, key = {tonic: 0, steps: scales.maj}) {
   if (match[5]) {
     if (/^[A-G][bs]?$/.test(match[5])) bass = pitchClass(match[5]);
     else if (/^(3|5|7|9)$/.test(match[5]) && tones[match[5]] !== undefined) bass = mod(root + tones[match[5]], 12);
+    else if (/^[2-7]$/.test(match[5])) bass = mod(root + chordScale(root, tones, key)[match[5] - 1], 12);   // any step of the chord's scale
     else throw new RangeError('Unknown bass note in chord: ' + symbol);
   }
-  return {symbol, root, bass, quality, tones, scale: chordScale(root, tones, key)};
+  return {symbol, root, bass, quality, tones, scale: chordScale(root, tones, key), spelled: match[1] ?? null};
 }
 
 // tones maps chord degrees to semitones above the root: {1, 3, 5, 7, 9, 11, 13}.
@@ -132,7 +134,7 @@ function chordTones(quality, symbol) {
     return match;
   };
   let majorSeventh = false;
-  if (take(/^(maj|M|ma)(?=\d|$)/)) majorSeventh = true;
+  if (take(/^(maj|M|ma|Δ)(?=\d|$|[bs]\d|sus|add)/)) majorSeventh = true;
   else if (take(/^(m7b5|h7|h)/)) { tones[3] = 3; tones[5] = 6; tones[7] = 10; }
   else if (take(/^(dim7|o7)/)) { tones[3] = 3; tones[5] = 6; tones[7] = 9; }
   else if (take(/^(dim|o)/)) { tones[3] = 3; tones[5] = 6; }
@@ -141,6 +143,7 @@ function chordTones(quality, symbol) {
     tones[3] = 3;
     if (take(/^(maj|M)(?=\d)/)) majorSeventh = true;
   }
+  else if (take(/^\+/)) tones[5] = 8;
   let match;
   if ((match = take(/^(69|6|7|9|11|13|5)/))) {
     const n = match[1];
@@ -205,8 +208,15 @@ export const chordDegreeSemitones = (chord, degree) => degreeSemitones(chord.sca
 export function displayChord(chord, flat = true) {
   const quality = chord.quality.replace(/^maj|^M(?=\d)/, 'maj').replace(/m7b5|h7|h/, 'ø7').replace(/dim|o(?=7|$)/, '°')
     .replace(/aug/, '+').replace(/b(?=\d)/g, '♭').replace(/(?<![a-z])s(?=\d)/g, '♯');
-  const bass = chord.bass !== chord.root ? '/' + displayPitchClass(chord.bass, flat) : '';
-  return displayPitchClass(chord.root, flat) + quality + bass;
+  // The root keeps the spelling it was written with; the bass is spelled from the root (E7/G♯, not E7/A♭).
+  const root = chord.spelled ? chord.spelled[0] + (chord.spelled[1] === 'b' ? '♭' : chord.spelled[1] === 's' ? '♯' : '') : displayPitchClass(chord.root, flat);
+  let bass = '';
+  if (chord.bass !== chord.root) {
+    const interval = mod(chord.bass - chord.root, 12), steps = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6][interval];
+    const letter = 'CDEFGAB'[('CDEFGAB'.indexOf(root[0]) + steps) % 7], off = mod(chord.bass - letters[letter] + 6, 12) - 6;
+    bass = '/' + (Math.abs(off) <= 1 ? letter + ['♭', '', '♯'][off + 1] : displayPitchClass(chord.bass, flat));
+  }
+  return root + quality + bass;
 }
 
 /** Whether a key reads more naturally with flats (F, Bb, D minor…) than sharps (G, D, E minor…). */

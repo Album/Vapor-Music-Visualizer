@@ -318,6 +318,8 @@ export function createRenderer(performance, {rate = 44100, tail = 4, solo = null
       const a = 2 - 2 * inScene, b = Math.max(0, a - 2 * n / rate / Math.max(.01, sec.end - sec.start));
       for (let i = 0; i < n; i++) { const g = (a + (b - a) * i / n) ** 2; mixL[i] *= g; mixR[i] *= g; }
     } else if (sectionIndex > 0 && time >= performance.seconds && sections.at(-1).into?.split('.').includes('fade')) { mixL.fill(0, 0, n); mixR.fill(0, 0, n); }
+    // Whatever a score asks for, the output stays finite.
+    for (let i = 0; i < n; i++) if (!(Math.abs(mixL[i]) < 64) || !(Math.abs(mixR[i]) < 64)) { mixL[i] = 0; mixR[i] = 0; }
     master.process(mixL, mixR, n);
     outL.set(mixL.subarray(0, n), offset); outR.set(mixR.subarray(0, n), offset);
     position += n;

@@ -1,0 +1,182 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseTrack, formatTrack, isOpenScore, perform, instruments, instrument, families, lanes, kitIdioms, clipIdioms, expandIdiom, readClip,
+  transitionWords, sceneChanges, formChanges, trackMidi, theory} from '../track/index.mjs';
+import {patches, insertOrder, spaces, shapers} from '../audio/index.mjs';
+import {generate, surprise, evolve, styles, styleNames, moves} from '../compose/index.mjs';
+
+const hello = 'v19.Hello-World/tempo=120/key=Am/drums:k909/bass:sub/keys:epiano.cho30/A=chords:i9,ivm9,bVII13,i9;drums:~house;bass:~pump;keys:~stabs;into:fill/B=A;chords:bVImaj7,bVII6,vm7,i9;keys.lp:600~8000/form=A.B';
+
+test('a score reads the same from a full URL, a path, or bare text', () => {
+  const bare = parseTrack(hello);
+  for (const form of ['https://vapor.town/music/' + hello, '/music/' + hello, hello + '/'])
+    assert.deepEqual(parseTrack(form), bare);
+  assert.equal(bare.title, 'Hello World');
+  assert.equal(isOpenScore(hello), true);
+  assert.equal(isOpenScore('v18.cGxheQ'), false);
+});
+
+test('formatting a parsed score and reading it back changes nothing', () => {
+  for (const style of styleNames) for (const seed of [1, 2, 3]) {
+    const text = generate({style, seed}), track = parseTrack(text), again = parseTrack(formatTrack(track));
+    assert.deepEqual(again, track, style + ' ' + seed);
+    assert.equal(formatTrack(again), formatTrack(track));
+  }
+});
+
+test('scores stay inside URL-safe characters', () => {
+  for (const style of styleNames) {
+    const text = generate({style, seed: 9});
+    assert.match(text, /^[A-Za-z0-9\-._~!$&'()*+,;=:@/]+$/, style);
+    assert.ok(text.length < 2000, style + ' is ' + text.length + ' characters');
+  }
+});
+
+test('a performance is ordered, finite and inside the instrument ranges', () => {
+  const performance = perform(parseTrack(hello));
+  assert.deepEqual(performance.warnings, []);
+  assert.equal(performance.sections.length, 2);
+  assert.equal(performance.sections[0].bars, 4);
+  assert.equal(performance.seconds, 16);
+  let last = -1;
+  for (const e of performance.events) {
+    assert.ok(Number.isFinite(e.t) && Number.isFinite(e.d) && e.d > 0, 'event timing');
+    assert.ok(e.t >= last - 1e-9, 'events are sorted');
+    assert.ok(e.vel > 0 && e.vel <= 1, 'velocity');
+    assert.ok(e.pitch >= 0 && e.pitch <= 127, 'pitch');
+    last = e.t;
+  }
+  const kick = performance.events.filter(e => performance.parts[e.part].id === 'drums' && e.lane === 'k' && e.t < 8);
+  assert.equal(kick.length, 16, 'four on the floor for four bars');
+});
+
+test('the same text always performs to the same notes', () => {
+  const text = generate({style: 'jazz', seed: 4});
+  assert.deepEqual(perform(parseTrack(text)).events, perform(parseTrack(text)).events);
+});
+
+test('scene inheritance: a child changes only what it names', () => {
+  const performance = perform(parseTrack(hello)), b = performance.sections[1];
+  assert.deepEqual(b.chords.map(c => c.name ?? c.symbol).length, 4);
+  const bass = performance.events.filter(e => performance.parts[e.part].id === 'bass');
+  assert.ok(bass.some(e => e.t >= 8), 'the bass clip is inherited by B');
+  assert.deepEqual(sceneChanges(parseTrack(hello), 'A', 'B').map(c => c.kind).sort(), ['harmony', 'sound']);
+  assert.equal(formChanges(parseTrack(hello)).length, 2);
+});
+
+test('every instrument has a patch, and every patch an instrument', () => {
+  const ids = instruments.map(i => i.id);
+  assert.equal(new Set(ids).size, ids.length, 'instrument ids are unique');
+  assert.deepEqual(Object.keys(patches).filter(id => !instrument(id)), []);
+  assert.deepEqual(ids.filter(id => !patches[id]), []);
+  for (const entry of instruments) assert.ok(families.includes(entry.family), entry.id + ' has a known family');
+});
+
+test('names never collide across the language', () => {
+  const effects = insertOrder.map(e => e.name);
+  assert.equal(new Set(effects).size, effects.length);
+  for (const name of effects) assert.ok(!(name in shapers), name + ' is both an effect and a synth setting');
+  assert.ok(Object.keys(spaces).length >= 8);
+});
+
+test('every idiom is well formed for every frame', () => {
+  for (const [name, idiom] of Object.entries(kitIdioms)) {
+    const lanesOf = expandIdiom(name, 'kit');
+    assert.ok(lanesOf && Object.keys(lanesOf).length, name);
+    for (const [id, steps] of Object.entries(lanesOf)) {
+      assert.ok(lanes[id], name + ' uses lane ' + id);
+      for (const bar of steps.split(',')) assert.ok([6, 8, 12, 16, 24, 32].includes(bar.replace(/_/g, '').length), `${name}.${id} has ${bar.length} steps`);
+    }
+    assert.ok(idiom);
+  }
+  for (const name of Object.keys(clipIdioms)) for (const frame of ['V', 'R', 'K']) {
+    const warnings = [], text = expandIdiom(name, frame, w => warnings.push(w));
+    assert.equal(typeof text, 'string', name);
+    readClip(text, 'pitched', w => warnings.push(w));
+    assert.deepEqual(warnings, [], name + ' in frame ' + frame);
+  }
+});
+
+test('mistakes are reported as warnings with the place they happened, not thrown away', () => {
+  const performance = perform(parseTrack('v19.Oops/keys:piano/lead:nosuchthing/A=chords:C,F;keys:x-x-;lead:K1234;ghost:x'));
+  assert.ok(performance.warnings.length >= 2);
+  assert.ok(performance.warnings.some(w => /nosuchthing/.test(w)));
+  assert.ok(performance.warnings.some(w => /ghost/.test(w)));
+  assert.ok(performance.events.length > 0, 'the rest of the score still plays');
+});
+
+test('chords: absolute, Roman, slash bass and display', () => {
+  const key = theory.parseKey('Am');
+  assert.equal(theory.displayChord(theory.parseChord('i9', key)), 'Am9');
+  assert.equal(theory.displayChord(theory.parseChord('bVII13', key)), 'G13');
+  assert.equal(theory.displayChord(theory.parseChord('Dsus2', key)), 'Dsus2');
+  assert.equal(theory.displayChord(theory.parseChord('F#m7b5', theory.parseKey('E')), false), 'F♯ø7');
+  assert.equal(theory.parseChord('C_E', key).bass, 4);
+  assert.equal(theory.displayChord(theory.parseChord('V7_3', key)), 'E7/G♯');
+  assert.equal(theory.parseChord('IV_2', key).bass, 4, 'any scale step can be the bass');
+  assert.equal(theory.parseChord('Dssus4', key).root, 3, 'a sharp root before sus');
+  for (const symbol of ['Cmaj7', 'Dm11', 'G7alt', 'Bb13', 'Ebmaj9#11', 'F6', 'Asus', 'A7sus', 'Cdim7', 'Eaug', 'C+7', 'IVmaj7', 'ii9', 'bII7', 'C69', 'Cadd9', 'G7b9s9', 'viio7', 'iim7b5', 'CM7', 'Csus2_G'])
+    assert.doesNotThrow(() => theory.parseChord(symbol, key), symbol);
+  for (const symbol of ['H7', 'Cfoo', 'VIII', 'C_x']) assert.throws(() => theory.parseChord(symbol, key), RangeError, symbol);
+  const sharp = parseTrack('https://vapor.town/music/v19.Sharp/key=F#m/keys:piano/A=chords:F#m7,C#7#9;keys:x-x-?from=share');
+  assert.deepEqual(perform(sharp).sections[0].chords.map(c => c.name), ['F♯m7', 'C♯7♯9'], 'a typed # is a sharp, and a query string is ignored');
+  const voiced = theory.voiceChord(theory.parseChord('G13', key), {count: 4});
+  assert.ok(voiced.some(p => p % 12 === 4), 'a four-note G13 keeps its 13th');
+});
+
+test('transitions add their sounds on a hidden part', () => {
+  const performance = perform(parseTrack(hello.replace('into:fill', 'into:build'))), fx = performance.parts.find(p => p.hidden);
+  assert.ok(fx, 'a hidden effects part exists');
+  assert.ok(performance.events.some(e => e.part === fx.index && e.lane === 'rise'), 'a build has a riser');
+  assert.ok(!perform(parseTrack(hello)).parts.some(p => p.hidden), 'a fill needs nothing but the kit');
+  for (const word of Object.keys(transitionWords)) assert.match(word, /^[a-z]+\d?$/);
+});
+
+test('the generator writes clean scores in every style and hybrid', () => {
+  for (const style of styleNames) for (let seed = 1; seed <= 6; seed++) {
+    const text = generate({style, seed}), performance = perform(parseTrack(text));
+    assert.deepEqual(performance.warnings, [], style + ' ' + seed);
+    assert.ok(performance.events.length > 40, style);
+    assert.equal(generate({style, seed}), text, 'same seed, same score');
+  }
+  for (let seed = 1; seed <= 20; seed++) {
+    const a = styleNames[seed % styleNames.length], b = styleNames[(seed * 7 + 3) % styleNames.length];
+    assert.deepEqual(perform(parseTrack(generate({style: a, with: b, seed}))).warnings, [], a + '+' + b);
+    assert.deepEqual(perform(parseTrack(generate(surprise(seed)))).warnings, []);
+  }
+  assert.ok(Object.values(styles).every(s => s.about && s.seats.length));
+});
+
+test('evolving appends one scene, keeps everything already written, and follows the arc', () => {
+  for (const style of ['club', 'ambient', 'jazz', 'chamber', 'dnb']) {
+    let text = generate({style, seed: 2});
+    for (let i = 0; i < 10; i++) {
+      const before = parseTrack(text), step = evolve(text);
+      assert.ok(moves.includes(step.move));
+      assert.equal(step.track.scenes.length, before.scenes.length + 1);
+      assert.deepEqual(step.track.form.slice(0, before.form.length), before.form, 'the past is never rewritten');
+      assert.deepEqual(step.track.scenes.slice(0, before.scenes.length), before.scenes);
+      assert.deepEqual(perform(step.track).warnings, [], style + ' step ' + i);
+      assert.ok(step.about.length > 0);
+      text = step.text;
+    }
+    assert.ok(text.length < 2400, style + ' grew to ' + text.length);
+  }
+});
+
+test('evolve lets a listener or a model choose, and survives a bad answer', async () => {
+  const text = generate({style: 'club', seed: 3});
+  let seen = null;
+  const step = evolve(text, {choose: (options, context) => { seen = {options, context}; return options.length - 1; }});
+  assert.equal(step.move, seen.options.at(-1).move);
+  assert.ok(seen.context.form.length);
+  const later = await evolve(text, {choose: async () => { throw new Error('model unavailable'); }});
+  assert.ok(moves.includes(later.move));
+  assert.ok(moves.includes(evolve(text, {choose: () => 99}).move));
+});
+
+test('a text score exports as a MIDI file', () => {
+  const bytes = trackMidi(perform(parseTrack(hello)));
+  assert.equal(String.fromCharCode(...bytes.slice(0, 4)), 'MThd');
+  assert.equal(new DataView(bytes.buffer).getUint16(10), 4, 'tempo track and three parts');
+});

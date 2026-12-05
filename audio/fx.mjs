@@ -321,10 +321,16 @@ export function createSpace(rate, settings = {}) {
   const pre = [delayLine(rate * .25), delayLine(rate * .25)], preDelay = Math.round(clamp(s.pre, 0, 240) * rate / 1000);
   const diffuse = [[142, 379], [107, 277]].map(pair => pair.map(len => ({line: delayLine(len * rate / 29761 + 4), length: Math.round(len * rate / 29761)})));
   const modDepth = clamp(s.mod / 100, 0, 1) * 9;
-  const shimmer = s.shim ? [pitchShifter(rate, 2), pitchShifter(rate, 2)] : null, shimGain = clamp((s.shim ?? 0) / 100, 0, .8) * .55;
+  // Shimmer feeds the tail back in an octave higher. Each trip round must lose energy or the room
+  // runs away, so the feedback is set from the energy the tank returns (which grows with decay time),
+  // band-limited (the shifter cannot move what is slower than its window), and bounded.
+  const meanLength = base.reduce((a, b) => a + b, 0) / 8, tankEnergy = 2 * t60 * rate / (13.8 * meanLength);
+  const perTrip = clamp((s.shim ?? 0) / 100, 0, 1) * .7;
+  const shimmer = s.shim ? [pitchShifter(rate, 2), pitchShifter(rate, 2)] : null, shimGain = Math.sqrt(perTrip / tankEnergy);
+  const feed = [0, 1].map(() => [section(biquad('highpass', 240, rate, .7)), section(biquad('lowpass', 5200, rate, .7))]);
   const cut = [section(biquad('highpass', s.lo ?? 160, rate, .7)), section(biquad('highpass', s.lo ?? 160, rate, .7))];
   // A longer tail piles up more energy; trim it so every space returns about the same loudness.
-  const level = .36 * (2.8 / t60) ** .35 * (s.shim ? .62 : 1);
+  const level = .36 * (2.8 / t60) ** .35 * (s.shim ? Math.sqrt(1 - perTrip) : 1);
   const read = new Float32Array(8);
   let phase = 0, upL = 0, upR = 0;
   return {
@@ -350,7 +356,10 @@ export function createSpace(rate, settings = {}) {
         sum *= .25;                                        // Householder reflection: mixes every line into every other
         for (let k = 0; k < 8; k++) lines[k].write(read[k] - sum + (k & 1 ? r : l));
         const wetL = read[0] - read[2] + read[4] - read[6], wetR = read[1] - read[3] + read[5] - read[7];
-        if (shimmer) { upL = shimmer[0](wetL); upR = shimmer[1](wetR); }
+        if (shimmer) {
+          upL = clamp(shimmer[0](feed[0][1].run(feed[0][0].run(wetL))), -4, 4);
+          upR = clamp(shimmer[1](feed[1][1].run(feed[1][0].run(wetR))), -4, 4);
+        }
         outL[i] += cut[0].run(wetL) * level; outR[i] += cut[1].run(wetR) * level;
       }
     }
