@@ -1,3 +1,6 @@
 node_modules/
 *.tgz
 *.mid
+
+# rendered preview sprite (derive with: node tools/tones.mjs)
+docs/tones.wav

@@ -1,0 +1,487 @@
+{
+ "rate": 44100,
+ "slot": 1.3,
+ "seconds": 156,
+ "instruments": {
+  "piano": {
+   "start": 0,
+   "dur": 1.3
+  },
+  "upright": {
+   "start": 1.3,
+   "dur": 1.3
+  },
+  "epiano": {
+   "start": 2.6,
+   "dur": 1.3
+  },
+  "wurli": {
+   "start": 3.9,
+   "dur": 1.3
+  },
+  "dx": {
+   "start": 5.2,
+   "dur": 1.3
+  },
+  "clav": {
+   "start": 6.5,
+   "dur": 1.3
+  },
+  "harpsi": {
+   "start": 7.8,
+   "dur": 1.3
+  },
+  "organ": {
+   "start": 9.1,
+   "dur": 1.3
+  },
+  "church": {
+   "start": 10.4,
+   "dur": 1.3
+  },
+  "accordion": {
+   "start": 11.7,
+   "dur": 1.3
+  },
+  "celesta": {
+   "start": 13,
+   "dur": 1.3
+  },
+  "toypiano": {
+   "start": 14.3,
+   "dur": 1.3
+  },
+  "vibes": {
+   "start": 15.6,
+   "dur": 1.3
+  },
+  "marimba": {
+   "start": 16.9,
+   "dur": 1.3
+  },
+  "xylo": {
+   "start": 18.2,
+   "dur": 1.3
+  },
+  "glock": {
+   "start": 19.5,
+   "dur": 1.3
+  },
+  "kalimba": {
+   "start": 20.8,
+   "dur": 1.3
+  },
+  "musicbox": {
+   "start": 22.1,
+   "dur": 1.3
+  },
+  "bells": {
+   "start": 23.4,
+   "dur": 1.3
+  },
+  "steelpan": {
+   "start": 24.7,
+   "dur": 1.3
+  },
+  "bowls": {
+   "start": 26,
+   "dur": 1.3
+  },
+  "gamelan": {
+   "start": 27.3,
+   "dur": 1.3
+  },
+  "nylon": {
+   "start": 28.6,
+   "dur": 1.3
+  },
+  "steel": {
+   "start": 29.9,
+   "dur": 1.3
+  },
+  "clean": {
+   "start": 31.2,
+   "dur": 1.3
+  },
+  "jazzgtr": {
+   "start": 32.5,
+   "dur": 1.3
+  },
+  "muted": {
+   "start": 33.8,
+   "dur": 1.3
+  },
+  "crunch": {
+   "start": 35.1,
+   "dur": 1.3
+  },
+  "shoegaze": {
+   "start": 36.4,
+   "dur": 1.3
+  },
+  "harp": {
+   "start": 37.7,
+   "dur": 1.3
+  },
+  "koto": {
+   "start": 39,
+   "dur": 1.3
+  },
+  "sitar": {
+   "start": 40.3,
+   "dur": 1.3
+  },
+  "banjo": {
+   "start": 41.6,
+   "dur": 1.3
+  },
+  "pizz": {
+   "start": 42.9,
+   "dur": 1.3
+  },
+  "ubass": {
+   "start": 44.2,
+   "dur": 1.3
+  },
+  "fingerbass": {
+   "start": 45.5,
+   "dur": 1.3
+  },
+  "pickbass": {
+   "start": 46.8,
+   "dur": 1.3
+  },
+  "fretless": {
+   "start": 48.1,
+   "dur": 1.3
+  },
+  "slap": {
+   "start": 49.4,
+   "dur": 1.3
+  },
+  "sub": {
+   "start": 50.7,
+   "dur": 1.3
+  },
+  "b808": {
+   "start": 52,
+   "dur": 1.3
+  },
+  "reese": {
+   "start": 53.3,
+   "dur": 1.3
+  },
+  "acid": {
+   "start": 54.6,
+   "dur": 1.3
+  },
+  "moog": {
+   "start": 55.9,
+   "dur": 1.3
+  },
+  "fmbass": {
+   "start": 57.2,
+   "dur": 1.3
+  },
+  "pluckbass": {
+   "start": 58.5,
+   "dur": 1.3
+  },
+  "contour": {
+   "start": 59.8,
+   "dur": 1.3
+  },
+  "violin": {
+   "start": 61.1,
+   "dur": 1.3
+  },
+  "viola": {
+   "start": 62.4,
+   "dur": 1.3
+  },
+  "cello": {
+   "start": 63.7,
+   "dur": 1.3
+  },
+  "contrabass": {
+   "start": 65,
+   "dur": 1.3
+  },
+  "strings": {
+   "start": 66.3,
+   "dur": 1.3
+  },
+  "trem": {
+   "start": 67.6,
+   "dur": 1.3
+  },
+  "trumpet": {
+   "start": 68.9,
+   "dur": 1.3
+  },
+  "mutetrumpet": {
+   "start": 70.2,
+   "dur": 1.3
+  },
+  "trombone": {
+   "start": 71.5,
+   "dur": 1.3
+  },
+  "horn": {
+   "start": 72.8,
+   "dur": 1.3
+  },
+  "tuba": {
+   "start": 74.1,
+   "dur": 1.3
+  },
+  "brass": {
+   "start": 75.4,
+   "dur": 1.3
+  },
+  "flute": {
+   "start": 76.7,
+   "dur": 1.3
+  },
+  "clarinet": {
+   "start": 78,
+   "dur": 1.3
+  },
+  "oboe": {
+   "start": 79.3,
+   "dur": 1.3
+  },
+  "bassoon": {
+   "start": 80.6,
+   "dur": 1.3
+  },
+  "sax": {
+   "start": 81.9,
+   "dur": 1.3
+  },
+  "altosax": {
+   "start": 83.2,
+   "dur": 1.3
+  },
+  "panflute": {
+   "start": 84.5,
+   "dur": 1.3
+  },
+  "shakuhachi": {
+   "start": 85.8,
+   "dur": 1.3
+  },
+  "ocarina": {
+   "start": 87.1,
+   "dur": 1.3
+  },
+  "whistle": {
+   "start": 88.4,
+   "dur": 1.3
+  },
+  "harmonica": {
+   "start": 89.7,
+   "dur": 1.3
+  },
+  "choir": {
+   "start": 91,
+   "dur": 1.3
+  },
+  "oohs": {
+   "start": 92.3,
+   "dur": 1.3
+  },
+  "voice": {
+   "start": 93.6,
+   "dur": 1.3
+  },
+  "chop": {
+   "start": 94.9,
+   "dur": 1.3
+  },
+  "hum": {
+   "start": 96.2,
+   "dur": 1.3
+  },
+  "vocoder": {
+   "start": 97.5,
+   "dur": 1.3
+  },
+  "saw": {
+   "start": 98.8,
+   "dur": 1.3
+  },
+  "square": {
+   "start": 100.1,
+   "dur": 1.3
+  },
+  "pulse": {
+   "start": 101.4,
+   "dur": 1.3
+  },
+  "sine": {
+   "start": 102.7,
+   "dur": 1.3
+  },
+  "tri": {
+   "start": 104,
+   "dur": 1.3
+  },
+  "supersaw": {
+   "start": 105.3,
+   "dur": 1.3
+  },
+  "sync": {
+   "start": 106.6,
+   "dur": 1.3
+  },
+  "fmlead": {
+   "start": 107.9,
+   "dur": 1.3
+  },
+  "chip": {
+   "start": 109.2,
+   "dur": 1.3
+  },
+  "glide": {
+   "start": 110.5,
+   "dur": 1.3
+  },
+  "warm": {
+   "start": 111.8,
+   "dur": 1.3
+  },
+  "stringpad": {
+   "start": 113.1,
+   "dur": 1.3
+  },
+  "glass": {
+   "start": 114.4,
+   "dur": 1.3
+  },
+  "choirpad": {
+   "start": 115.7,
+   "dur": 1.3
+  },
+  "sweep": {
+   "start": 117,
+   "dur": 1.3
+  },
+  "airpad": {
+   "start": 118.3,
+   "dur": 1.3
+  },
+  "shimmer": {
+   "start": 119.6,
+   "dur": 1.3
+  },
+  "poly": {
+   "start": 120.9,
+   "dur": 1.3
+  },
+  "drone": {
+   "start": 122.2,
+   "dur": 1.3
+  },
+  "pluck": {
+   "start": 123.5,
+   "dur": 1.3
+  },
+  "sinepluck": {
+   "start": 124.8,
+   "dur": 1.3
+  },
+  "pulsepluck": {
+   "start": 126.1,
+   "dur": 1.3
+  },
+  "bell": {
+   "start": 127.4,
+   "dur": 1.3
+  },
+  "glasspluck": {
+   "start": 128.7,
+   "dur": 1.3
+  },
+  "stab": {
+   "start": 130,
+   "dur": 1.3
+  },
+  "celestial": {
+   "start": 131.3,
+   "dur": 1.3
+  },
+  "blip": {
+   "start": 132.6,
+   "dur": 1.3
+  },
+  "kit": {
+   "start": 133.9,
+   "dur": 1.3
+  },
+  "brushes": {
+   "start": 135.2,
+   "dur": 1.3
+  },
+  "k808": {
+   "start": 136.5,
+   "dur": 1.3
+  },
+  "k909": {
+   "start": 137.8,
+   "dur": 1.3
+  },
+  "k80s": {
+   "start": 139.1,
+   "dur": 1.3
+  },
+  "klofi": {
+   "start": 140.4,
+   "dur": 1.3
+  },
+  "perc": {
+   "start": 141.7,
+   "dur": 1.3
+  },
+  "surf": {
+   "start": 143,
+   "dur": 1.3
+  },
+  "rain": {
+   "start": 144.3,
+   "dur": 1.3
+  },
+  "wind": {
+   "start": 145.6,
+   "dur": 1.3
+  },
+  "brook": {
+   "start": 146.9,
+   "dur": 1.3
+  },
+  "birds": {
+   "start": 148.2,
+   "dur": 1.3
+  },
+  "insects": {
+   "start": 149.5,
+   "dur": 1.3
+  },
+  "fire": {
+   "start": 150.8,
+   "dur": 1.3
+  },
+  "vinyl": {
+   "start": 152.1,
+   "dur": 1.3
+  },
+  "hiss": {
+   "start": 153.4,
+   "dur": 1.3
+  },
+  "kick": {
+   "start": 154.7,
+   "dur": 2
+  }
+ }
+}

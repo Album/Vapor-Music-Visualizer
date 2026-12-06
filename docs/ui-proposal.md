@@ -197,3 +197,16 @@ Notes on the questions above, now that it runs:
 5. **Capability matrix.** `instruments[].accepts.design` is computed once by `tools/controls.mjs`,
    which asks `shaperChanges()` for each word. The panel reads that list, so it can never offer a
    knob the instrument ignores — and it updates for free when the tables change.
+6. **Previews come in one sprite.** `tools/tones.mjs` renders one bar of every instrument (and a
+   four-kick bar at 120 bpm) into a single 156-second file at fixed 1.3-second slots, plus
+   `docs/tones.json` with each slot's offset. The page seeks that one file, so hovering a part for
+   two seconds can play the real engine's rendering rather than a synthesized stand-in, and the
+   tempo check is a loop whose playback rate is `bpm / 120`.
+7. **Root is a wheel, a pie, or the circle of fifths.** Same twelve values in three arrangements;
+   the pie and the fifths ring are drawn from the same order array, so adding a fourth view is a
+   one-line change.
+8. **Descriptions on hover, not on click.** Every effect and sound word carries `data-tip`, so
+   exploring the vocabulary costs no clicks and no sheet.
+9. **Colour is a theme, not a hard-coded palette.** Four palettes; an optional key colour follows
+   Scriabin's mapping for the root. There is no synesthetic consensus — Scriabin and
+   Rimsky-Korsakov disagree on most keys — so the mapping is stated, not implied.
