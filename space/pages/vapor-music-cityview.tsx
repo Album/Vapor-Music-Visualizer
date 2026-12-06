@@ -169,6 +169,7 @@ export default function CityView() {
         .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
         .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
         .cv-roll{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0;filter:saturate(.92) brightness(.8)}
+        .cv-scrim{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 95% at 50% 62%,rgba(3,4,11,0) 34%,rgba(3,4,11,.66) 84%)}
         .cv-top,.cv-bar,.cv-note{z-index:3}
         .cv-top{position:absolute;top:0;left:0;right:0;padding:18px 20px;display:flex;
                 align-items:flex-start;justify-content:space-between;gap:16px;
@@ -214,12 +215,15 @@ export default function CityView() {
       `}</style>
 
       {roll && track ? (
-        <iframe
-          className="cv-roll"
-          title="vapor.town roll"
-          allow="autoplay"
-          src={"https://vapor.town/music/" + String(track.addr || addrMap[track.slug] || "").replace(/^https?:\/\/vapor\.town\/music\//i, "")}
-        />
+        <>
+          <iframe
+            className="cv-roll"
+            title="vapor.town roll"
+            allow="autoplay"
+            src={"https://vapor.town/music/" + String(track.addr || addrMap[track.slug] || "").replace(/^https?:\/\/vapor\.town\/music\//i, "")}
+          />
+          <div className="cv-scrim" />
+        </>
       ) : null}
 
       <canvas ref={canvasRef} />
