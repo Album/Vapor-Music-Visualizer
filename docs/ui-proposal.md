@@ -167,3 +167,33 @@ Two placements, both small:
    click away.)
 3. Should `docs/controls.json` be a published artifact (`vapor-music/controls`) so third-party
    front ends — this one, and whatever else people build — share one source of ranges?
+
+## Built: `lego`
+
+A working prototype of the panel is live, built only from `docs/controls.json`, in front of the
+unmodified engine:
+
+- <https://ashenx.zo.space/vapor/music/lego> — the builder
+- <https://ashenx.zo.space/vapor/music> — four pieces made with it, playable, link included
+
+The layout follows the five steps a score is written in: **the song** (title, tempo, meter, swing,
+human, room), **the key** (root, scale, room), **the groove** (scenes that inherit, a chord ribbon of
+root + quality per bar, a play/solo/off per part), **the parts** (one row each: instrument, sound
+design limited to what that instrument reads, effects, pattern), **the finish** (glue, tape, sat,
+air), and the link itself, with its character count.
+
+Notes on the questions above, now that it runs:
+
+1. **Route.** `/music/lego` — a sibling of the player, not a modification of it. Nothing in the
+   package changed; the whole page is one route that reads `docs/controls.json`.
+2. **Drum lanes.** Left out. The kit's `~idiom` words (`four`, `deep`, `break`, …) fill a scene's
+   drums with no step grid, which covers the case the lanes were for. A lane grid is a different
+   kind of control — 31 rows × N steps — and belongs in a second panel, not this one.
+3. **Styles.** `compose/` generates a fresh score from a style; it is not a word the link can carry.
+   The builder therefore offers three starting points it can express as state, not the 19 styles.
+4. **Sweeps.** Effects sweep (`lp500~9000`); sound design does not — each shaper reads
+   `Number(String(args[0]).split('~')[0])`, so the tilde is truncated and the second value ignored.
+   The panel only offers `~` where `argsSpec[n].sweep` is true.
+5. **Capability matrix.** `instruments[].accepts.design` is computed once by `tools/controls.mjs`,
+   which asks `shaperChanges()` for each word. The panel reads that list, so it can never offer a
+   knob the instrument ignores — and it updates for free when the tables change.

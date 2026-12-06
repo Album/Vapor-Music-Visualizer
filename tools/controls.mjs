@@ -43,12 +43,44 @@ const design = DESIGN.map(word => {
   return {
     id: word, about, kind: isWord ? 'enum' : 'number',
     ...(isWord ? {values: 'aeioum'.split('')} : boundOf(apply)),
+    // A shaper reads the first number of the argument and ignores a ramp, so a
+    // sound-design word takes one value even where an effect takes a sweep.
+    sweep: false,
     probe
   };
 });
 
+// What each effect's number means, as a control panel needs it: one entry per
+// argument, in the order it is written. `division` is a note length, not a range.
+const divided = {min: 4, max: 16, unit: 'th', values: ['4', '8', '8d', '8t', '16']};
+const argSpec = {
+  hp: [{name: 'cutoff', min: 20, max: 20000, unit: 'Hz', sweep: true}],
+  lp: [{name: 'cutoff', min: 200, max: 19000, unit: 'Hz', sweep: true}, {name: 'resonance', min: 0, max: 100, unit: '%'}],
+  lo: [{name: 'gain', min: -24, max: 18, unit: 'dB'}],
+  mid: [{name: 'gain', min: -24, max: 18, unit: 'dB'}],
+  hi: [{name: 'gain', min: -24, max: 18, unit: 'dB'}],
+  tone: [{name: 'tilt', min: -100, max: 100, unit: '', sweep: true}],
+  drive: [{name: 'amount', min: 0, max: 100, unit: '%', sweep: true}],
+  crush: [{name: 'amount', min: 0, max: 100, unit: '%', sweep: true}],
+  comp: [{name: 'amount', min: 0, max: 100, unit: '%', sweep: true}],
+  cho: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}],
+  pha: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}],
+  fla: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}],
+  rotary: [{name: 'speed', min: 0, max: 100, unit: '%', sweep: true}],
+  wow: [{name: 'amount', min: 0, max: 100, unit: '%', sweep: true}],
+  trem: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}, {name: 'division', ...divided}],
+  stut: [{name: 'division', ...divided}, {name: 'depth', min: 0, max: 100, unit: '%'}],
+  apan: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}, {name: 'bars', min: 1, max: 8, unit: 'bars'}],
+  duck: [{name: 'depth', min: 0, max: 100, unit: '%', sweep: true}, {name: 'division', ...divided}],
+  wide: [{name: 'width', min: 0, max: 200, unit: '%', sweep: true}],
+  pan: [{name: 'position', min: -100, max: 100, unit: '', sweep: true}],
+  vol: [{name: 'level', min: -24, max: 12, unit: 'dB', sweep: true}],
+  rev: [{name: 'send', min: 0, max: 100, unit: '%', sweep: true}],
+  dly: [{name: 'send', min: 0, max: 100, unit: '%', sweep: true}],
+  grain: [{name: 'send', min: 0, max: 100, unit: '%', sweep: true}]
+};
 const effects = insertOrder.map(({name, args, about}) => ({
-  id: name, args, about, ...(rangeOf(args) ?? {})
+  id: name, args, about, ...(rangeOf(args) ?? {}), argsSpec: argSpec[name] ?? []
 }));
 
 const performance = PERFORM.map(id => ({id, about: performWords[id]}));
@@ -122,6 +154,19 @@ const report = {
   design,
   performance,
   buses: {space: {...busWords.space}, echo: busWords.echo, cloud: busWords.cloud, master: busWords.master},
+  busArgs: {
+    space: {size: {min: 5, max: 120, unit: ''}, decay: {min: 1.5, max: 300, unit: '', note: 'tenths of a second'},
+      damp: {min: 0, max: 98, unit: '%'}, pre: {min: 0, max: 240, unit: 'ms'}, mod: {min: 0, max: 100, unit: '%'},
+      shim: {min: 0, max: 100, unit: '%'}, lo: {min: 20, max: 400, unit: 'Hz'}},
+    echo: {fb: {min: 0, max: 95, unit: '%'}, tone: {min: 0, max: 100, unit: '%'}, wow: {min: 0, max: 100, unit: '%'},
+      lo: {min: 20, max: 400, unit: 'Hz'}, rev: {min: 0, max: 100, unit: '%'}},
+    cloud: {size: {min: 15, max: 900, unit: 'ms'}, dens: {min: 1, max: 100, unit: ''}, scatter: {min: 0, max: 400, unit: '%'},
+      pitch: {min: -24, max: 24, unit: 'st'}, mix: {min: 0, max: 100, unit: '%'}, fb: {min: 0, max: 100, unit: '%'},
+      spread: {min: 0, max: 100, unit: '%'}, rev: {min: 0, max: 100, unit: '%'}},
+    master: {glue: {min: 0, max: 100, unit: '%'}, sat: {min: 0, max: 100, unit: '%'}, air: {min: -12, max: 12, unit: 'dB'},
+      low: {min: -12, max: 12, unit: 'dB'}, wide: {min: 0, max: 200, unit: '%'}, tape: {min: 0, max: 100, unit: '%'},
+      ceil: {min: -12, max: 0, unit: 'dB'}, gain: {min: -24, max: 12, unit: 'dB'}}
+  },
   rooms: Object.fromEntries(Object.entries(spaces).map(([id, s]) => [id, {...s}])),
   divisions: {note: 'a note length: 4 8 8d 8t 16', beats: Object.fromEntries(['4', '8', '8d', '8t', '16', '2', '1'].map(d => [d, divisionBeats(d)]))},
   lanes: Object.entries(lanes).map(([id, about]) => ({id, about})),

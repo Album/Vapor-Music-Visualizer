@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-06T01:18:53.024Z",
+  "generated": "2026-12-06T02:47:21.806Z",
   "instruments": [
     {
       "id": "piano",
@@ -5456,150 +5456,413 @@
     {
       "id": "hp",
       "args": "Hz",
-      "about": "high-pass filter; removes everything below"
+      "about": "high-pass filter; removes everything below",
+      "argsSpec": [
+        {
+          "name": "cutoff",
+          "min": 20,
+          "max": 20000,
+          "unit": "Hz",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "lp",
       "args": "Hz_resonance",
-      "about": "low-pass filter; closes the top. Sweep it with lp300~8000"
+      "about": "low-pass filter; closes the top. Sweep it with lp300~8000",
+      "argsSpec": [
+        {
+          "name": "cutoff",
+          "min": 200,
+          "max": 19000,
+          "unit": "Hz",
+          "sweep": true
+        },
+        {
+          "name": "resonance",
+          "min": 0,
+          "max": 100,
+          "unit": "%"
+        }
+      ]
     },
     {
       "id": "lo",
       "args": "dB",
-      "about": "low shelf at 200 Hz"
+      "about": "low shelf at 200 Hz",
+      "argsSpec": [
+        {
+          "name": "gain",
+          "min": -24,
+          "max": 18,
+          "unit": "dB"
+        }
+      ]
     },
     {
       "id": "mid",
       "args": "dB",
-      "about": "bell at 1 kHz"
+      "about": "bell at 1 kHz",
+      "argsSpec": [
+        {
+          "name": "gain",
+          "min": -24,
+          "max": 18,
+          "unit": "dB"
+        }
+      ]
     },
     {
       "id": "hi",
       "args": "dB",
-      "about": "high shelf at 5 kHz"
+      "about": "high shelf at 5 kHz",
+      "argsSpec": [
+        {
+          "name": "gain",
+          "min": -24,
+          "max": 18,
+          "unit": "dB"
+        }
+      ]
     },
     {
       "id": "tone",
       "args": "-100..100",
       "about": "tilt: negative is darker and warmer, positive brighter and thinner",
       "min": -100,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "tilt",
+          "min": -100,
+          "max": 100,
+          "unit": "",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "drive",
       "args": "0..100",
       "about": "saturation, from tape warmth to fuzz",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "amount",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "crush",
       "args": "0..100",
       "about": "bit and sample-rate reduction",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "amount",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "comp",
       "args": "0..100",
       "about": "compression; evens out a dynamic part",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "amount",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "cho",
       "args": "0..100",
       "about": "chorus; thickens and widens",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "pha",
       "args": "0..100",
       "about": "phaser; slow swirling notches",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "fla",
       "args": "0..100",
       "about": "flanger; metallic jet sweep",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "rotary",
       "args": "0..100",
       "about": "rotating speaker",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "speed",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "wow",
       "args": "0..100",
       "about": "tape pitch drift and flutter",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "amount",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "trem",
       "args": "depth_division",
-      "about": "tremolo locked to the beat; trem40_8 pulses in eighths"
+      "about": "tremolo locked to the beat; trem40_8 pulses in eighths",
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        },
+        {
+          "name": "division",
+          "min": 4,
+          "max": 16,
+          "unit": "th",
+          "values": [
+            "4",
+            "8",
+            "8d",
+            "8t",
+            "16"
+          ]
+        }
+      ]
     },
     {
       "id": "stut",
       "args": "division_depth",
-      "about": "rhythmic gate; stut16 chops a held sound into sixteenths"
+      "about": "rhythmic gate; stut16 chops a held sound into sixteenths",
+      "argsSpec": [
+        {
+          "name": "division",
+          "min": 4,
+          "max": 16,
+          "unit": "th",
+          "values": [
+            "4",
+            "8",
+            "8d",
+            "8t",
+            "16"
+          ]
+        },
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%"
+        }
+      ]
     },
     {
       "id": "apan",
       "args": "depth_bars",
-      "about": "auto-pan; apan60_2 crosses the stereo field every two bars"
+      "about": "auto-pan; apan60_2 crosses the stereo field every two bars",
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        },
+        {
+          "name": "bars",
+          "min": 1,
+          "max": 8,
+          "unit": "bars"
+        }
+      ]
     },
     {
       "id": "duck",
       "args": "depth_division",
-      "about": "ducks under the kick (sidechain pump); duck50_4 pumps on every beat even with no kick"
+      "about": "ducks under the kick (sidechain pump); duck50_4 pumps on every beat even with no kick",
+      "argsSpec": [
+        {
+          "name": "depth",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        },
+        {
+          "name": "division",
+          "min": 4,
+          "max": 16,
+          "unit": "th",
+          "values": [
+            "4",
+            "8",
+            "8d",
+            "8t",
+            "16"
+          ]
+        }
+      ]
     },
     {
       "id": "wide",
       "args": "0..200",
       "about": "stereo width; 0 is mono, 100 unchanged",
       "min": 0,
-      "max": 200
+      "max": 200,
+      "argsSpec": [
+        {
+          "name": "width",
+          "min": 0,
+          "max": 200,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "pan",
       "args": "-100..100",
       "about": "position, left to right",
       "min": -100,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "position",
+          "min": -100,
+          "max": 100,
+          "unit": "",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "vol",
       "args": "dB",
-      "about": "level offset after automatic balancing"
+      "about": "level offset after automatic balancing",
+      "argsSpec": [
+        {
+          "name": "level",
+          "min": -24,
+          "max": 12,
+          "unit": "dB",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "rev",
       "args": "0..100",
       "about": "send to the space (reverb)",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "send",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "dly",
       "args": "0..100",
       "about": "send to the echo (tempo delay)",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "send",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     },
     {
       "id": "grain",
       "args": "0..100",
       "about": "send to the cloud (granular smear)",
       "min": 0,
-      "max": 100
+      "max": 100,
+      "argsSpec": [
+        {
+          "name": "send",
+          "min": 0,
+          "max": 100,
+          "unit": "%",
+          "sweep": true
+        }
+      ]
     }
   ],
   "design": [
@@ -5609,6 +5872,7 @@
       "kind": "number",
       "min": 20,
       "max": 20000,
+      "sweep": false,
       "probe": [
         300,
         6000
@@ -5620,6 +5884,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         5,
         85
@@ -5631,6 +5896,7 @@
       "kind": "number",
       "min": -100,
       "max": 100,
+      "sweep": false,
       "probe": [
         0,
         90
@@ -5642,6 +5908,7 @@
       "kind": "number",
       "min": 0,
       "max": 10000,
+      "sweep": false,
       "probe": [
         1,
         400
@@ -5653,6 +5920,7 @@
       "kind": "number",
       "min": 1,
       "max": 15000,
+      "sweep": false,
       "probe": [
         40,
         2500
@@ -5664,6 +5932,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         10,
         100
@@ -5675,6 +5944,7 @@
       "kind": "number",
       "min": 1,
       "max": 10000,
+      "sweep": false,
       "probe": [
         20,
         1500
@@ -5686,6 +5956,7 @@
       "kind": "number",
       "min": 0,
       "max": 1200,
+      "sweep": false,
       "probe": [
         0,
         40
@@ -5697,6 +5968,7 @@
       "kind": "number",
       "min": 1,
       "max": 9,
+      "sweep": false,
       "probe": [
         1,
         5
@@ -5708,6 +5980,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         0,
         90
@@ -5719,6 +5992,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         0,
         90
@@ -5730,6 +6004,7 @@
       "kind": "number",
       "min": 0,
       "max": 200,
+      "sweep": false,
       "probe": [
         0,
         60
@@ -5741,6 +6016,7 @@
       "kind": "number",
       "min": 0,
       "max": 4000,
+      "sweep": false,
       "probe": [
         0,
         300
@@ -5752,6 +6028,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         0,
         90
@@ -5763,6 +6040,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         10,
         90
@@ -5774,6 +6052,7 @@
       "kind": "number",
       "min": 0,
       "max": 100,
+      "sweep": false,
       "probe": [
         5,
         90
@@ -5791,6 +6070,7 @@
         "u",
         "m"
       ],
+      "sweep": false,
       "probe": [
         "a",
         "i"
@@ -5873,6 +6153,157 @@
       "ceil",
       "gain"
     ]
+  },
+  "busArgs": {
+    "space": {
+      "size": {
+        "min": 5,
+        "max": 120,
+        "unit": ""
+      },
+      "decay": {
+        "min": 1.5,
+        "max": 300,
+        "unit": "",
+        "note": "tenths of a second"
+      },
+      "damp": {
+        "min": 0,
+        "max": 98,
+        "unit": "%"
+      },
+      "pre": {
+        "min": 0,
+        "max": 240,
+        "unit": "ms"
+      },
+      "mod": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "shim": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "lo": {
+        "min": 20,
+        "max": 400,
+        "unit": "Hz"
+      }
+    },
+    "echo": {
+      "fb": {
+        "min": 0,
+        "max": 95,
+        "unit": "%"
+      },
+      "tone": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "wow": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "lo": {
+        "min": 20,
+        "max": 400,
+        "unit": "Hz"
+      },
+      "rev": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      }
+    },
+    "cloud": {
+      "size": {
+        "min": 15,
+        "max": 900,
+        "unit": "ms"
+      },
+      "dens": {
+        "min": 1,
+        "max": 100,
+        "unit": ""
+      },
+      "scatter": {
+        "min": 0,
+        "max": 400,
+        "unit": "%"
+      },
+      "pitch": {
+        "min": -24,
+        "max": 24,
+        "unit": "st"
+      },
+      "mix": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "fb": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "spread": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "rev": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      }
+    },
+    "master": {
+      "glue": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "sat": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "air": {
+        "min": -12,
+        "max": 12,
+        "unit": "dB"
+      },
+      "low": {
+        "min": -12,
+        "max": 12,
+        "unit": "dB"
+      },
+      "wide": {
+        "min": 0,
+        "max": 200,
+        "unit": "%"
+      },
+      "tape": {
+        "min": 0,
+        "max": 100,
+        "unit": "%"
+      },
+      "ceil": {
+        "min": -12,
+        "max": 0,
+        "unit": "dB"
+      },
+      "gain": {
+        "min": -24,
+        "max": 12,
+        "unit": "dB"
+      }
+    }
   },
   "rooms": {
     "room": {
