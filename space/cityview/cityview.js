@@ -149,6 +149,41 @@ export async function mount(canvas, opts = {}) {
   glow.position.set(0, 0.04, -3.5);
   scene.add(glow);
 
+  // ---- the roll: their flat bars, lying on the same street ---------------
+  const bars = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.96 }),
+    MAX_NOTES,
+  );
+  bars.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  bars.frustumCulled = false;
+  scene.add(bars);
+
+  // keyboard across the near edge: the line a note has to cross to sound
+  const KEY_P = [];
+  for (let kp = LO; kp <= HI; kp++) KEY_P.push(kp);
+  const keyboard = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(1, 1, 1),
+    new THREE.MeshBasicMaterial({ toneMapped: false }),
+    KEY_P.length,
+  );
+  {
+    const kd = new THREE.Object3D();
+    const kc = new THREE.Color();
+    const BLACKKEY = new Set([1, 3, 6, 8, 10]);
+    KEY_P.forEach((kpp, i) => {
+      const isBlack = BLACKKEY.has(((kpp % 12) + 12) % 12);
+      kd.position.set((kpp - CENTER) * LANE_W, 0.06, isBlack ? 1.05 : 1.3);
+      kd.scale.set(LANE_W * 0.9, 0.12, isBlack ? 0.62 : 1.15);
+      kd.updateMatrix();
+      keyboard.setMatrixAt(i, kd.matrix);
+      keyboard.setColorAt(i, kc.setHex(isBlack ? 0x201a30 : 0xb4adcf));
+    });
+  }
+  keyboard.frustumCulled = false;
+  scene.add(keyboard);
+
+
   // ---- notes -------------------------------------------------------------
   const notes = new THREE.InstancedMesh(
     new THREE.BoxGeometry(1, 1, 1),
@@ -249,6 +284,14 @@ export async function mount(canvas, opts = {}) {
   let raf = 0;
   let drift = 0;
   let lastWall = performance.now() / 1000;
+  let yaw = 0;
+  let pitch = 0.17;
+  let orbitR = 44;
+  let dragging = false;
+  let lastDrag = 0;
+  let px = 0;
+  let py = 0;
+  const tgt = new THREE.Vector3(0, 1.2, -22);
 
   function load(track) {
     palette = (track.parts || []).map((p, i) => new THREE.Color(
@@ -279,8 +322,7 @@ export async function mount(canvas, opts = {}) {
     camera.updateProjectionMatrix();
     const narrow = w / h < 1;
     camera.fov = narrow ? 66 : 58;
-    camera.position.z = narrow ? CAM_Z + 4 : CAM_Z;
-    camera.position.y = narrow ? CAM_Y + 0.6 : CAM_Y;
+    orbitR = narrow ? 54 : 44;
     camera.updateProjectionMatrix();
   }
 
@@ -298,12 +340,18 @@ export async function mount(canvas, opts = {}) {
     const dur = (current && current.duration) || 60;
     const now = playing ? drift : drift % Math.max(12, dur - 2);
 
-    // camera breathing
-    camera.position.x = Math.sin(wall * 0.11) * 0.8;
-    camera.position.y = (canvas.clientWidth / (canvas.clientHeight || 1) < 1 ? CAM_Y + 1.2 : CAM_Y)
-      + Math.sin(wall * 0.27) * 0.18;
-    camera.lookAt(0, 0.6, -26);
-    camera.rotation.z += Math.sin(wall * 0.08) * 0.007;
+    // camera: drag to swing, like the roll it frames
+    if (!dragging && wall - lastDrag > 8) {
+      yaw += Math.sin(wall * 0.06) * 0.0005;
+      pitch += (0.17 - pitch) * 0.004;
+    }
+    const cp = Math.cos(pitch);
+    camera.position.set(
+      tgt.x + Math.sin(yaw) * cp * orbitR,
+      tgt.y + Math.sin(pitch) * orbitR,
+      tgt.z + Math.cos(yaw) * cp * orbitR,
+    );
+    camera.lookAt(tgt);
 
     roadTex.offset.y = -((now * SPEED) / 26) % 1;
 
@@ -331,6 +379,12 @@ export async function mount(canvas, opts = {}) {
         dummy.updateMatrix();
         noteTops.setMatrixAt(n, dummy.matrix);
         noteTops.setColorAt(n, tint.setHex(0xffffff).multiplyScalar(0.75).lerp(palette[it.c] || tint, 0.45));
+        // the roll: the same note, flat on the street
+        dummy.position.set(laneX(it.pitch), 0.035, z);
+        dummy.scale.set(LANE_W * 0.84, 0.07, len);
+        dummy.updateMatrix();
+        bars.setMatrixAt(n, dummy.matrix);
+        bars.setColorAt(n, tint.copy(palette[it.c] || tint).multiplyScalar(0.85));
         n++;
         if (n >= MAX_NOTES) break;
       }
@@ -338,6 +392,9 @@ export async function mount(canvas, opts = {}) {
       notes.instanceMatrix.needsUpdate = true;
       noteTops.count = n;
       noteTops.instanceMatrix.needsUpdate = true;
+      bars.count = n;
+      bars.instanceMatrix.needsUpdate = true;
+      if (bars.instanceColor) bars.instanceColor.needsUpdate = true;
       if (noteTops.instanceColor) noteTops.instanceColor.needsUpdate = true;
     }
 
@@ -384,6 +441,33 @@ export async function mount(canvas, opts = {}) {
     renderer.render(scene, camera);
     raf = requestAnimationFrame(frame);
   }
+
+  let drag = null;
+  canvas.style.touchAction = "none";
+  canvas.style.cursor = "grab";
+  const onDown = (e) => {
+    dragging = true;
+    drag = { x: e.clientX, y: e.clientY };
+    try { canvas.setPointerCapture(e.pointerId); } catch {}
+    canvas.style.cursor = "grabbing";
+  };
+  const onMove = (e) => {
+    if (!drag) return;
+    yaw -= (e.clientX - drag.x) * 0.006;
+    pitch = Math.min(0.62, Math.max(0.03, pitch + (e.clientY - drag.y) * 0.0035));
+    drag = { x: e.clientX, y: e.clientY };
+    lastDrag = performance.now() / 1000;
+  };
+  const onUp = (e) => {
+    drag = null;
+    dragging = false;
+    canvas.style.cursor = "grab";
+    try { if (e && e.pointerId != null) canvas.releasePointerCapture(e.pointerId); } catch {}
+  };
+  canvas.addEventListener("pointerdown", onDown);
+  canvas.addEventListener("pointermove", onMove);
+  canvas.addEventListener("pointerup", onUp);
+  canvas.addEventListener("pointercancel", onUp);
 
   resize();
   window.addEventListener("resize", resize);

@@ -24,8 +24,6 @@ export default function CityView() {
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
-  const [roll, setRoll] = useState(false);
-  const [addrMap, setAddrMap] = useState<Record<string, string>>({});
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cityRef = useRef<any>(null);
@@ -81,26 +79,6 @@ export default function CityView() {
   useEffect(() => {
     cityRef.current?.setBoost(boost);
   }, [boost]);
-  useEffect(() => {
-    cityRef.current?.setOverlay(roll);
-  }, [roll, ready]);
-
-  useEffect(() => {
-    fetch("/api/vapor/songs", { headers: { accept: "application/json" } })
-      .then((r) => r.json())
-      .then((d) => {
-        const m: Record<string, string> = {};
-        for (const s of d.songs || []) m[s.slug] = s.url;
-        setAddrMap(m);
-      })
-      .catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    if (!roll) return;
-    const a = audioRef.current;
-    if (a && !a.paused) { a.pause(); setPlaying(false); }
-  }, [roll]);
 
   const loadAny = useCallback(async (raw: string) => {
     const given = raw.trim();
@@ -166,10 +144,7 @@ export default function CityView() {
         [data-zo-built-on-badge]{display:none!important}
         .cv{position:fixed;inset:0;overflow:hidden;background:#03040b;
             font:15px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e6ff}
-        .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-        .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1}
-        .cv-roll{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0;filter:saturate(.92) brightness(.8)}
-        .cv-scrim{position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 95% at 50% 62%,rgba(3,4,11,0) 34%,rgba(3,4,11,.66) 84%)}
+        .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;cursor:grab}
         .cv-top,.cv-bar,.cv-note{z-index:3}
         .cv-top{position:absolute;top:0;left:0;right:0;padding:18px 20px;display:flex;
                 align-items:flex-start;justify-content:space-between;gap:16px;
@@ -214,18 +189,6 @@ export default function CityView() {
         }
       `}</style>
 
-      {roll && track ? (
-        <>
-          <iframe
-            className="cv-roll"
-            title="vapor.town roll"
-            allow="autoplay"
-            src={"https://vapor.town/music/" + String(track.addr || addrMap[track.slug] || "").replace(/^https?:\/\/vapor\.town\/music\//i, "")}
-          />
-          <div className="cv-scrim" />
-        </>
-      ) : null}
-
       <canvas ref={canvasRef} />
 
       <div className="cv-top">
@@ -254,10 +217,6 @@ export default function CityView() {
         </button>
         <button className="cv-btn" onClick={() => setBoost(boost > 1 ? 1 : 1.9)}>
           height {boost > 1 ? "×1.9" : "×1"}
-        </button>
-        <button className="cv-btn" data-on={roll ? "" : undefined} onClick={() => setRoll(!roll)}
-                title="show vapor.town's own roll underneath the city">
-          roll {roll ? "on" : "off"}
         </button>
         <form
           className="cv-url"
