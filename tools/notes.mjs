@@ -3,7 +3,10 @@ import {readFileSync, writeFileSync} from 'node:fs';
 import {parseTrack, perform} from '../index.mjs';
 
 const COLORS = ['#f4f4f1', '#8b7bff', '#e05bd0', '#2dd4bf', '#a06bff', '#f3d34a', '#f9739f', '#4cc9f0', '#f08a3c', '#9be15d'];
-const songs = JSON.parse(readFileSync('/home/workspace/Pages/vapor-music/songs.json', 'utf8'));
+//   node tools/notes.mjs [songs.json] [notes.json]
+const SRC = process.argv[2] || 'songs.json';
+const OUT = process.argv[3] || 'notes.json';
+const songs = JSON.parse(readFileSync(SRC, 'utf8'));
 const r = (n, k = 3) => Math.round(n * 10 ** k) / 10 ** k;
 
 const tracks = songs.songs.map((song) => {
@@ -28,5 +31,5 @@ const tracks = songs.songs.map((song) => {
 });
 
 const out = {generated: new Date().toISOString(), tracks};
-writeFileSync('/home/workspace/Pages/vapor-music/notes.json', JSON.stringify(out));
+writeFileSync(OUT, JSON.stringify(out));
 console.log(JSON.stringify(tracks.map((t) => ({title: t.title, dur: t.duration, parts: t.parts.length, notes: t.parts.reduce((n, p) => n + p.notes.length, 0)}))));
