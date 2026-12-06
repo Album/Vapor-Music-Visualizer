@@ -317,6 +317,7 @@ export async function mount(canvas, opts = {}) {
   function resize() {
     const w = canvas.clientWidth || 1;
     const h = canvas.clientHeight || 1;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
@@ -471,6 +472,8 @@ export async function mount(canvas, opts = {}) {
 
   resize();
   window.addEventListener("resize", resize);
+  const ro = new ResizeObserver(resize);
+  ro.observe(canvas);
   raf = requestAnimationFrame(frame);
 
   // overlay mode: the sky/road/street line step aside so an embedded vapor.town
@@ -490,6 +493,7 @@ export async function mount(canvas, opts = {}) {
       disposed = true;
       cancelAnimationFrame(raf);
       window.removeEventListener("resize", resize);
+      ro.disconnect();
       scene.traverse((o) => {
         if (o.geometry) o.geometry.dispose();
         if (o.material) {

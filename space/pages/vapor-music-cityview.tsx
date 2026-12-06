@@ -142,6 +142,7 @@ export default function CityView() {
     <main className="cv">
       <style>{`
         [data-zo-built-on-badge]{display:none!important}
+        html,body{height:100%;overflow:hidden;overscroll-behavior:none}
         .cv{position:fixed;inset:0;overflow:hidden;background:#03040b;
             font:15px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;color:#e8e6ff}
         .cv canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:1;touch-action:none;cursor:grab}
