@@ -1,0 +1,6511 @@
+{
+  "generated": "2026-12-06T01:18:53.024Z",
+  "instruments": [
+    {
+      "id": "piano",
+      "name": "Grand piano",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.92,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "rel",
+          "det",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "upright",
+      "name": "Felt upright",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.95,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "name": "wow",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "rel",
+          "det",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "epiano",
+      "name": "Tine electric piano",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.92,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "22"
+          ]
+        },
+        {
+          "name": "trem",
+          "args": [
+            "18",
+            "4"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "wurli",
+      "name": "Reed electric piano",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.92,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "trem",
+          "args": [
+            "30",
+            "8"
+          ]
+        },
+        {
+          "name": "drive",
+          "args": [
+            "12"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "10"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "fmx"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "dx",
+      "name": "FM electric piano",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.92,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "30"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "clav",
+      "name": "Clavinet",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.7,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "pha",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "harpsi",
+      "name": "Harpsichord",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "organ",
+      "name": "Drawbar organ",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rotary",
+          "args": [
+            "40"
+          ]
+        },
+        {
+          "name": "drive",
+          "args": [
+            "10"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "bright",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "church",
+      "name": "Pipe organ",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "45"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "bright",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "accordion",
+      "name": "Accordion",
+      "family": "keys",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "10"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "celesta",
+      "name": "Celesta",
+      "family": "keys",
+      "role": "melody",
+      "frame": "K",
+      "center": 76,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "toypiano",
+      "name": "Toy piano",
+      "family": "keys",
+      "role": "melody",
+      "frame": "K",
+      "center": 76,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "vibes",
+      "name": "Vibraphone",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "marimba",
+      "name": "Marimba",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 64,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "xylo",
+      "name": "Xylophone",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 79,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "glock",
+      "name": "Glockenspiel",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 84,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "24"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "kalimba",
+      "name": "Kalimba",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "musicbox",
+      "name": "Music box",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 79,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "bells",
+      "name": "Tubular bells",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "35"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "steelpan",
+      "name": "Steel pan",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "bowls",
+      "name": "Singing bowls",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "40"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "gamelan",
+      "name": "Bronze gamelan",
+      "family": "mallets",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "26"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "nylon",
+      "name": "Nylon guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "steel",
+      "name": "Steel-string guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "clean",
+      "name": "Clean electric guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "18"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "jazzgtr",
+      "name": "Hollow-body guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "muted",
+      "name": "Palm-muted guitar",
+      "family": "plucked",
+      "role": "arp",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.5,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "14"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "8"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "crunch",
+      "name": "Overdriven guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "shoegaze",
+      "name": "Shoegaze guitar",
+      "family": "plucked",
+      "role": "chords",
+      "frame": "V",
+      "center": 55,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "45"
+          ]
+        },
+        {
+          "name": "wow",
+          "args": [
+            "25"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "55"
+          ]
+        },
+        {
+          "name": "dly",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "harp",
+      "name": "Concert harp",
+      "family": "plucked",
+      "role": "arp",
+      "frame": "V",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "24"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "koto",
+      "name": "Koto",
+      "family": "plucked",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "sitar",
+      "name": "Sitar",
+      "family": "plucked",
+      "role": "melody",
+      "frame": "K",
+      "center": 62,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "banjo",
+      "name": "Banjo",
+      "family": "plucked",
+      "role": "arp",
+      "frame": "V",
+      "center": 62,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "8"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pizz",
+      "name": "Pizzicato strings",
+      "family": "plucked",
+      "role": "arp",
+      "frame": "V",
+      "center": 60,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "ubass",
+      "name": "Upright bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.85,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "4"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "fingerbass",
+      "name": "Finger bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pickbass",
+      "name": "Picked bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.8,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "fretless",
+      "name": "Fretless bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "10"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "slap",
+      "name": "Slap bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.6,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "dec",
+          "rel",
+          "bright"
+        ],
+        "unused": [
+          "res",
+          "env",
+          "atk",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "sub",
+      "name": "Sine sub",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 36,
+      "gate": 0.98,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "b808",
+      "name": "808 bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 36,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "reese",
+      "name": "Reese bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "acid",
+      "name": "Acid bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 40,
+      "gate": 0.6,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "10"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "moog",
+      "name": "Ladder bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.85,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "fmbass",
+      "name": "FM bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.8,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "fmx"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pluckbass",
+      "name": "Muted synth bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.7,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "contour",
+      "name": "Contour bass",
+      "family": "bass",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 0.85,
+      "kind": "pitched",
+      "defaultParams": [],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "violin",
+      "name": "Violin",
+      "family": "bowed",
+      "role": "melody",
+      "frame": "K",
+      "center": 74,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "viola",
+      "name": "Viola",
+      "family": "bowed",
+      "role": "melody",
+      "frame": "K",
+      "center": 64,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "cello",
+      "name": "Cello",
+      "family": "bowed",
+      "role": "melody",
+      "frame": "K",
+      "center": 52,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "contrabass",
+      "name": "Contrabass",
+      "family": "bowed",
+      "role": "bass",
+      "frame": "R",
+      "center": 38,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "strings",
+      "name": "String section",
+      "family": "bowed",
+      "role": "chords",
+      "frame": "V",
+      "center": 62,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "trem",
+      "name": "Tremolo strings",
+      "family": "bowed",
+      "role": "chords",
+      "frame": "V",
+      "center": 64,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "trumpet",
+      "name": "Trumpet",
+      "family": "brass",
+      "role": "melody",
+      "frame": "K",
+      "center": 70,
+      "gate": 0.94,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "mutetrumpet",
+      "name": "Muted trumpet",
+      "family": "brass",
+      "role": "melody",
+      "frame": "K",
+      "center": 70,
+      "gate": 0.94,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "trombone",
+      "name": "Trombone",
+      "family": "brass",
+      "role": "melody",
+      "frame": "K",
+      "center": 55,
+      "gate": 0.94,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "horn",
+      "name": "French horn",
+      "family": "brass",
+      "role": "melody",
+      "frame": "K",
+      "center": 58,
+      "gate": 0.94,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "tuba",
+      "name": "Tuba",
+      "family": "brass",
+      "role": "bass",
+      "frame": "R",
+      "center": 40,
+      "gate": 0.94,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "brass",
+      "name": "Brass section",
+      "family": "brass",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.85,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "flute",
+      "name": "Flute",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 76,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "24"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "clarinet",
+      "name": "Clarinet",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "oboe",
+      "name": "Oboe",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "bassoon",
+      "name": "Bassoon",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 50,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "sax",
+      "name": "Tenor saxophone",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 60,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "altosax",
+      "name": "Alto saxophone",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "panflute",
+      "name": "Pan flute",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 74,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "28"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "shakuhachi",
+      "name": "Shakuhachi",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 69,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "32"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "ocarina",
+      "name": "Ocarina",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 79,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "whistle",
+      "name": "Tin whistle",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 84,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "harmonica",
+      "name": "Harmonica",
+      "family": "winds",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0.97,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "choir",
+      "name": "Choir aahs",
+      "family": "voice",
+      "role": "chords",
+      "frame": "V",
+      "center": 62,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "42"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "oohs",
+      "name": "Choir oohs",
+      "family": "voice",
+      "role": "chords",
+      "frame": "V",
+      "center": 62,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "42"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "voice",
+      "name": "Solo voice",
+      "family": "voice",
+      "role": "melody",
+      "frame": "K",
+      "center": 67,
+      "gate": 0.96,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "26"
+          ]
+        },
+        {
+          "name": "dly",
+          "args": [
+            "8"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "chop",
+      "name": "Vocal chops",
+      "family": "voice",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.8,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "22"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "hum",
+      "name": "Humming",
+      "family": "voice",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "vocoder",
+      "name": "Vocoder",
+      "family": "voice",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "saw",
+      "name": "Saw lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "square",
+      "name": "Square lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pulse",
+      "name": "Pulse-width lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw"
+        ],
+        "unused": [
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "sine",
+      "name": "Sine lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.95,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "18"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "tri",
+      "name": "Triangle lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "supersaw",
+      "name": "Supersaw",
+      "family": "lead",
+      "role": "chords",
+      "frame": "V",
+      "center": 64,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "24"
+          ]
+        },
+        {
+          "name": "duck",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "sync",
+      "name": "Sync lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "fmlead",
+      "name": "FM lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.9,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "16"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "fmx"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "chip",
+      "name": "Chip lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 72,
+      "gate": 0.8,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "glide",
+      "name": "Glide lead",
+      "family": "lead",
+      "role": "melody",
+      "frame": "K",
+      "center": 64,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "14"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "18"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "warm",
+      "name": "Warm pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "25"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "35"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "stringpad",
+      "name": "String-machine pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "40"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw"
+        ],
+        "unused": [
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "glass",
+      "name": "Glass pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 67,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "45"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "fmx"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "choirpad",
+      "name": "Choir pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "45"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "nz",
+          "vib",
+          "bright",
+          "vowel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "sub",
+          "port",
+          "pw",
+          "fmx"
+        ]
+      }
+    },
+    {
+      "id": "sweep",
+      "name": "Sweep pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "pha",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "35"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "airpad",
+      "name": "Air pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 67,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "25"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "45"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "shimmer",
+      "name": "Shimmer pad",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 72,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "30"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "60"
+          ]
+        },
+        {
+          "name": "dly",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "poly",
+      "name": "Chorus poly synth",
+      "family": "pad",
+      "role": "chords",
+      "frame": "V",
+      "center": 60,
+      "gate": 0.92,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "45"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "drone",
+      "name": "Analog drone",
+      "family": "pad",
+      "role": "bass",
+      "frame": "R",
+      "center": 43,
+      "gate": 1,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "40"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw"
+        ],
+        "unused": [
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pluck",
+      "name": "Synth pluck",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "22"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw"
+        ],
+        "unused": [
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "sinepluck",
+      "name": "Sine pluck",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "24"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "pulsepluck",
+      "name": "Pulse pluck",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 67,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "20"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "bell",
+      "name": "FM bell",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 76,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "14"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "fmx"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "glasspluck",
+      "name": "Glass pluck",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 74,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "18"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "26"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel",
+          "port"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "stab",
+      "name": "Chord stab",
+      "family": "pluck",
+      "role": "chords",
+      "frame": "V",
+      "center": 62,
+      "gate": 0.4,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "cho",
+          "args": [
+            "20"
+          ]
+        },
+        {
+          "name": "dly",
+          "args": [
+            "18"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "22"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "celestial",
+      "name": "Celestial harp",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 72,
+      "gate": 0,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "12"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "30"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "atk",
+          "rel"
+        ],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "dec",
+          "sus",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "blip",
+      "name": "Sequencer blip",
+      "family": "pluck",
+      "role": "arp",
+      "frame": "V",
+      "center": 72,
+      "gate": 0.3,
+      "kind": "pitched",
+      "defaultParams": [
+        {
+          "name": "dly",
+          "args": [
+            "25"
+          ]
+        },
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port"
+        ],
+        "unused": [
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "kit",
+      "name": "Studio kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "10"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "brushes",
+      "name": "Brush kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "14"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "k808",
+      "name": "808 kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "6"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "k909",
+      "name": "909 kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "6"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "k80s",
+      "name": "Eighties machine kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "12"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "klofi",
+      "name": "Dusty kit",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "8"
+          ]
+        },
+        {
+          "name": "wow",
+          "args": [
+            "15"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "perc",
+      "name": "Hand percussion",
+      "family": "drums",
+      "role": "drums",
+      "kind": "kit",
+      "lanes": [
+        "k",
+        "s",
+        "c",
+        "r",
+        "h",
+        "o",
+        "p",
+        "lt",
+        "mt",
+        "ht",
+        "rd",
+        "rb",
+        "cr",
+        "sh",
+        "tb",
+        "cb",
+        "cl",
+        "wb",
+        "tr",
+        "cgl",
+        "cgh",
+        "bgl",
+        "bgh",
+        "gu",
+        "sn",
+        "tk",
+        "rise",
+        "fall",
+        "imp",
+        "rev",
+        "nz"
+      ],
+      "defaultParams": [
+        {
+          "name": "rev",
+          "args": [
+            "16"
+          ]
+        }
+      ],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "surf",
+      "name": "Surf",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "rain",
+      "name": "Rain",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "wind",
+      "name": "Wind",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "brook",
+      "name": "Brook",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "birds",
+      "name": "Birds",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "insects",
+      "name": "Night insects",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "fire",
+      "name": "Fire",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "vinyl",
+      "name": "Vinyl crackle",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    },
+    {
+      "id": "hiss",
+      "name": "Tape hiss",
+      "family": "field",
+      "role": "texture",
+      "gate": 1,
+      "kind": "field",
+      "defaultParams": [],
+      "accepts": {
+        "design": [],
+        "unused": [
+          "cut",
+          "res",
+          "env",
+          "atk",
+          "dec",
+          "sus",
+          "rel",
+          "det",
+          "uni",
+          "sub",
+          "nz",
+          "vib",
+          "port",
+          "pw",
+          "bright",
+          "fmx",
+          "vowel"
+        ]
+      }
+    }
+  ],
+  "families": [
+    "keys",
+    "mallets",
+    "plucked",
+    "bass",
+    "bowed",
+    "brass",
+    "winds",
+    "voice",
+    "lead",
+    "pad",
+    "pluck",
+    "drums",
+    "field"
+  ],
+  "settings": [
+    {
+      "id": "tempo",
+      "where": "track",
+      "kind": "number",
+      "min": 20,
+      "max": 300,
+      "default": 100,
+      "unit": "bpm",
+      "about": "beats a minute",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "key",
+      "where": "track",
+      "kind": "key",
+      "default": "C",
+      "about": "tonic and scale",
+      "source": "track/theory.mjs parseKey"
+    },
+    {
+      "id": "meter",
+      "where": "track",
+      "kind": "meter",
+      "beats": {
+        "min": 1,
+        "max": 24
+      },
+      "units": [
+        2,
+        4,
+        8,
+        16
+      ],
+      "default": "4.4",
+      "about": "beats in a bar, then the note that gets the beat",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "swing",
+      "where": "track",
+      "kind": "number",
+      "min": 50,
+      "max": 80,
+      "default": 50,
+      "unit": "%",
+      "about": "how late the off-beat eighth falls: 50 straight, 67 triplet",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "shuffle",
+      "where": "track",
+      "kind": "number",
+      "min": 50,
+      "max": 80,
+      "default": 50,
+      "unit": "%",
+      "about": "the same for sixteenths; a score has swing or shuffle, not both",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "human",
+      "where": "track",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "default": 12,
+      "unit": "%",
+      "about": "looseness of timing and touch",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "seed",
+      "where": "track",
+      "kind": "integer",
+      "min": 1,
+      "max": 4294967295,
+      "default": 1,
+      "about": "varies the performance's small choices",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "space",
+      "where": "track",
+      "kind": "bus",
+      "words": [
+        "size",
+        "decay",
+        "damp",
+        "pre",
+        "mod",
+        "shim",
+        "lo"
+      ],
+      "rooms": [
+        "room",
+        "studio",
+        "plate",
+        "hall",
+        "cathedral",
+        "dark",
+        "shimmer",
+        "bloom"
+      ],
+      "default": "hall",
+      "about": "the room parts send to with rev",
+      "source": "audio/fx.mjs busWords"
+    },
+    {
+      "id": "echo",
+      "where": "track",
+      "kind": "bus",
+      "words": [
+        "fb",
+        "tone",
+        "ping",
+        "wow",
+        "lo",
+        "rev"
+      ],
+      "divisions": [
+        "4",
+        "8",
+        "8d",
+        "8t",
+        "16"
+      ],
+      "default": "8d.fb42",
+      "about": "the delay parts send to with dly",
+      "source": "audio/fx.mjs busWords"
+    },
+    {
+      "id": "cloud",
+      "where": "track",
+      "kind": "bus",
+      "words": [
+        "size",
+        "dens",
+        "scatter",
+        "pitch",
+        "mix",
+        "fb",
+        "spread",
+        "rev"
+      ],
+      "about": "the granular cloud parts send to with grain",
+      "source": "audio/fx.mjs busWords"
+    },
+    {
+      "id": "master",
+      "where": "track",
+      "kind": "bus",
+      "words": [
+        "glue",
+        "sat",
+        "air",
+        "low",
+        "wide",
+        "tape",
+        "ceil",
+        "gain"
+      ],
+      "default": "glue35.sat12",
+      "about": "the finish on the whole mix",
+      "source": "audio/fx.mjs busWords"
+    },
+    {
+      "id": "form",
+      "where": "track",
+      "kind": "route",
+      "default": "every scene once, in order",
+      "about": "the order scenes play in; a name may repeat",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "auto",
+      "where": "track",
+      "kind": "enum",
+      "values": [
+        "on",
+        "off"
+      ],
+      "default": "on",
+      "about": "whether a player may keep composing past the end",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "by",
+      "where": "track",
+      "kind": "text",
+      "about": "who wrote it",
+      "source": "track/parse.mjs readSetting"
+    },
+    {
+      "id": "chords",
+      "where": "scene",
+      "kind": "chords",
+      "about": "one chord a bar; also sets how many bars the scene has",
+      "source": "docs/language.md"
+    },
+    {
+      "id": "bars",
+      "where": "scene",
+      "kind": "integer",
+      "min": 1,
+      "max": 256,
+      "about": "repeat the chords and clips to this many bars",
+      "source": "track/perform.mjs perform"
+    },
+    {
+      "id": "key",
+      "where": "scene",
+      "kind": "key",
+      "about": "this scene's key; key:. returns to the track's",
+      "source": "docs/language.md"
+    },
+    {
+      "id": "tempo",
+      "where": "scene",
+      "kind": "number",
+      "min": 20,
+      "max": 300,
+      "about": "this scene's tempo",
+      "source": "docs/language.md"
+    },
+    {
+      "id": "energy",
+      "where": "scene",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "unit": "%",
+      "about": "how hard everyone plays",
+      "source": "track/perform.mjs perform"
+    },
+    {
+      "id": "into",
+      "where": "scene",
+      "kind": "list",
+      "values": [
+        "crash",
+        "fill",
+        "build",
+        "rise",
+        "drop",
+        "stop",
+        "fall",
+        "fade"
+      ],
+      "about": "how the scene ends; join several with dots, add a number to build for more bars",
+      "source": "track/perform.mjs transitionWords"
+    }
+  ],
+  "effects": [
+    {
+      "id": "hp",
+      "args": "Hz",
+      "about": "high-pass filter; removes everything below"
+    },
+    {
+      "id": "lp",
+      "args": "Hz_resonance",
+      "about": "low-pass filter; closes the top. Sweep it with lp300~8000"
+    },
+    {
+      "id": "lo",
+      "args": "dB",
+      "about": "low shelf at 200 Hz"
+    },
+    {
+      "id": "mid",
+      "args": "dB",
+      "about": "bell at 1 kHz"
+    },
+    {
+      "id": "hi",
+      "args": "dB",
+      "about": "high shelf at 5 kHz"
+    },
+    {
+      "id": "tone",
+      "args": "-100..100",
+      "about": "tilt: negative is darker and warmer, positive brighter and thinner",
+      "min": -100,
+      "max": 100
+    },
+    {
+      "id": "drive",
+      "args": "0..100",
+      "about": "saturation, from tape warmth to fuzz",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "crush",
+      "args": "0..100",
+      "about": "bit and sample-rate reduction",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "comp",
+      "args": "0..100",
+      "about": "compression; evens out a dynamic part",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "cho",
+      "args": "0..100",
+      "about": "chorus; thickens and widens",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "pha",
+      "args": "0..100",
+      "about": "phaser; slow swirling notches",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "fla",
+      "args": "0..100",
+      "about": "flanger; metallic jet sweep",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "rotary",
+      "args": "0..100",
+      "about": "rotating speaker",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "wow",
+      "args": "0..100",
+      "about": "tape pitch drift and flutter",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "trem",
+      "args": "depth_division",
+      "about": "tremolo locked to the beat; trem40_8 pulses in eighths"
+    },
+    {
+      "id": "stut",
+      "args": "division_depth",
+      "about": "rhythmic gate; stut16 chops a held sound into sixteenths"
+    },
+    {
+      "id": "apan",
+      "args": "depth_bars",
+      "about": "auto-pan; apan60_2 crosses the stereo field every two bars"
+    },
+    {
+      "id": "duck",
+      "args": "depth_division",
+      "about": "ducks under the kick (sidechain pump); duck50_4 pumps on every beat even with no kick"
+    },
+    {
+      "id": "wide",
+      "args": "0..200",
+      "about": "stereo width; 0 is mono, 100 unchanged",
+      "min": 0,
+      "max": 200
+    },
+    {
+      "id": "pan",
+      "args": "-100..100",
+      "about": "position, left to right",
+      "min": -100,
+      "max": 100
+    },
+    {
+      "id": "vol",
+      "args": "dB",
+      "about": "level offset after automatic balancing"
+    },
+    {
+      "id": "rev",
+      "args": "0..100",
+      "about": "send to the space (reverb)",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "dly",
+      "args": "0..100",
+      "about": "send to the echo (tempo delay)",
+      "min": 0,
+      "max": 100
+    },
+    {
+      "id": "grain",
+      "args": "0..100",
+      "about": "send to the cloud (granular smear)",
+      "min": 0,
+      "max": 100
+    }
+  ],
+  "design": [
+    {
+      "id": "cut",
+      "about": "filter cutoff in Hz",
+      "kind": "number",
+      "min": 20,
+      "max": 20000,
+      "probe": [
+        300,
+        6000
+      ]
+    },
+    {
+      "id": "res",
+      "about": "filter resonance 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        5,
+        85
+      ]
+    },
+    {
+      "id": "env",
+      "about": "filter envelope depth 0–100",
+      "kind": "number",
+      "min": -100,
+      "max": 100,
+      "probe": [
+        0,
+        90
+      ]
+    },
+    {
+      "id": "atk",
+      "about": "attack in ms",
+      "kind": "number",
+      "min": 0,
+      "max": 10000,
+      "probe": [
+        1,
+        400
+      ]
+    },
+    {
+      "id": "dec",
+      "about": "decay in ms",
+      "kind": "number",
+      "min": 1,
+      "max": 15000,
+      "probe": [
+        40,
+        2500
+      ]
+    },
+    {
+      "id": "sus",
+      "about": "sustain level 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        10,
+        100
+      ]
+    },
+    {
+      "id": "rel",
+      "about": "release in ms",
+      "kind": "number",
+      "min": 1,
+      "max": 10000,
+      "probe": [
+        20,
+        1500
+      ]
+    },
+    {
+      "id": "det",
+      "about": "detune between voices in cents",
+      "kind": "number",
+      "min": 0,
+      "max": 1200,
+      "probe": [
+        0,
+        40
+      ]
+    },
+    {
+      "id": "uni",
+      "about": "stacked voices 1–9",
+      "kind": "number",
+      "min": 1,
+      "max": 9,
+      "probe": [
+        1,
+        5
+      ]
+    },
+    {
+      "id": "sub",
+      "about": "sub-octave sine 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        0,
+        90
+      ]
+    },
+    {
+      "id": "nz",
+      "about": "noise or breath 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        0,
+        90
+      ]
+    },
+    {
+      "id": "vib",
+      "about": "vibrato depth in cents",
+      "kind": "number",
+      "min": 0,
+      "max": 200,
+      "probe": [
+        0,
+        60
+      ]
+    },
+    {
+      "id": "port",
+      "about": "glide time in ms",
+      "kind": "number",
+      "min": 0,
+      "max": 4000,
+      "probe": [
+        0,
+        300
+      ]
+    },
+    {
+      "id": "pw",
+      "about": "pulse-width movement 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        0,
+        90
+      ]
+    },
+    {
+      "id": "bright",
+      "about": "pick or hammer brightness 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        10,
+        90
+      ]
+    },
+    {
+      "id": "fmx",
+      "about": "FM index 0–100",
+      "kind": "number",
+      "min": 0,
+      "max": 100,
+      "probe": [
+        5,
+        90
+      ]
+    },
+    {
+      "id": "vowel",
+      "about": "vowel or vowels to sing: a e i o u m, e.g. vowel=ai",
+      "kind": "enum",
+      "values": [
+        "a",
+        "e",
+        "i",
+        "o",
+        "u",
+        "m"
+      ],
+      "probe": [
+        "a",
+        "i"
+      ]
+    }
+  ],
+  "performance": [
+    {
+      "id": "vel",
+      "about": "how hard it plays, percent (100)"
+    },
+    {
+      "id": "oct",
+      "about": "shift by octaves: oct1, oct-1"
+    },
+    {
+      "id": "reg",
+      "about": "the MIDI pitch its register centres on (60 is middle C)"
+    },
+    {
+      "id": "gate",
+      "about": "how much of each written note is held, percent; gate0 lets notes ring"
+    },
+    {
+      "id": "vo",
+      "about": "chord voicing: close open shell rootless quartal power triad full cluster"
+    },
+    {
+      "id": "n",
+      "about": "how many notes a chord voicing has, 1–8"
+    },
+    {
+      "id": "strum",
+      "about": "milliseconds between the notes of a strummed chord"
+    },
+    {
+      "id": "lag",
+      "about": "play this many milliseconds late (negative: early)"
+    },
+    {
+      "id": "frame",
+      "about": "what digits mean: k = degrees of the key, r = degrees above the chord root, v = notes of the voiced chord"
+    }
+  ],
+  "buses": {
+    "space": {
+      "0": "size",
+      "1": "decay",
+      "2": "damp",
+      "3": "pre",
+      "4": "mod",
+      "5": "shim",
+      "6": "lo"
+    },
+    "echo": [
+      "fb",
+      "tone",
+      "ping",
+      "wow",
+      "lo",
+      "rev"
+    ],
+    "cloud": [
+      "size",
+      "dens",
+      "scatter",
+      "pitch",
+      "mix",
+      "fb",
+      "spread",
+      "rev"
+    ],
+    "master": [
+      "glue",
+      "sat",
+      "air",
+      "low",
+      "wide",
+      "tape",
+      "ceil",
+      "gain"
+    ]
+  },
+  "rooms": {
+    "room": {
+      "size": 22,
+      "decay": 6,
+      "damp": 55,
+      "pre": 4,
+      "mod": 10,
+      "about": "a small dry room; glue without a tail"
+    },
+    "studio": {
+      "size": 35,
+      "decay": 10,
+      "damp": 45,
+      "pre": 8,
+      "mod": 15,
+      "about": "a tight live room"
+    },
+    "plate": {
+      "size": 48,
+      "decay": 17,
+      "damp": 28,
+      "pre": 10,
+      "mod": 25,
+      "about": "bright, dense and smooth; vocals, snares, synth pop"
+    },
+    "hall": {
+      "size": 80,
+      "decay": 28,
+      "damp": 45,
+      "pre": 24,
+      "mod": 30,
+      "about": "a concert hall; the default"
+    },
+    "cathedral": {
+      "size": 100,
+      "decay": 60,
+      "damp": 50,
+      "pre": 40,
+      "mod": 35,
+      "about": "very long stone tail; ambient and choral"
+    },
+    "dark": {
+      "size": 85,
+      "decay": 34,
+      "damp": 82,
+      "pre": 20,
+      "mod": 30,
+      "about": "a long tail with no top; dub, lo-fi, deep house"
+    },
+    "shimmer": {
+      "size": 90,
+      "decay": 48,
+      "damp": 35,
+      "pre": 20,
+      "mod": 45,
+      "shim": 45,
+      "about": "a hall whose tail climbs an octave; ambient, post-rock"
+    },
+    "bloom": {
+      "size": 95,
+      "decay": 80,
+      "damp": 60,
+      "pre": 60,
+      "mod": 60,
+      "about": "a slow swelling wash that all but freezes; drones"
+    }
+  },
+  "divisions": {
+    "note": "a note length: 4 8 8d 8t 16",
+    "beats": {
+      "1": 4,
+      "2": 2,
+      "4": 1,
+      "8": 0.5,
+      "16": 0.25,
+      "8d": 0.75,
+      "8t": 0.3333333333333333
+    }
+  },
+  "lanes": [
+    {
+      "id": "k",
+      "about": {
+        "name": "Kick",
+        "gm": 36
+      }
+    },
+    {
+      "id": "s",
+      "about": {
+        "name": "Snare",
+        "gm": 38
+      }
+    },
+    {
+      "id": "c",
+      "about": {
+        "name": "Clap",
+        "gm": 39
+      }
+    },
+    {
+      "id": "r",
+      "about": {
+        "name": "Rim",
+        "gm": 37
+      }
+    },
+    {
+      "id": "h",
+      "about": {
+        "name": "Closed hat",
+        "gm": 42,
+        "choke": "hat"
+      }
+    },
+    {
+      "id": "o",
+      "about": {
+        "name": "Open hat",
+        "gm": 46,
+        "choke": "hat"
+      }
+    },
+    {
+      "id": "p",
+      "about": {
+        "name": "Pedal hat",
+        "gm": 44,
+        "choke": "hat"
+      }
+    },
+    {
+      "id": "lt",
+      "about": {
+        "name": "Low tom",
+        "gm": 45
+      }
+    },
+    {
+      "id": "mt",
+      "about": {
+        "name": "Mid tom",
+        "gm": 47
+      }
+    },
+    {
+      "id": "ht",
+      "about": {
+        "name": "High tom",
+        "gm": 50
+      }
+    },
+    {
+      "id": "rd",
+      "about": {
+        "name": "Ride",
+        "gm": 51
+      }
+    },
+    {
+      "id": "rb",
+      "about": {
+        "name": "Ride bell",
+        "gm": 53
+      }
+    },
+    {
+      "id": "cr",
+      "about": {
+        "name": "Crash",
+        "gm": 49
+      }
+    },
+    {
+      "id": "sh",
+      "about": {
+        "name": "Shaker",
+        "gm": 70
+      }
+    },
+    {
+      "id": "tb",
+      "about": {
+        "name": "Tambourine",
+        "gm": 54
+      }
+    },
+    {
+      "id": "cb",
+      "about": {
+        "name": "Cowbell",
+        "gm": 56
+      }
+    },
+    {
+      "id": "cl",
+      "about": {
+        "name": "Clave",
+        "gm": 75
+      }
+    },
+    {
+      "id": "wb",
+      "about": {
+        "name": "Woodblock",
+        "gm": 76
+      }
+    },
+    {
+      "id": "tr",
+      "about": {
+        "name": "Triangle",
+        "gm": 81
+      }
+    },
+    {
+      "id": "cgl",
+      "about": {
+        "name": "Low conga",
+        "gm": 64
+      }
+    },
+    {
+      "id": "cgh",
+      "about": {
+        "name": "High conga",
+        "gm": 63
+      }
+    },
+    {
+      "id": "bgl",
+      "about": {
+        "name": "Low bongo",
+        "gm": 61
+      }
+    },
+    {
+      "id": "bgh",
+      "about": {
+        "name": "High bongo",
+        "gm": 60
+      }
+    },
+    {
+      "id": "gu",
+      "about": {
+        "name": "Guiro",
+        "gm": 73
+      }
+    },
+    {
+      "id": "sn",
+      "about": {
+        "name": "Finger snap",
+        "gm": 39
+      }
+    },
+    {
+      "id": "tk",
+      "about": {
+        "name": "Taiko",
+        "gm": 41
+      }
+    },
+    {
+      "id": "rise",
+      "about": {
+        "name": "Riser",
+        "gm": 55,
+        "effect": true
+      }
+    },
+    {
+      "id": "fall",
+      "about": {
+        "name": "Downlifter",
+        "gm": 55,
+        "effect": true
+      }
+    },
+    {
+      "id": "imp",
+      "about": {
+        "name": "Impact",
+        "gm": 35,
+        "effect": true
+      }
+    },
+    {
+      "id": "rev",
+      "about": {
+        "name": "Reverse cymbal",
+        "gm": 55,
+        "effect": true
+      }
+    },
+    {
+      "id": "nz",
+      "about": {
+        "name": "Noise burst",
+        "gm": 55,
+        "effect": true
+      }
+    }
+  ],
+  "kitIdioms": [
+    "four",
+    "house",
+    "deep",
+    "techno",
+    "disco",
+    "synthpop",
+    "motorik",
+    "trance",
+    "rock",
+    "pop",
+    "citypop",
+    "funk",
+    "boombap",
+    "lofi",
+    "breaks",
+    "ballad",
+    "half",
+    "trap",
+    "drill",
+    "dnb",
+    "jungle",
+    "garage",
+    "footwork",
+    "bossa",
+    "samba",
+    "son",
+    "dembow",
+    "afro",
+    "onedrop",
+    "steppers",
+    "swing",
+    "brush",
+    "shuffle",
+    "sixeight",
+    "waltz",
+    "pulse",
+    "heartbeat",
+    "ticks",
+    "taiko"
+  ],
+  "clipIdioms": [
+    "hold",
+    "whole",
+    "halves",
+    "roots",
+    "eighths",
+    "pump",
+    "octaves",
+    "fifths",
+    "walk",
+    "two",
+    "bossa",
+    "tumbao",
+    "dub",
+    "synth",
+    "drive",
+    "slide",
+    "gallop",
+    "stabs",
+    "offbeat",
+    "skank",
+    "charleston",
+    "push",
+    "clave",
+    "tresillo",
+    "chop",
+    "strum",
+    "folk",
+    "ballad",
+    "up",
+    "down",
+    "updown",
+    "alberti",
+    "broken",
+    "roll",
+    "cascade",
+    "ostinato",
+    "phase3",
+    "phase5",
+    "phase7",
+    "pedal",
+    "drone"
+  ],
+  "scales": [
+    {
+      "id": "maj",
+      "label": "major"
+    },
+    {
+      "id": "dor",
+      "label": "Dorian"
+    },
+    {
+      "id": "phr",
+      "label": "Phrygian"
+    },
+    {
+      "id": "lyd",
+      "label": "Lydian"
+    },
+    {
+      "id": "mix",
+      "label": "Mixolydian"
+    },
+    {
+      "id": "min",
+      "label": "minor"
+    },
+    {
+      "id": "loc",
+      "label": "Locrian"
+    },
+    {
+      "id": "hm",
+      "label": "harmonic minor"
+    },
+    {
+      "id": "mm",
+      "label": "melodic minor"
+    },
+    {
+      "id": "hmaj",
+      "label": "harmonic major"
+    },
+    {
+      "id": "phd",
+      "label": "Phrygian dominant"
+    },
+    {
+      "id": "dh",
+      "label": "double harmonic"
+    },
+    {
+      "id": "lydd",
+      "label": "Lydian dominant"
+    },
+    {
+      "id": "alt",
+      "label": "altered"
+    },
+    {
+      "id": "pent",
+      "label": "major pentatonic"
+    },
+    {
+      "id": "mpent",
+      "label": "minor pentatonic"
+    },
+    {
+      "id": "blues",
+      "label": "blues"
+    },
+    {
+      "id": "whole",
+      "label": "whole tone"
+    },
+    {
+      "id": "oct",
+      "label": "octatonic"
+    },
+    {
+      "id": "hira",
+      "label": "Hirajōshi"
+    },
+    {
+      "id": "insen",
+      "label": "Insen"
+    },
+    {
+      "id": "yo",
+      "label": "Yo"
+    },
+    {
+      "id": "ryukyu",
+      "label": "Ryūkyū"
+    },
+    {
+      "id": "pelog",
+      "label": "Pelog"
+    },
+    {
+      "id": "chrom",
+      "label": "chromatic"
+    }
+  ],
+  "styles": [
+    {
+      "id": "club",
+      "about": "Deep house built on interlocking arpeggios, a muted bass and a slow pad. The house style."
+    },
+    {
+      "id": "ambient",
+      "about": "No pulse. Long pads, a few plucked notes, bowls and weather."
+    },
+    {
+      "id": "citypop",
+      "about": "Late-seventies Tokyo: electric piano, slap and contour bass, bright sevenths and a lead that sings."
+    },
+    {
+      "id": "lofi",
+      "about": "Dusty swung drums, a felt piano or electric piano, tape wobble, vinyl underneath."
+    },
+    {
+      "id": "synthwave",
+      "about": "Gated snare, an eighth-note ladder bass, pulse arpeggios and a saw lead over wide string pads."
+    },
+    {
+      "id": "techno",
+      "about": "One chord, a hard kick and a filter that never stops moving."
+    },
+    {
+      "id": "dnb",
+      "about": "Fast broken drums against half-speed harmony: a Reese bass, glassy pads, a bell line."
+    },
+    {
+      "id": "trap",
+      "about": "Half-time: rolling hats, a clap on three, a long sliding 808 and a bare minor-key melody."
+    },
+    {
+      "id": "jazz",
+      "about": "A swinging quartet: brushes, walking bass, rootless piano comping and a horn."
+    },
+    {
+      "id": "bossa",
+      "about": "Nylon guitar comping against a soft clave, an upright bass on one and five, a breathy melody."
+    },
+    {
+      "id": "shoegaze",
+      "about": "A wall of overdriven guitar and reverb with a soft melody buried in it."
+    },
+    {
+      "id": "folk",
+      "about": "A strummed steel-string, an upright bass and one plain tune."
+    },
+    {
+      "id": "chamber",
+      "about": "Independent lines for strings and winds over a moving bass, in the manner of a baroque trio."
+    },
+    {
+      "id": "minimal",
+      "about": "Mallets and pianos repeating short cells that slip against each other."
+    },
+    {
+      "id": "dub",
+      "about": "A one-drop, a heavy melodic bass, organ on the offbeat, and everything thrown into the echo."
+    },
+    {
+      "id": "disco",
+      "about": "Four on the floor with open hats, octave bass, clavinet, string lines and brass stabs."
+    },
+    {
+      "id": "cinematic",
+      "about": "Strings, horns and choir over low drums: slow harmony that swells."
+    },
+    {
+      "id": "chiptune",
+      "about": "Three square waves and a noise channel."
+    },
+    {
+      "id": "gamelan",
+      "about": "Paired bronze, bowls and kalimba in a five-note scale, struck in interlocking patterns."
+    }
+  ],
+  "chords": {
+    "qualities": [
+      "",
+      "m",
+      "7",
+      "maj7",
+      "m7",
+      "6",
+      "69",
+      "9",
+      "11",
+      "13",
+      "maj9",
+      "m9",
+      "m11",
+      "dim",
+      "dim7",
+      "m7b5",
+      "aug",
+      "sus",
+      "sus2",
+      "5",
+      "add9",
+      "alt"
+    ],
+    "alterations": [
+      "b5",
+      "s5",
+      "b9",
+      "s9",
+      "s11",
+      "b13"
+    ],
+    "roman": true
+  },
+  "clip": {
+    "steps": [
+      "note digits",
+      "x whole chord",
+      "- hold",
+      ". rest",
+      "_ split in groups",
+      "X accent",
+      "o ghost",
+      "D down strum",
+      "U up strum"
+    ],
+    "prefixes": {
+      "u": "octave up",
+      "d": "octave down",
+      "s": "sharp",
+      "b": "flat",
+      "a": "accent",
+      "g": "ghost",
+      "q": "short",
+      "p": "glide",
+      "n": "from the next chord"
+    },
+    "readings": [
+      "K degrees of the key",
+      "R degrees above the chord root",
+      "V notes of the voiced chord"
+    ]
+  }
+}
