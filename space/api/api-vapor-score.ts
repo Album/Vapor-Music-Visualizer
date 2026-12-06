@@ -51,7 +51,7 @@ export default async (c: Context) => {
     const out = {
       slug: (track.title || "score").toLowerCase().replace(/[^a-z0-9]+/g, "-"),
       title: track.title || "untitled",
-      bpm: track.bpm || 100,
+      bpm: track.tempo || 100,
       mp3: `/api/vapor/audio?u=${encodeURIComponent(score)}`,
       duration,
       scenes: (perf.sections || []).map((s: any) => ({ name: s.name, start: r(s.start), end: r(s.end) })),
