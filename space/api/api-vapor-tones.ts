@@ -2,7 +2,8 @@
 import type { Context } from "hono";
 import { readFile } from "node:fs/promises";
 
-const FILE = "/home/workspace/Pages/vapor-music/tones.json";
+const FILE = "/home/workspace/Projects/vapor-music/docs/tones.json";
+const FALLBACK = "/home/workspace/Pages/vapor-music/tones.json";
 
 export default async (c: Context) => {
   try {
@@ -10,7 +11,14 @@ export default async (c: Context) => {
     return new Response(raw, {
       headers: { "content-type": "application/json; charset=utf-8", "cache-control": "public, max-age=300" },
     });
-  } catch (err) {
-    return c.json({ error: "tones.json unreadable", detail: String(err) }, 500);
+  } catch {
+    try {
+      const raw = await readFile(FALLBACK, "utf8");
+      return new Response(raw, {
+        headers: { "content-type": "application/json; charset=utf-8" },
+      });
+    } catch (err) {
+      return c.json({ error: "tones.json unreadable", detail: String(err) }, 500);
+    }
   }
 };
